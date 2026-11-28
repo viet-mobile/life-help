@@ -216,6 +216,10 @@ export function SupportServiceView({
   const [activeTab, setActiveTab] = useState<"seeker" | "provider">(initialTab);
 
   useEffect(() => {
+    setActiveTab(initialTab);
+  }, [initialTab]);
+
+  useEffect(() => {
     if (typeof window !== "undefined") {
       const params = new URLSearchParams(window.location.search);
       if (params.get("tab") === "provider" || window.location.pathname.includes("/register")) {

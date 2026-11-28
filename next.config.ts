@@ -38,6 +38,25 @@ const nextConfig: NextConfig = {
       },
     ];
   },
+  async redirects() {
+    return [
+      {
+        source: "/register",
+        destination: "/tech/register",
+        permanent: false,
+      },
+      {
+        source: "/helper",
+        destination: "/tech/register",
+        permanent: false,
+      },
+      {
+        source: "/helpers",
+        destination: "/tech/register",
+        permanent: false,
+      },
+    ];
+  },
 };
 
 export default nextConfig;

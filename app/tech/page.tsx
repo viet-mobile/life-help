@@ -253,7 +253,7 @@ export default function TechPage() {
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2 border-t border-slate-800/80">
                 {/* 1. 신규 헬퍼 등록 */}
                 <Link
-                  href="/services/job-help?tab=provider"
+                  href="/tech/register"
                   className="droplet-btn-lg flex flex-col items-center justify-center gap-2 bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-400 hover:to-amber-500 text-slate-950 font-black p-5 text-center shadow-lg shadow-amber-500/20 transition cursor-pointer rounded-2xl"
                 >
                   <span className="text-2xl">📝</span>

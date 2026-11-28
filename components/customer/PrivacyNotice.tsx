@@ -68,7 +68,7 @@ export default function PrivacyNotice() {
                 ? `${t("customer.consultation")} · 상담`
                 : t("customer.consultation")}
             </a>
-            <a href="/services/job-help?tab=provider" className="hover:text-slate-800">
+            <a href="/tech/register" className="hover:text-slate-800">
               🛠️{" "}
               {isKorean
                 ? "헬퍼 등록"

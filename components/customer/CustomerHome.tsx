@@ -691,7 +691,7 @@ export function CustomerHome() {
 
             <div className="shrink-0 flex justify-end">
               <Link
-                href="/services/job-help?tab=provider"
+                href="/tech/register"
                 prefetch={true}
                 className="droplet-btn-lg inline-flex items-center justify-center bg-gradient-to-r from-amber-400 to-amber-500 hover:from-amber-300 hover:to-amber-400 px-4 py-2 text-slate-950 font-black text-xs sm:text-sm shadow-md shadow-amber-500/20 active:scale-98 transition text-center cursor-pointer"
               >

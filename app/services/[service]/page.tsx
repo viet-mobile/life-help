@@ -17,10 +17,18 @@ export function generateStaticParams() {
 
 export default async function ServicePage({
   params,
+  searchParams,
 }: {
   params: Promise<{ service: string }>;
+  searchParams?: Promise<{ tab?: string }>;
 }) {
   const { service: slug } = await params;
+  const resolvedSearchParams = searchParams ? await searchParams : undefined;
   if (!isKnownServiceSlug(slug)) notFound();
-  return <SupportServiceView slug={slug} />;
+  return (
+    <SupportServiceView
+      slug={slug}
+      initialTab={resolvedSearchParams?.tab === "provider" ? "provider" : "seeker"}
+    />
+  );
 }

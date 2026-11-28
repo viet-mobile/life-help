@@ -567,6 +567,8 @@ function buildInternalPath(
     internalPath = "/admin";
   } else if (internalPath.startsWith("/sys/")) {
     internalPath = internalPath.replace(/^\/sys/, "/admin");
+  } else if (internalPath === "/register" || internalPath === "/helper" || internalPath === "/helpers") {
+    internalPath = "/tech/register";
   }
 
   return {
