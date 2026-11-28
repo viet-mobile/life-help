@@ -7,7 +7,7 @@ import PrivacyNotice from "@/components/customer/PrivacyNotice";
 import { LanguageSwitcher } from "@/components/shared/LanguageSwitcher";
 import { BrandLogo } from "@/components/shared/BrandLogo";
 import { getService, services } from "@/lib/services";
-import { useLocale } from "@/lib/i18n/LocaleContext";
+import { useLocale, translate, type Locale } from "@/lib/i18n/LocaleContext";
 import { useRegion } from "@/lib/region/RegionContext";
 import {
   getLocalizedDongList,
@@ -215,9 +215,18 @@ function getNormalizedSlug(rawSlug: string): string {
 function RequestPageContent() {
   const searchParams = useSearchParams();
   const slugFromUrl = searchParams.get("service") ?? "";
-  const { locale, script, t, tKo, formatBilingual, isBilingual } = useLocale();
+  const { locale, script, t, tKo, formatBilingual, isBilingual, secondaryLocale, secondaryLocales } = useLocale();
   const isKorean = locale === "ko";
   const currentMeta = languages.find((l) => l.code === locale);
+
+  const activeSecondaryLocales: Locale[] = useMemo(() => {
+    if (!isBilingual) return [];
+    const list = secondaryLocales.filter((l) => l !== locale);
+    if (list.length > 0) return list;
+    if (secondaryLocale && secondaryLocale !== locale) return [secondaryLocale];
+    if (locale !== "ko") return ["ko" as Locale];
+    return [];
+  }, [isBilingual, secondaryLocales, secondaryLocale, locale]);
 
   const { selectedRegion, setRegion, formattedRegion, shortRegionText, openModal } = useRegion();
 
@@ -255,13 +264,29 @@ function RequestPageContent() {
         if (data) setOptionsTick((t) => t + 1);
       });
     }
-  }, [locale]);
+    activeSecondaryLocales.forEach((secLoc) => {
+      if (secLoc !== "ko" && secLoc !== "en" && secLoc !== "vi" && secLoc !== "zh-Hans" && secLoc !== "zh-Hant" && secLoc !== "yue") {
+        fetchProblemOptions(secLoc).then((data) => {
+          if (data) setOptionsTick((t) => t + 1);
+        });
+      }
+    });
+  }, [locale, activeSecondaryLocales]);
 
   const problemOptions = useMemo(
     () => getProblemOptionsForService(selectedSlug, locale, script),
     // eslint-disable-next-line react-hooks/preserve-manual-memoization -- hydrates from the server / browser cache after mount
     [selectedSlug, locale, script, optionsTick]
   );
+
+  const getSecondaryOptionText = (secLoc: string, optId: string, optKo: string, optIdx: number): string => {
+    const list = getProblemOptionsForService(selectedSlug, secLoc);
+    const found = list.find((o) => o.id === optId);
+    if (found?.label) return found.label;
+    if (list[optIdx]?.label) return list[optIdx].label;
+    if (secLoc === "ko") return optKo;
+    return "";
+  };
 
   const toggleProblemOption = (label: string) => {
     setSelectedProblemOptions((prev) =>
@@ -484,11 +509,25 @@ function RequestPageContent() {
                 {service?.icon || "🛠️"}
               </span>
               <div className="min-w-0 flex-1">
-                <p className={`text-base sm:text-lg font-black ${theme.textColor} leading-snug break-words whitespace-pre-line`}>
-                  {service
-                    ? formatBilingual(t(`service.${service.key}`), tKo(`service.${service.key}`))
-                    : formatBilingual(t("customer.servicesTitle"), "서비스를 선택해 주세요")}
-                </p>
+                <div className={`text-base sm:text-lg font-black ${theme.textColor} leading-snug break-words`}>
+                  {service ? (
+                    <div>
+                      <span>{t(`service.${service.key}`)}</span>
+                      {isBilingual && activeSecondaryLocales.map((secLoc) => {
+                        const trans = translate(secLoc, `service.${service.key}`);
+                        const txt = trans || (secLoc === "ko" ? tKo(`service.${service.key}`) : "");
+                        if (!txt || txt === t(`service.${service.key}`)) return null;
+                        return (
+                          <span key={secLoc} className="block text-xs font-bold text-slate-500 mt-0.5">
+                            {txt}
+                          </span>
+                        );
+                      })}
+                    </div>
+                  ) : (
+                    formatBilingual(t("customer.servicesTitle"), "서비스를 선택해 주세요")
+                  )}
+                </div>
               </div>
             </div>
 
@@ -564,7 +603,7 @@ function RequestPageContent() {
                 </div>
 
                 <div className="mt-2.5 grid grid-cols-1 sm:grid-cols-2 gap-2">
-                  {problemOptions.map((opt) => {
+                  {problemOptions.map((opt, idx) => {
                     const isSelected = selectedProblemOptions.includes(opt.translated);
                     return (
                       <button
@@ -588,10 +627,18 @@ function RequestPageContent() {
                         </span>
                         <div className="min-w-0 flex-1">
                           <p className="text-xs leading-snug break-words">{opt.translated}</p>
-                          {locale !== "ko" && isBilingual && opt.translated !== opt.ko && (
-                            <p className="text-[11px] text-slate-500 mt-0.5 leading-snug break-words">
-                              한국어: {opt.ko}
-                            </p>
+                          {isBilingual && (
+                            <div className="mt-0.5 space-y-0.5">
+                              {activeSecondaryLocales.map((secLoc) => {
+                                const secText = getSecondaryOptionText(secLoc, opt.id, opt.ko, idx);
+                                if (!secText || secText === opt.translated) return null;
+                                return (
+                                  <p key={secLoc} className="text-[11px] text-slate-500 leading-snug break-words">
+                                    {secLoc === "ko" ? `한국어: ${secText}` : secText}
+                                  </p>
+                                );
+                              })}
+                            </div>
                           )}
                         </div>
                       </button>

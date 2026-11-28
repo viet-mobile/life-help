@@ -20,6 +20,8 @@ import {
   registerDictionary,
   dictionaries,
 } from "@/messages";
+export { translate } from "@/messages";
+export type { Locale } from "@/messages";
 import { COUNTRY_TO_LANGUAGE_MAP } from "@/lib/i18n/siteMetadata";
 import {
   convertScript,

@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { useLocale } from "@/lib/i18n/LocaleContext";
+import { useLocale, translate, type Locale } from "@/lib/i18n/LocaleContext";
 import { useCountry } from "@/lib/country/CountryContext";
 import { canonicalCountrySlugOrSelf } from "@/lib/visa/slug";
 import { VISA_DESTINATIONS } from "@/lib/visa/destinations";
@@ -24,7 +24,7 @@ const LINK_KINDS: VisaLink["kind"][] = ["evisa", "form", "checklist", "info", "f
 
 /** Visa document guide: pick destination, nationality and visa type; shows only what was checked against official pages, with the source. */
 export function VisaFinder() {
-  const { locale, t } = useLocale();
+  const { locale, secondaryLocale, secondaryLocales, isBilingual, t } = useLocale();
   const { country } = useCountry();
   const [dest, setDest] = useState("");
   const [nat, setNat] = useState("");
@@ -32,6 +32,15 @@ export function VisaFinder() {
   const [selectedCategory, setSelectedCategory] = useState<string>("ALL");
   const [info, setInfo] = useState<DestinationVisaInfo | null>(null);
   const [state, setState] = useState<"idle" | "loading" | "error">("idle");
+
+  const activeSecondaryLocales: Locale[] = useMemo(() => {
+    if (!isBilingual) return [];
+    const list = secondaryLocales.filter((l) => l !== locale);
+    if (list.length > 0) return list;
+    if (secondaryLocale && secondaryLocale !== locale) return [secondaryLocale];
+    if (locale !== "ko") return ["ko" as Locale];
+    return [];
+  }, [isBilingual, secondaryLocales, secondaryLocale, locale]);
 
   // the country host (ghana.life.help ...) pre-selects its own country
   useEffect(() => {
@@ -75,12 +84,36 @@ export function VisaFinder() {
     return resolveVisaDocText(d, locale);
   };
 
+  const getDocSecondaryTexts = (d: { text: string; textKo?: string; texts?: Record<string, string> }): string[] => {
+    if (!isBilingual) return [];
+    const res: string[] = [];
+    for (const secLoc of activeSecondaryLocales) {
+      const txt = resolveVisaDocText(d, secLoc);
+      if (txt && !res.includes(txt) && txt !== resolveVisaDocText(d, locale)) {
+        res.push(txt);
+      }
+    }
+    return res;
+  };
+
   const resolveCategoryName = (cat: VisaCategoryDetail) => {
     if (cat.names?.[locale]) {
-      return cat.nameKo ? `${cat.names[locale]} (${cat.nameKo})` : cat.names[locale];
+      return cat.names[locale];
     }
     if (locale === "ko") return cat.nameKo || cat.name;
-    return cat.nameKo ? `${cat.name} (${cat.nameKo})` : cat.name;
+    return cat.name;
+  };
+
+  const getCategorySecondaryNames = (cat: VisaCategoryDetail): string[] => {
+    if (!isBilingual) return [];
+    const res: string[] = [];
+    for (const secLoc of activeSecondaryLocales) {
+      const name = cat.names?.[secLoc] || (secLoc === "ko" ? cat.nameKo : "");
+      if (name && !res.includes(name) && name !== (cat.names?.[locale] || cat.name)) {
+        res.push(name);
+      }
+    }
+    return res;
   };
 
   const resolveCategoryPillName = (cat: VisaCategoryDetail) => {
@@ -95,10 +128,34 @@ export function VisaFinder() {
     return cat.desc || cat.descKo || "";
   };
 
+  const getCategorySecondaryDescs = (cat: VisaCategoryDetail): string[] => {
+    if (!isBilingual) return [];
+    const res: string[] = [];
+    for (const secLoc of activeSecondaryLocales) {
+      const desc = cat.descs?.[secLoc] || (secLoc === "ko" ? cat.descKo : "");
+      if (desc && !res.includes(desc) && desc !== resolveCategoryDesc(cat)) {
+        res.push(desc);
+      }
+    }
+    return res;
+  };
+
   const resolveCategoryEligibility = (cat: VisaCategoryDetail) => {
     if (cat.eligibilities?.[locale]) return cat.eligibilities[locale];
     if (locale === "ko") return cat.eligibilityKo || cat.eligibility;
     return cat.eligibility || cat.eligibilityKo || "";
+  };
+
+  const getCategorySecondaryEligibilities = (cat: VisaCategoryDetail): string[] => {
+    if (!isBilingual) return [];
+    const res: string[] = [];
+    for (const secLoc of activeSecondaryLocales) {
+      const elig = cat.eligibilities?.[secLoc] || (secLoc === "ko" ? cat.eligibilityKo : "");
+      if (elig && !res.includes(elig) && elig !== resolveCategoryEligibility(cat)) {
+        res.push(elig);
+      }
+    }
+    return res;
   };
   const LinkRow = ({ l }: { l: VisaLink }) => {
     const title = resolveVisaLinkTitle(l, locale);
@@ -115,13 +172,52 @@ export function VisaFinder() {
   return (
     <main className="min-h-screen bg-linear-to-b from-sky-50/60 to-white px-3 py-4 sm:px-4 sm:py-8">
       <div className="mx-auto max-w-3xl">
-        <Link href="/" className="text-xs font-bold text-slate-600 underline">← {t("visa.back")}</Link>
-        <h1 className="mt-2 text-2xl font-black text-slate-900" data-testid="visa-title">🛂 {t("visa.title")}</h1>
+        <Link href="/" className="text-xs font-bold text-slate-600 underline">
+          ← {t("visa.back")}{isBilingual && activeSecondaryLocales.map(l => ` · ${translate(l, "visa.back")}`).join("")}
+        </Link>
+        <h1 className="mt-2 text-2xl font-black text-slate-900" data-testid="visa-title">
+          🛂 {t("visa.title")}
+        </h1>
+        {isBilingual && activeSecondaryLocales.map((secLoc) => {
+          const secTitle = translate(secLoc, "visa.title");
+          if (!secTitle || secTitle === t("visa.title")) return null;
+          return (
+            <p key={secLoc} className="mt-0.5 text-base sm:text-lg font-bold text-slate-600">
+              {secTitle}
+            </p>
+          );
+        })}
         <p className="mt-1 text-sm text-slate-700">{t("visa.subtitle")}</p>
-        <p className="mt-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs font-semibold text-amber-900" role="note">{t("visa.disclaimer")}</p>
+        {isBilingual && activeSecondaryLocales.map((secLoc) => {
+          const secSub = translate(secLoc, "visa.subtitle");
+          if (!secSub || secSub === t("visa.subtitle")) return null;
+          return (
+            <p key={secLoc} className="mt-0.5 text-xs text-slate-500 font-medium">
+              {secSub}
+            </p>
+          );
+        })}
+        <div className="mt-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs font-semibold text-amber-900" role="note">
+          <p>{t("visa.disclaimer")}</p>
+          {isBilingual && activeSecondaryLocales.map((secLoc) => {
+            const secDisc = translate(secLoc, "visa.disclaimer");
+            if (!secDisc || secDisc === t("visa.disclaimer")) return null;
+            return (
+              <p key={secLoc} className="mt-1 text-[11px] text-amber-800 font-normal">
+                {secDisc}
+              </p>
+            );
+          })}
+        </div>
 
         <div className="mt-4 grid gap-3 sm:grid-cols-2">
-          <label className="block text-xs font-black text-slate-700">{t("visa.destination")}
+          <label className="block text-xs font-black text-slate-700">
+            <span>{t("visa.destination")}</span>
+            {isBilingual && (
+              <span className="font-normal text-slate-500 ml-1">
+                ({activeSecondaryLocales.map(l => translate(l, "visa.destination")).filter(Boolean).join(" · ")})
+              </span>
+            )}
             <select
               data-testid="visa-destination"
               className={sel}
@@ -137,7 +233,13 @@ export function VisaFinder() {
               ))}
             </select>
           </label>
-          <label className="block text-xs font-black text-slate-700">{t("visa.nationality")}
+          <label className="block text-xs font-black text-slate-700">
+            <span>{t("visa.nationality")}</span>
+            {isBilingual && (
+              <span className="font-normal text-slate-500 ml-1">
+                ({activeSecondaryLocales.map(l => translate(l, "visa.nationality")).filter(Boolean).join(" · ")})
+              </span>
+            )}
             <select
               data-testid="visa-nationality"
               className={sel}
@@ -156,12 +258,26 @@ export function VisaFinder() {
         </div>
 
         <fieldset className="mt-4">
-          <legend className="text-xs font-black text-slate-700">{t("visa.purpose")}</legend>
+          <legend className="text-xs font-black text-slate-700">
+            <span>{t("visa.purpose")}</span>
+            {isBilingual && (
+              <span className="font-normal text-slate-500 ml-1">
+                ({activeSecondaryLocales.map(l => translate(l, "visa.purpose")).filter(Boolean).join(" · ")})
+              </span>
+            )}
+          </legend>
           <div className="mt-1 flex flex-wrap gap-2" role="radiogroup" aria-label={t("visa.purpose")}>
             {VISA_PURPOSES.map((p) => (
               <button key={p} type="button" role="radio" aria-checked={purpose === p} data-testid={`visa-purpose-${p}`} onClick={() => { setPurpose(p); setSelectedCategory("ALL"); }}
-                className={`rounded-full border px-3 py-1.5 text-sm font-black transition ${purpose === p ? "border-slate-900 bg-slate-900 text-white" : "border-slate-300 bg-white text-slate-800 hover:bg-slate-100"}`}>
-                <span aria-hidden="true">{PURPOSE_ICON[p]}</span> {t(`visa.purposes.${p}`)}
+                className={`rounded-2xl border px-3 py-1.5 text-xs sm:text-sm font-black transition ${purpose === p ? "border-slate-900 bg-slate-900 text-white" : "border-slate-300 bg-white text-slate-800 hover:bg-slate-100"}`}>
+                <div>
+                  <span aria-hidden="true">{PURPOSE_ICON[p]}</span> {t(`visa.purposes.${p}`)}
+                </div>
+                {isBilingual && (
+                  <div className={`text-[10px] font-medium mt-0.5 ${purpose === p ? "text-slate-300" : "text-slate-500"}`}>
+                    {activeSecondaryLocales.map(l => translate(l, `visa.purposes.${p}`)).filter(Boolean).join(" · ")}
+                  </div>
+                )}
               </button>
             ))}
           </div>
@@ -259,37 +375,64 @@ export function VisaFinder() {
                                       {resolveCategoryName(cat)}
                                     </h4>
                                   </div>
+                                  {getCategorySecondaryNames(cat).map((secName) => (
+                                    <p key={secName} className="text-xs font-bold text-slate-500 mt-0.5 pl-1">
+                                      {secName}
+                                    </p>
+                                  ))}
 
                                   {descText && (
-                                    <p className="mt-1.5 text-xs text-slate-700 leading-relaxed">
+                                    <p className="mt-1.5 text-xs text-slate-700 leading-relaxed font-medium">
                                       {descText}
                                     </p>
                                   )}
+                                  {getCategorySecondaryDescs(cat).map((secDesc) => (
+                                    <p key={secDesc} className="mt-0.5 text-xs text-slate-500 leading-relaxed">
+                                      {secDesc}
+                                    </p>
+                                  ))}
 
                                   {eligText && (
                                     <div className="mt-2 rounded-lg border border-blue-100 bg-blue-50/60 p-2 text-xs text-blue-950">
                                       <span className="font-bold">🎯 {t("visa.category.eligibility")}: </span>
                                       <span>{eligText}</span>
+                                      {getCategorySecondaryEligibilities(cat).map((secElig) => (
+                                        <p key={secElig} className="mt-0.5 text-[11px] text-blue-800">
+                                          {secElig}
+                                        </p>
+                                      ))}
                                     </div>
                                   )}
 
                                   <div className="mt-2.5">
                                     <h5 className="text-[11px] font-black uppercase tracking-wider text-slate-500">
                                       📋 {t("visa.category.docs")}
+                                      {isBilingual && (
+                                        <span className="font-normal text-slate-400 ml-1">
+                                          ({activeSecondaryLocales.map(l => translate(l, "visa.category.docs")).filter(Boolean).join(" · ")})
+                                        </span>
+                                      )}
                                     </h5>
-                                    <ul className="mt-1 list-disc space-y-1 pl-4 text-xs text-slate-800">
+                                    <ul className="mt-1 list-disc space-y-1.5 pl-4 text-xs text-slate-800">
                                       {cat.docs.map((doc, idx) => (
                                         <li key={idx} className="leading-snug">
-                                          <span>{resolveDocText(doc)}</span>{" "}
-                                          <a
-                                            href={doc.sourceUrl}
-                                            target="_blank"
-                                            rel="noopener noreferrer"
-                                            className="font-bold text-blue-800 underline hover:text-blue-950"
-                                            title="Official Link"
-                                          >
-                                            ↗
-                                          </a>
+                                          <div>
+                                            <span>{resolveDocText(doc)}</span>{" "}
+                                            <a
+                                              href={doc.sourceUrl}
+                                              target="_blank"
+                                              rel="noopener noreferrer"
+                                              className="font-bold text-blue-800 underline hover:text-blue-950"
+                                              title="Official Link"
+                                            >
+                                              ↗
+                                            </a>
+                                          </div>
+                                          {getDocSecondaryTexts(doc).map((secTxt) => (
+                                            <p key={secTxt} className="text-[11px] text-slate-500 font-normal mt-0.5">
+                                              {secTxt}
+                                            </p>
+                                          ))}
                                         </li>
                                       ))}
                                     </ul>

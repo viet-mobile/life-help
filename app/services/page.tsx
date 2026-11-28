@@ -1,17 +1,26 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useMemo } from "react";
 import Link from "next/link";
 import { BrandLogo } from "@/components/shared/BrandLogo";
 import { LanguageSwitcher } from "@/components/shared/LanguageSwitcher";
-import { useLocale } from "@/lib/i18n/LocaleContext";
+import { useLocale, translate, type Locale } from "@/lib/i18n/LocaleContext";
 import { services } from "@/lib/services";
 import { SERVICE_THEMES } from "@/components/support/SupportServiceView";
 
 export default function ServicesPage() {
-  const { locale, t } = useLocale();
+  const { locale, secondaryLocale, secondaryLocales, isBilingual, t } = useLocale();
   const [filter, setFilter] = useState<"all" | "repair" | "support">("all");
   const isKo = locale === "ko";
+
+  const activeSecondaryLocales: Locale[] = useMemo(() => {
+    if (!isBilingual) return [];
+    const list = secondaryLocales.filter((l) => l !== locale);
+    if (list.length > 0) return list;
+    if (secondaryLocale && secondaryLocale !== locale) return [secondaryLocale];
+    if (locale !== "ko") return ["ko" as Locale];
+    return [];
+  }, [isBilingual, secondaryLocales, secondaryLocale, locale]);
 
   // Filter 10 services
   const displayedServices = services.filter((s) => {
@@ -129,6 +138,16 @@ export default function ServicesPage() {
                   <h2 className="text-sm sm:text-base font-extrabold text-slate-900 leading-snug line-clamp-2">
                     {getServiceTitle(svc)}
                   </h2>
+                  {isBilingual && activeSecondaryLocales.map((secLoc) => {
+                    const trans = translate(secLoc, `service.${svc.key}`);
+                    const text = trans || (secLoc === "ko" ? svc.ko : "");
+                    if (!text || text === getServiceTitle(svc)) return null;
+                    return (
+                      <p key={secLoc} className="text-xs font-bold text-slate-500 mt-0.5 line-clamp-1">
+                        {text}
+                      </p>
+                    );
+                  })}
                 </div>
 
                 <div className="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between gap-1.5">

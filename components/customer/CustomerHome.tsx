@@ -1,10 +1,10 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useMemo } from "react";
 import Link from "next/link";
 import { LanguageSwitcher } from "@/components/shared/LanguageSwitcher";
 import { BrandLogo } from "@/components/shared/BrandLogo";
-import { useLocale } from "@/lib/i18n/LocaleContext";
+import { useLocale, translate, type Locale } from "@/lib/i18n/LocaleContext";
 import { formatLocaleCount } from "@/lib/i18n/localeCount";
 import { useRegion } from "@/lib/region/RegionContext";
 import { getRegionUIText } from "@/lib/region/regionLocalization";
@@ -320,6 +320,15 @@ export function CustomerHome() {
   const { country } = useCountry();
   const headingWeight = locale === "vi" ? "font-bold" : "font-extrabold";
 
+  const activeSecondaryLocales: Locale[] = useMemo(() => {
+    if (!isBilingual) return [];
+    const list = secondaryLocales.filter((l) => l !== locale);
+    if (list.length > 0) return list;
+    if (secondaryLocale && secondaryLocale !== locale) return [secondaryLocale];
+    if (locale !== "ko") return ["ko" as Locale];
+    return [];
+  }, [isBilingual, secondaryLocales, secondaryLocale, locale]);
+
   // Mobile smart tabs: default "all" so that all 10 services are visible on the first screen
   const [activeTab, setActiveTab] = useState<"all" | "repair" | "support">("all");
   const [studyOpen, setStudyOpen] = useState(false);
@@ -614,11 +623,16 @@ export function CustomerHome() {
                       {t(`service.${svc.key}`)}
                     </h3>
 
-                    {isBilingual && locale !== "ko" && (
-                      <p className="mt-1 text-xs sm:text-[13px] font-bold text-slate-500 leading-snug line-clamp-2">
-                        {svc.ko}
-                      </p>
-                    )}
+                    {isBilingual && activeSecondaryLocales.map((secLoc) => {
+                      const trans = translate(secLoc, `service.${svc.key}`);
+                      const text = trans || (secLoc === "ko" ? svc.ko : "");
+                      if (!text || text === t(`service.${svc.key}`)) return null;
+                      return (
+                        <p key={secLoc} className="mt-0.5 text-xs sm:text-[13px] font-bold text-slate-500 leading-snug line-clamp-2">
+                          {text}
+                        </p>
+                      );
+                    })}
                   </div>
                 </div>
               </CardShell>

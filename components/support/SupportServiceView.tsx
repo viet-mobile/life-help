@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { BrandLogo } from "@/components/shared/BrandLogo";
 import { LanguageSwitcher } from "@/components/shared/LanguageSwitcher";
-import { useLocale } from "@/lib/i18n/LocaleContext";
+import { useLocale, translate, type Locale } from "@/lib/i18n/LocaleContext";
 import { useRegion } from "@/lib/region/RegionContext";
 import { getRegionUIText, getLocalizedGunguList } from "@/lib/region/regionLocalization";
 import { dictionaries } from "@/messages";
@@ -193,12 +193,21 @@ export function SupportServiceView({
   initialTab?: "seeker" | "provider";
 }) {
   const router = useRouter();
-  const { locale, isBilingual, t, formatBilingual } = useLocale();
+  const { locale, secondaryLocale, secondaryLocales, isBilingual, t, formatBilingual } = useLocale();
   const { selectedRegion, formattedRegion, shortRegionText, openModal } = useRegion();
   const country = selectedRegion?.country || "KR";
   const sido = selectedRegion?.sido || "";
   const gungu = selectedRegion?.gungu || "";
   const dong = selectedRegion?.dong || "";
+
+  const activeSecondaryLocales: Locale[] = useMemo(() => {
+    if (!isBilingual) return [];
+    const list = secondaryLocales.filter((l) => l !== locale);
+    if (list.length > 0) return list;
+    if (secondaryLocale && secondaryLocale !== locale) return [secondaryLocale];
+    if (locale !== "ko") return ["ko" as Locale];
+    return [];
+  }, [isBilingual, secondaryLocales, secondaryLocale, locale]);
 
   const categoryMeta = SUPPORT_CATEGORIES[slug] || SUPPORT_CATEGORIES["job-help"] || SUPPORT_CATEGORIES["bank-help"];
   const theme = SERVICE_THEMES[slug] || SERVICE_THEMES["job-help"];
@@ -228,22 +237,45 @@ export function SupportServiceView({
         if (data) setOptionsTick((t) => t + 1);
       });
     }
-  }, [locale]);
+    activeSecondaryLocales.forEach((secLoc) => {
+      if (secLoc !== "ko" && secLoc !== "en" && secLoc !== "vi" && secLoc !== "zh-Hans" && secLoc !== "zh-Hant" && secLoc !== "yue") {
+        fetchProblemOptions(secLoc).then((data) => {
+          if (data) setOptionsTick((t) => t + 1);
+        });
+      }
+    });
+  }, [locale, activeSecondaryLocales]);
 
   const checklistOptions = useMemo(() => {
-    const problemOpts = getProblemOptionsForService(slug, locale);
-    if (problemOpts && problemOpts.length > 0) {
-      return problemOpts.map((o) => o.label);
-    }
     const fromDict = (dictionaries[locale] as Record<string, unknown> | undefined)?.supportChecklist as Record<string, string[]> | undefined;
     const catList = fromDict?.[categoryMeta.key];
     if (Array.isArray(catList) && catList.length > 0) {
       return catList;
     }
+    const problemOpts = getProblemOptionsForService(slug, locale);
+    if (problemOpts && problemOpts.length > 0) {
+      return problemOpts.map((o) => o.label);
+    }
     if (locale === "vi") return categoryMeta.checklistOptionsVi;
     if (locale === "en") return categoryMeta.checklistOptionsEn;
     return categoryMeta.checklistOptionsKo;
   }, [categoryMeta, slug, locale, optionsTick]);
+
+  const getSecondaryChecklistOption = (secLoc: string, idx: number): string => {
+    const fromDict = (dictionaries[secLoc] as Record<string, unknown> | undefined)?.supportChecklist as Record<string, string[]> | undefined;
+    const catList = fromDict?.[categoryMeta.key];
+    if (Array.isArray(catList) && catList[idx]) {
+      return catList[idx];
+    }
+    const problemOpts = getProblemOptionsForService(slug, secLoc);
+    if (problemOpts && problemOpts[idx]) {
+      return problemOpts[idx].label;
+    }
+    if (secLoc === "ko") return categoryMeta.checklistOptionsKo?.[idx] || "";
+    if (secLoc === "vi") return categoryMeta.checklistOptionsVi?.[idx] || "";
+    if (secLoc === "en") return categoryMeta.checklistOptionsEn?.[idx] || "";
+    return "";
+  };
 
   // Dynamic Hero Information based on active tab
   const isProviderTab = activeTab === "provider";
@@ -336,42 +368,94 @@ export function SupportServiceView({
                 <span className={`inline-flex items-center rounded-full ${theme.badgeBg} ${theme.badgeText} px-3 py-0.5 text-xs font-black shadow-2xs`}>
                   {heroBadge}
                 </span>
+                {isBilingual && activeSecondaryLocales.map((secLoc) => {
+                  const secBadge = isProviderTab
+                    ? (translate(secLoc, "tech.officialPartners") || "공식 헬퍼 파트너")
+                    : (getServiceBadge(categoryMeta.key, secLoc) || (secLoc === "ko" ? categoryMeta.nameKo : ""));
+                  if (!secBadge || secBadge === heroBadge) return null;
+                  return (
+                    <span key={secLoc} className={`inline-flex items-center rounded-full ${theme.badgeBg} ${theme.badgeText} px-2.5 py-0.5 text-xs font-bold opacity-90`}>
+                      {secBadge}
+                    </span>
+                  );
+                })}
               </div>
               <h1 className="mt-1.5 text-2xl font-black sm:text-3xl lg:text-4xl text-white">
                 {heroTitle}
               </h1>
-              {isBilingual && locale !== "ko" && (
-                <p className="mt-0.5 text-sm font-bold text-white/80">{heroSubtitleKo}</p>
-              )}
+              {isBilingual && activeSecondaryLocales.map((secLoc) => {
+                const secTitle = isProviderTab
+                  ? (secLoc === "ko" ? "공식 헬퍼 등록" : translate(secLoc, "support.partnerTab") || "공식 헬퍼 등록")
+                  : (translate(secLoc, `service.${categoryMeta.key}`) || (secLoc === "ko" ? categoryMeta.nameKo : ""));
+                if (!secTitle || secTitle === heroTitle) return null;
+                return (
+                  <p key={secLoc} className="mt-0.5 text-sm sm:text-base font-bold text-white/80">
+                    {secTitle}
+                  </p>
+                );
+              })}
             </div>
           </div>
           <p className="mt-3 max-w-3xl text-sm sm:text-base text-white/90 leading-relaxed font-medium">
             {heroDesc}
           </p>
+          {isBilingual && activeSecondaryLocales.map((secLoc) => {
+            const secDesc = isProviderTab
+              ? (translate(secLoc, "support.providerDesc") || "100% 자율 일정으로 원하는 지역에서 활동하며 10대 생활·수리 전 분야에서 투명한 수익을 창출하세요.")
+              : (translate(secLoc, `serviceDesc.${categoryMeta.key}`) || (secLoc === "ko" ? categoryMeta.descriptionKo : ""));
+            if (!secDesc || secDesc === heroDesc) return null;
+            return (
+              <p key={secLoc} className="mt-1 max-w-3xl text-xs sm:text-sm text-white/75 leading-relaxed font-medium">
+                {secDesc}
+              </p>
+            );
+          })}
 
           {/* Dual Action Tab Selector (Service Color Themed) */}
           <div className="mt-8 flex rounded-2xl bg-black/25 p-1.5 max-w-md border border-white/15">
             <button
               type="button"
               onClick={() => setActiveTab("seeker")}
-              className={`flex-1 rounded-xl py-2.5 text-xs sm:text-sm font-black transition cursor-pointer text-center ${
+              className={`flex-1 rounded-xl py-2.5 px-2 text-xs sm:text-sm font-black transition cursor-pointer text-center ${
                 activeTab === "seeker"
                   ? "bg-white text-slate-950 shadow-md"
                   : "text-white/80 hover:text-white"
               }`}
             >
-              💡 {(t("support.requestTab") || (locale === "ko" ? "도움 신청하기 · 수요자" : "Request Help")).replace(/^[💡\s]+/, "").trim()}
+              <div>
+                💡 {(t("support.requestTab") || (locale === "ko" ? "도움 신청하기 · 수요자" : "Request Help")).replace(/^[💡\s]+/, "").trim()}
+              </div>
+              {isBilingual && activeSecondaryLocales.map((secLoc) => {
+                const secTab = (translate(secLoc, "support.requestTab") || (secLoc === "ko" ? "도움 신청하기 · 수요자" : "")).replace(/^[💡\s]+/, "").trim();
+                if (!secTab || secTab === t("support.requestTab")) return null;
+                return (
+                  <div key={secLoc} className={`text-[11px] font-semibold mt-0.5 ${activeTab === "seeker" ? "text-slate-600" : "text-white/70"}`}>
+                    {secTab}
+                  </div>
+                );
+              })}
             </button>
             <button
               type="button"
               onClick={() => setActiveTab("provider")}
-              className={`flex-1 rounded-xl py-2.5 text-xs sm:text-sm font-black transition cursor-pointer text-center ${
+              className={`flex-1 rounded-xl py-2.5 px-2 text-xs sm:text-sm font-black transition cursor-pointer text-center ${
                 activeTab === "provider"
                   ? "bg-amber-400 text-slate-950 shadow-md"
                   : "text-white/80 hover:text-white"
               }`}
             >
-              🤝 {(t("support.partnerTab") || (locale === "ko" ? "헬퍼 등록 · 전문가" : "Helper Registration")).replace(/^[🤝\s]+/, "").trim()}
+              <div>
+                🤝 {(t("support.partnerTab") || (locale === "ko" ? "헬퍼 등록 · 전문가" : "Helper Registration")).replace(/^[🤝\s]+/, "").trim()}
+              </div>
+              {isBilingual && activeSecondaryLocales.map((secLoc) => {
+                const secTab = (translate(secLoc, "support.partnerTab") || (secLoc === "ko" ? "헬퍼 등록 · 전문가" : "")).replace(/^[🤝\s]+/, "").trim();
+                if (!secTab || secTab === t("support.partnerTab")) return null;
+                return (
+                  <div key={secLoc} className={`text-[11px] font-semibold mt-0.5 ${activeTab === "provider" ? "text-slate-800" : "text-white/70"}`}>
+                    {secTab}
+                  </div>
+                );
+              })}
             </button>
           </div>
         </div>
@@ -437,9 +521,27 @@ export function SupportServiceView({
                     {t("support.whatHelpTitle")}
                   </span>
                 </h3>
+                {isBilingual && activeSecondaryLocales.map((secLoc) => {
+                  const secTitle = translate(secLoc, "support.whatHelpTitle");
+                  if (!secTitle || secTitle === t("support.whatHelpTitle")) return null;
+                  return (
+                    <p key={secLoc} className="mt-0.5 text-xs sm:text-sm font-bold text-slate-600 pl-6">
+                      {secTitle}
+                    </p>
+                  );
+                })}
                 <p className="mt-1 text-xs text-slate-500">
                   {t("support.whatHelpDesc")}
                 </p>
+                {isBilingual && activeSecondaryLocales.map((secLoc) => {
+                  const secDesc = translate(secLoc, "support.whatHelpDesc");
+                  if (!secDesc || secDesc === t("support.whatHelpDesc")) return null;
+                  return (
+                    <p key={secLoc} className="mt-0.5 text-[11px] text-slate-400">
+                      {secDesc}
+                    </p>
+                  );
+                })}
 
                 <div className="mt-4 space-y-2.5">
                   {checklistOptions.map((opt, idx) => {
@@ -459,9 +561,24 @@ export function SupportServiceView({
                           onChange={() => toggleNeed(opt)}
                           className={`mt-0.5 h-4 w-4 rounded-md border-slate-300 ${theme.checkboxColor} cursor-pointer`}
                         />
-                        <span className={`text-xs sm:text-sm font-bold leading-snug ${isChecked ? theme.textColor : "text-slate-800"}`}>
-                          {opt}
-                        </span>
+                        <div className="min-w-0 flex-1">
+                          <span className={`text-xs sm:text-sm font-bold leading-snug block ${isChecked ? theme.textColor : "text-slate-800"}`}>
+                            {opt}
+                          </span>
+                          {isBilingual && (
+                            <div className="mt-1 space-y-0.5">
+                              {activeSecondaryLocales.map((secLoc) => {
+                                const secText = getSecondaryChecklistOption(secLoc, idx);
+                                if (!secText || secText === opt) return null;
+                                return (
+                                  <p key={secLoc} className="text-xs text-slate-500 font-medium leading-snug">
+                                    {secText}
+                                  </p>
+                                );
+                              })}
+                            </div>
+                          )}
+                        </div>
                       </label>
                     );
                   })}
@@ -470,16 +587,38 @@ export function SupportServiceView({
 
               {/* Zero-Phone Safe Connect & Real-time Chat Guarantee (NO phone number collected!) */}
               <div className="rounded-3xl border border-emerald-200 bg-emerald-50/70 p-5 shadow-xs space-y-3">
-                <div className="flex items-center gap-2 text-emerald-950 font-black text-sm sm:text-base">
-                  <span>🔒</span>
-                  <span>
-                    {t("privacy.cardZeroPhoneTitle") || "전화번호 수집 제로"} · {t("privacy.cardRealtimeChatTitle") || "헬퍼와 1:1 번역 채팅"}
-                  </span>
+                <div className="text-emerald-950 font-black text-sm sm:text-base">
+                  <div className="flex items-center gap-2">
+                    <span>🔒</span>
+                    <span>
+                      {t("privacy.cardZeroPhoneTitle") || "전화번호 수집 제로"} · {t("privacy.cardRealtimeChatTitle") || "헬퍼와 1:1 번역 채팅"}
+                    </span>
+                  </div>
+                  {isBilingual && activeSecondaryLocales.map((secLoc) => {
+                    const secZP = translate(secLoc, "privacy.cardZeroPhoneTitle");
+                    const secRC = translate(secLoc, "privacy.cardRealtimeChatTitle");
+                    if (!secZP && !secRC) return null;
+                    return (
+                      <p key={secLoc} className="text-xs text-emerald-800 font-bold mt-0.5 pl-6">
+                        {secZP || "전화번호 수집 제로"} · {secRC || "헬퍼와 1:1 번역 채팅"}
+                      </p>
+                    );
+                  })}
                 </div>
                 <p className="text-xs sm:text-sm text-emerald-800 leading-relaxed font-medium">
                   {t("privacy.cardZeroPhoneDesc") || "고객님의 실제 휴대폰 번호를 수집·저장하지 않아 스팸 및 유출 걱정이 없습니다."}{" "}
                   {t("privacy.cardRealtimeChatDesc") || "모국어로 메시지를 보내면 헬퍼에게 자동 번역되어 막힘없이 소통합니다."}
                 </p>
+                {isBilingual && activeSecondaryLocales.map((secLoc) => {
+                  const secDesc1 = translate(secLoc, "privacy.cardZeroPhoneDesc");
+                  const secDesc2 = translate(secLoc, "privacy.cardRealtimeChatDesc");
+                  if (!secDesc1 && !secDesc2) return null;
+                  return (
+                    <p key={secLoc} className="text-[11px] sm:text-xs text-emerald-700/85 leading-relaxed font-normal">
+                      {secDesc1} {secDesc2}
+                    </p>
+                  );
+                })}
                 <div className="flex flex-wrap items-center gap-2 text-xs font-bold text-emerald-900 pt-2 border-t border-emerald-200/60">
                   <span className="droplet-pill bg-emerald-100 text-emerald-900 px-2.5 py-0.5">✓ 개인 연락처 수집 0%</span>
                   <span className="droplet-pill bg-emerald-100 text-emerald-900 px-2.5 py-0.5">✓ 1:1 안심 대화</span>
@@ -489,9 +628,20 @@ export function SupportServiceView({
 
               {/* Additional Memo Input */}
               <div className="rounded-3xl border border-slate-200 bg-white p-6 shadow-xs space-y-3">
-                <label className="block text-xs sm:text-sm font-black text-slate-800">
-                  📝 {t("support.memoInputLabel")}
-                </label>
+                <div>
+                  <label className="block text-xs sm:text-sm font-black text-slate-800">
+                    📝 {t("support.memoInputLabel")}
+                  </label>
+                  {isBilingual && activeSecondaryLocales.map((secLoc) => {
+                    const secMemo = translate(secLoc, "support.memoInputLabel");
+                    if (!secMemo || secMemo === t("support.memoInputLabel")) return null;
+                    return (
+                      <span key={secLoc} className="block text-xs font-semibold text-slate-500 mt-0.5">
+                        {secMemo}
+                      </span>
+                    );
+                  })}
+                </div>
                 <textarea
                   rows={3}
                   placeholder={t("support.memoPlaceholder")}
@@ -509,9 +659,16 @@ export function SupportServiceView({
 
               <button
                 type="submit"
-                className={`w-full rounded-2xl ${theme.btnBg} py-4 text-center text-sm sm:text-base font-black text-white shadow-lg transition active:scale-[0.99] cursor-pointer`}
+                className={`w-full rounded-2xl ${theme.btnBg} py-4 px-4 text-center text-sm sm:text-base font-black text-white shadow-lg transition active:scale-[0.99] cursor-pointer`}
               >
-                🤝 {formatBilingual(t("common.apply"), "도움 신청하기")}
+                <div>
+                  🤝 {t("common.apply") || "도움 신청하기"}
+                </div>
+                {isBilingual && (
+                  <div className="text-xs font-bold text-white/85 mt-0.5">
+                    {activeSecondaryLocales.map((secLoc) => translate(secLoc, "common.apply") || (secLoc === "ko" ? "도움 신청하기" : "")).filter(Boolean).join(" · ")}
+                  </div>
+                )}
               </button>
             </form>
           )
