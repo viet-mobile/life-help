@@ -488,7 +488,7 @@ export default function TechContractPage() {
               <p>
                 <strong>제1조 (변동 상황의 즉시 통보 의무)</strong>
                 <br />
-                헬퍼는 언제든지 개인 사정, 휴식, 질병 또는 기타 사유로 <strong>일시적으로 일을 할 수 없는 경우</strong>, 즉시 본 LIFE.HELP 앱에 접속하여 가용 상태를 &lsquo;일시 업무 중단&rsquo;으로 변경하거나, 회사의 주 서비스 시스템 이동전화번호(<strong>010-5757-5757</strong> 또는 <strong>010-5959-5959</strong>)로 변동 상황을 유선 또는 문자로 즉시 알려야 합니다.
+                헬퍼는 언제든지 개인 사정, 휴식, 질병 또는 기타 사유로 <strong>일시적으로 일을 할 수 없는 경우</strong>, 즉시 본 LIFE.HELP 앱에 접속하여 가용 상태를 &lsquo;일시 업무 중단&rsquo;으로 변경하거나, 회사의 지원 센터로 변동 상황을 즉시 알려야 합니다.
               </p>
               <p>
                 <strong>제2조 (서비스 분야 및 지역 변경 통보)</strong>
@@ -498,7 +498,7 @@ export default function TechContractPage() {
               <p>
                 <strong>제3조 (가용성 반영)</strong>
                 <br />
-                헬퍼가 앱 또는 주 시스템 전화번호로 알린 변동 상황은 시스템에 즉시 반영되며, 고객 배차 및 연결 알고리즘에 즉각 적용됩니다.
+                헬퍼가 앱 또는 지원 센터로 알린 변동 상황은 시스템에 즉시 반영되며, 고객 배차 및 연결 알고리즘에 즉각 적용됩니다.
               </p>
             </div>
 

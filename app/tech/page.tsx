@@ -283,13 +283,8 @@ export default function TechPage() {
           )}
         </div>
 
-        {/* Hotline Bar */}
+        {/* Security Session Notice Bar */}
         <div className="mt-8 flex flex-wrap items-center gap-3">
-          <div className="droplet-card border border-slate-800 bg-slate-900/60 px-4 py-3 text-xs text-slate-400">
-            📞 {formatBilingual(t("tech.hotline"), "주 시스템 핫라인")}:{" "}
-            <span className="font-bold text-blue-300">010-5757-5757</span> /{" "}
-            <span className="font-bold text-blue-300">010-5959-5959</span>
-          </div>
           <div className="droplet-card border border-slate-800 bg-slate-900/40 px-4 py-3 text-xs text-slate-400">
             🛡️{" "}
             <span>
@@ -304,9 +299,7 @@ export default function TechPage() {
 
       {/* Footer */}
       <footer className="mx-auto w-full max-w-5xl text-center text-xs text-slate-500 py-4 border-t border-slate-800/60">
-        {isKorean
-          ? "LIFE.HELP 헬퍼 포털 · 010-5757-5757 / 010-5959-5959"
-          : `${t("tech.helperService")} · 010-5757-5757 / 010-5959-5959`}
+        {isKorean ? "LIFE.HELP 헬퍼 포털" : t("tech.helperService")}
       </footer>
     </main>
   );

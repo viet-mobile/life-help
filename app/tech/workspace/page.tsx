@@ -354,28 +354,22 @@ export default function TechWorkspacePage() {
               </div>
             </div>
 
-            <div className="flex items-center justify-between droplet-card border border-blue-800/60 bg-slate-900/80 p-4">
+            <div className="flex items-center justify-between droplet-card border border-slate-800 bg-slate-900/80 p-4">
               <div>
-                <p className="text-[11px] font-bold text-blue-400">
-                  {t("workspace.team2")}
+                <p className="text-[11px] font-bold text-emerald-400">
+                  {locale === "ko" ? "실시간 1:1 지원 센터" : "1:1 Support Center"}
                 </p>
-                <p className="text-lg font-black text-white tracking-wider">
-                  010-5959-5959
+                <p className="text-sm font-bold text-white">
+                  {locale === "ko" ? "모국어 채팅 지원" : "Native Chat Support"}
                 </p>
               </div>
               <div className="flex items-center gap-1.5">
-                <a
-                  href="tel:01059595959"
-                  className="droplet-btn bg-blue-600 px-3 py-2 text-xs font-bold text-white hover:bg-blue-500"
+                <Link
+                  href={`/${locale}/chat`}
+                  className="droplet-btn bg-emerald-600 px-3 py-2 text-xs font-bold text-white hover:bg-emerald-500"
                 >
-                  📞 {t("workspace.call")}
-                </a>
-                <a
-                  href={`sms:01059595959?body=${smsBody}`}
-                  className="droplet-btn border border-slate-700 bg-slate-800 px-3 py-2 text-xs font-bold text-slate-200 hover:bg-slate-700"
-                >
-                  ✉️ {t("workspace.sms")}
-                </a>
+                  💬 {locale === "ko" ? "채팅 상담" : "Chat"}
+                </Link>
               </div>
             </div>
           </div>

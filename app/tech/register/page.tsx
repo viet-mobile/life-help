@@ -172,14 +172,6 @@ export default function TechRegisterPage() {
           if (!sec || sec === t("tech.officialPartners")) return null;
           return ` · ${sec}`;
         }).join("")}
-        {" · "}
-        <span>{t("tech.hotline")}</span>
-        {isBilingual && activeSecondaryLocales.map((secLoc) => {
-          const sec = translate(secLoc, "tech.hotline");
-          if (!sec || sec === t("tech.hotline")) return null;
-          return ` (${sec})`;
-        }).join("")}
-        {": 010-5757-5757 / 010-5959-5959"}
       </footer>
     </main>
   );
