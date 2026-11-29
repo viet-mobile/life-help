@@ -217,12 +217,7 @@ export default function TechWorkspacePage() {
     }
   };
 
-  // Email/SMS template for quick hotline notification
-  const smsBody = encodeURIComponent(
-    `[LIFE.HELP 헬퍼 변동상황 통보]\n헬퍼: ${contract.name}\n계정: ${contract.email || helper.email}\n상태: ${
-      helper.isActive ? "출동 가능 상태" : "일시 업무 중단/휴식 요청"
-    }\n사유: 사정 변동으로 인한 반영 요청`,
-  );
+
 
   return (
     <main className="min-h-screen bg-slate-950 px-4 py-8 text-white">
@@ -319,59 +314,26 @@ export default function TechWorkspacePage() {
           <ReferralCard />
         </div>
 
-        {/* 2. Direct Emergency Hotline */}
+        {/* 2. Direct Emergency Support */}
         <section className="droplet-card border border-slate-800 bg-slate-900/70 p-6 backdrop-blur-md">
-          <h3 className="text-base font-extrabold text-white flex items-center gap-2">
-            🚨 {t("workspace.hotlineTitle")}
-          </h3>
-          <p className="mt-1 text-xs text-slate-400">
-            {t("workspace.hotlineDesc")}
-          </p>
-
-          <div className="mt-4 grid gap-3 sm:grid-cols-2">
-            <div className="flex items-center justify-between droplet-card border border-blue-800/60 bg-slate-900/80 p-4">
-              <div>
-                <p className="text-[11px] font-bold text-blue-400">
-                  {t("workspace.team1")}
-                </p>
-                <p className="text-lg font-black text-white tracking-wider">
-                  010-4494-0694
-                </p>
-              </div>
-              <div className="flex items-center gap-1.5">
-                <a
-                  href="tel:01044940694"
-                  className="droplet-btn bg-blue-600 px-3 py-2 text-xs font-bold text-white hover:bg-blue-500"
-                >
-                  📞 {t("workspace.call")}
-                </a>
-                <a
-                  href={`sms:01044940694?body=${smsBody}`}
-                  className="droplet-btn border border-slate-700 bg-slate-800 px-3 py-2 text-xs font-bold text-slate-200 hover:bg-slate-700"
-                >
-                  ✉️ {t("workspace.sms")}
-                </a>
-              </div>
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <div>
+              <h3 className="text-base font-extrabold text-white flex items-center gap-2">
+                🚨 {locale === "ko" ? "실시간 1:1 고객 및 헬퍼 지원 센터" : "Real-time 1:1 Support Center"}
+              </h3>
+              <p className="mt-1 text-xs text-slate-400 max-w-xl">
+                {locale === "ko"
+                  ? "개인 사정 변동, 출동 불가, 지역 이동, 안전 문의 등 발생 시 실시간 1:1 모국어 채팅 센터로 문의하시면 시스템 및 배차에 즉각 반영됩니다."
+                  : "Contact our real-time 1:1 chat support center immediately for emergency status changes, relocation, or assistance."}
+              </p>
             </div>
-
-            <div className="flex items-center justify-between droplet-card border border-slate-800 bg-slate-900/80 p-4">
-              <div>
-                <p className="text-[11px] font-bold text-emerald-400">
-                  {locale === "ko" ? "실시간 1:1 지원 센터" : "1:1 Support Center"}
-                </p>
-                <p className="text-sm font-bold text-white">
-                  {locale === "ko" ? "모국어 채팅 지원" : "Native Chat Support"}
-                </p>
-              </div>
-              <div className="flex items-center gap-1.5">
-                <Link
-                  href={`/${locale}/chat`}
-                  className="droplet-btn bg-emerald-600 px-3 py-2 text-xs font-bold text-white hover:bg-emerald-500"
-                >
-                  💬 {locale === "ko" ? "채팅 상담" : "Chat"}
-                </Link>
-              </div>
-            </div>
+            <Link
+              href={`/${locale}/chat`}
+              className="droplet-btn bg-emerald-600 px-5 py-3 text-xs font-bold text-white hover:bg-emerald-500 shadow-md transition self-start sm:self-center shrink-0 flex items-center gap-2"
+            >
+              <span>💬</span>
+              <span>{locale === "ko" ? "실시간 1:1 채팅 상담" : "1:1 Live Chat Support"}</span>
+            </Link>
           </div>
         </section>
 

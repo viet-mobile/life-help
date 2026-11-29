@@ -420,7 +420,7 @@ export default function PaymentPage() {
 
       {/* Footer */}
       <footer className="border-t border-slate-200 bg-white py-6 text-center text-xs text-slate-400">
-        LIFE.HELP · {t("payment.supportCenter")} 010-4494-0694
+        LIFE.HELP · {t("payment.supportCenter")}
       </footer>
     </main>
   );
