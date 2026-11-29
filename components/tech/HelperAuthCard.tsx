@@ -109,7 +109,7 @@ export function HelperAuthCard({ defaultTab = "register", initialServices, onSuc
           </div>
         )}
 
-        <div className="mt-3 rounded-xl border border-amber-500/30 bg-amber-500/10 p-3.5 space-y-1.5">
+        <div className="mt-3 droplet-banner border border-amber-500/30 bg-amber-500/10 p-3.5 space-y-1.5">
           <p className="text-xs font-bold text-amber-300">
             {t("svc.auth.codeWarn")}
           </p>
@@ -128,15 +128,16 @@ export function HelperAuthCard({ defaultTab = "register", initialServices, onSuc
           )}
         </div>
 
-        <p data-testid="helper-code" dir="ltr" className="mt-4 break-all rounded-xl border border-slate-700 bg-slate-800 p-4 text-center font-mono text-sm font-black tracking-wider select-all text-white">
+        <p data-testid="helper-code" dir="ltr" className="mt-4 break-all droplet-input border border-slate-700 bg-slate-800 p-4 text-center font-mono text-sm font-black tracking-wider select-all text-white">
           {issued}
         </p>
 
-        <div className="mt-4 grid gap-2 sm:grid-cols-2">
+        {/* Action Buttons in same row: Principle 2: Equal Height (min-h-12 h-full) */}
+        <div className="mt-4 grid gap-2 sm:grid-cols-2 items-stretch">
           <button
             type="button"
             onClick={copy}
-            className="droplet-btn bg-slate-700 hover:bg-slate-600 py-3 text-xs font-black cursor-pointer flex flex-col items-center justify-center gap-0.5 rounded-xl transition"
+            className="droplet-btn bg-slate-700 hover:bg-slate-600 min-h-12 h-full py-3 text-xs font-black cursor-pointer flex flex-col items-center justify-center gap-0.5 transition"
           >
             <span>{copied ? t("svc.auth.codeCopied") : t("svc.auth.codeCopy")}</span>
             {isBilingual && (
@@ -152,7 +153,7 @@ export function HelperAuthCard({ defaultTab = "register", initialServices, onSuc
             type="button"
             data-testid="helper-code-saved"
             onClick={async () => { await refresh(); onSuccess?.(); }}
-            className="droplet-btn bg-emerald-600 hover:bg-emerald-500 py-3 text-xs font-black cursor-pointer flex flex-col items-center justify-center gap-0.5 rounded-xl transition"
+            className="droplet-btn bg-emerald-600 hover:bg-emerald-500 min-h-12 h-full py-3 text-xs font-black cursor-pointer flex flex-col items-center justify-center gap-0.5 transition"
           >
             <span>{t("svc.auth.codeContinue")}</span>
             {isBilingual && (
@@ -190,8 +191,8 @@ export function HelperAuthCard({ defaultTab = "register", initialServices, onSuc
 
   return (
     <div className="droplet-card border border-slate-800 bg-slate-900/90 p-5 sm:p-6 shadow-2xl text-white">
-      {/* Tab Switcher */}
-      <div className="mb-5 grid grid-cols-2 gap-1 rounded-xl bg-slate-950 p-1">
+      {/* Tab Switcher: Principle 2: Equal Height (min-h-12 h-full) in row, Principle 1: Diagonal Rounding */}
+      <div className="mb-5 grid grid-cols-2 gap-1.5 bg-slate-950 p-1.5 droplet-card border border-slate-800/80 items-stretch">
         {(["register", "login"] as const).map((k) => {
           const primaryTabLabel = k === "register" ? t("svc.auth.tabRegister") : t("svc.auth.tabLogin");
           const icon = k === "register" ? "📝" : "🔑";
@@ -202,7 +203,7 @@ export function HelperAuthCard({ defaultTab = "register", initialServices, onSuc
               type="button"
               data-testid={`helper-tab-${k}`}
               onClick={() => { setTab(k); setErrorCode(null); }}
-              className={`droplet-btn py-2.5 px-2 text-xs sm:text-sm font-black transition cursor-pointer flex flex-col items-center justify-center gap-0.5 rounded-lg ${
+              className={`droplet-btn min-h-12 h-full py-2.5 px-2 text-xs sm:text-sm font-black transition cursor-pointer flex flex-col items-center justify-center gap-0.5 ${
                 isSelected
                   ? "bg-blue-600 text-white shadow-lg"
                   : "text-slate-400 hover:text-white"
@@ -263,7 +264,7 @@ export function HelperAuthCard({ defaultTab = "register", initialServices, onSuc
 
       {/* Error Alert */}
       {errorCode && (
-        <div role="alert" data-testid="helper-auth-error" className="mb-4 droplet-card bg-red-950/50 border border-red-800/80 p-3 text-xs font-bold text-red-200 space-y-1 rounded-xl">
+        <div role="alert" data-testid="helper-auth-error" className="mb-4 droplet-card bg-red-950/50 border border-red-800/80 p-3 text-xs font-bold text-red-200 space-y-1">
           <div className="flex items-center gap-1.5">
             <span>⚠️</span>
             <span>{t(errorCode)}</span>
@@ -308,14 +309,14 @@ export function HelperAuthCard({ defaultTab = "register", initialServices, onSuc
               spellCheck={false}
               dir="ltr"
               placeholder={isBilingual && activeSecondaryLocales.length > 0 ? `${t("svc.auth.loginLabel")} · ${activeSecondaryLocales.map(l => translate(l, "svc.auth.loginLabel")).filter(Boolean).join(" · ")}` : t("svc.auth.loginLabel")}
-              className="mt-1.5 w-full droplet-input border border-slate-700 bg-slate-800 p-4 text-center font-mono text-sm font-black text-white outline-none focus:border-blue-500 rounded-xl"
+              className="mt-1.5 w-full h-14 min-h-14 droplet-input border border-slate-700 bg-slate-800 p-4 text-center font-mono text-sm font-black text-white outline-none focus:border-blue-500"
             />
           </label>
           <button
             type="submit"
             disabled={busy}
             data-testid="helper-login-submit"
-            className="w-full droplet-btn-lg bg-emerald-600 hover:bg-emerald-500 py-3.5 sm:py-4 text-sm font-black text-white disabled:opacity-50 cursor-pointer flex flex-col items-center justify-center gap-0.5 shadow-lg transition rounded-xl"
+            className="w-full min-h-14 droplet-btn-lg bg-emerald-600 hover:bg-emerald-500 py-3.5 sm:py-4 text-sm font-black text-white disabled:opacity-50 cursor-pointer flex flex-col items-center justify-center gap-0.5 shadow-lg transition"
           >
             <span className="text-base font-black">{busy ? t("svc.auth.working") : t("svc.auth.loginSubmit")}</span>
             {isBilingual && !busy && (
@@ -351,7 +352,7 @@ export function HelperAuthCard({ defaultTab = "register", initialServices, onSuc
               value={name}
               onChange={(e) => setName(e.target.value)}
               placeholder={isBilingual && activeSecondaryLocales.length > 0 ? `${t("svc.auth.name")} · ${activeSecondaryLocales.map(l => translate(l, "svc.auth.name")).filter(Boolean).join(" · ")}` : t("svc.auth.name")}
-              className="mt-1.5 w-full droplet-input border border-slate-700 bg-slate-800 p-3 text-sm text-white outline-none focus:border-blue-500 rounded-xl"
+              className="mt-1.5 w-full h-12 min-h-12 droplet-input border border-slate-700 bg-slate-800 px-3.5 text-sm text-white outline-none focus:border-blue-500"
             />
           </label>
 
@@ -375,11 +376,11 @@ export function HelperAuthCard({ defaultTab = "register", initialServices, onSuc
               onChange={(e) => setEmail(e.target.value)}
               dir="ltr"
               placeholder="example@life.help"
-              className="mt-1.5 w-full droplet-input border border-slate-700 bg-slate-800 p-3 text-sm text-white outline-none focus:border-blue-500 rounded-xl"
+              className="mt-1.5 w-full h-12 min-h-12 droplet-input border border-slate-700 bg-slate-800 px-3.5 text-sm text-white outline-none focus:border-blue-500"
             />
           </label>
 
-          {/* Available Services */}
+          {/* Available Services: Principle 2: Equal Height in same row (items-stretch, h-full), Principle 1: Diagonal Rounding */}
           <fieldset>
             <legend className="text-xs font-bold text-slate-300 mb-1">
               <span className="flex items-center gap-1.5 flex-wrap">
@@ -395,14 +396,14 @@ export function HelperAuthCard({ defaultTab = "register", initialServices, onSuc
                 })}
               </span>
             </legend>
-            <div className="mt-2 grid gap-2 sm:grid-cols-2">
+            <div className="mt-2 grid gap-2 sm:grid-cols-2 items-stretch">
               {canonical.map((s) => {
                 const primaryTitle = t(`service.${s.key}`);
                 const isChecked = picked.includes(s.slug);
                 return (
                   <label
                     key={s.slug}
-                    className={`flex items-start gap-2.5 rounded-xl border p-2.5 text-xs font-bold cursor-pointer transition ${
+                    className={`droplet-btn flex items-start gap-2.5 p-3 min-h-[58px] h-full text-xs font-bold cursor-pointer transition ${
                       isChecked
                         ? "border-blue-500 bg-blue-950/40 text-white shadow-xs"
                         : "border-slate-700 bg-slate-800/60 text-slate-200 hover:border-slate-600"
@@ -417,7 +418,7 @@ export function HelperAuthCard({ defaultTab = "register", initialServices, onSuc
                           cur.includes(s.slug) ? cur.filter((x) => x !== s.slug) : [...cur, s.slug]
                         )
                       }
-                      className="mt-0.5 h-4 w-4 rounded border-slate-600 bg-slate-700 text-blue-600 focus:ring-blue-500 cursor-pointer shrink-0"
+                      className="mt-0.5 h-4 w-4 droplet-checkbox border-slate-600 bg-slate-700 text-blue-600 focus:ring-blue-500 cursor-pointer shrink-0"
                     />
                     <div className="min-w-0 flex-1">
                       <span className="block font-bold leading-snug">{primaryTitle}</span>
@@ -441,7 +442,7 @@ export function HelperAuthCard({ defaultTab = "register", initialServices, onSuc
             </div>
           </fieldset>
 
-          {/* Operating Region */}
+          {/* Operating Region: Principle 2: Equal Height (h-12 min-h-12) in row */}
           <div>
             <div className="text-xs font-bold text-slate-300 mb-1 flex items-center gap-1.5 flex-wrap">
               <span>{t("svc.auth.region")}</span>
@@ -455,7 +456,7 @@ export function HelperAuthCard({ defaultTab = "register", initialServices, onSuc
                 );
               })}
             </div>
-            <div className="mt-1.5 grid gap-2 sm:grid-cols-2">
+            <div className="mt-1.5 grid gap-2 sm:grid-cols-2 items-stretch">
               <select
                 data-testid="helper-sido"
                 aria-label={t("svc.auth.region")}
@@ -464,7 +465,7 @@ export function HelperAuthCard({ defaultTab = "register", initialServices, onSuc
                   setSido(e.target.value);
                   setGungu("");
                 }}
-                className="droplet-input border border-slate-700 bg-slate-800 p-3 text-sm text-white rounded-xl focus:border-blue-500"
+                className="h-12 min-h-12 droplet-input border border-slate-700 bg-slate-800 px-3 text-sm text-white focus:border-blue-500"
               >
                 {localizedSidos.map((s) => (
                   <option key={s.key} value={s.ko}>
@@ -477,7 +478,7 @@ export function HelperAuthCard({ defaultTab = "register", initialServices, onSuc
                 aria-label={t("svc.auth.region")}
                 value={gungu}
                 onChange={(e) => setGungu(e.target.value)}
-                className="droplet-input border border-slate-700 bg-slate-800 p-3 text-sm text-white rounded-xl focus:border-blue-500"
+                className="h-12 min-h-12 droplet-input border border-slate-700 bg-slate-800 px-3 text-sm text-white focus:border-blue-500"
               >
                 <option value="">
                   {t("svc.auth.wholeProvince")}
@@ -501,7 +502,7 @@ export function HelperAuthCard({ defaultTab = "register", initialServices, onSuc
             type="submit"
             disabled={busy}
             data-testid="helper-register-submit"
-            className="w-full droplet-btn-lg bg-blue-600 hover:bg-blue-500 py-3.5 sm:py-4 text-sm font-black text-white disabled:opacity-50 cursor-pointer flex flex-col items-center justify-center gap-0.5 shadow-lg transition rounded-xl"
+            className="w-full min-h-14 droplet-btn-lg bg-blue-600 hover:bg-blue-500 py-3.5 sm:py-4 text-sm font-black text-white disabled:opacity-50 cursor-pointer flex flex-col items-center justify-center gap-0.5 shadow-lg transition"
           >
             <span className="text-base font-black">
               {busy ? t("svc.auth.working") : t("svc.auth.registerSubmit")}

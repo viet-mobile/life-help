@@ -66,7 +66,7 @@ export function LanguageSwitcher({
       {/* ① Primary Language Selection (Mobile: Icon only | Desktop: Full Select) */}
       <div
         dir="ltr"
-        className="droplet-pill relative inline-flex items-center justify-center border border-slate-200 bg-white/95 min-h-11 px-2 sm:px-2.5 shadow-sm transition hover:border-blue-400 focus-within:border-blue-600 focus-within:ring-2 focus-within:ring-blue-100 w-9 sm:w-auto max-w-[38px] sm:max-w-[140px] md:max-w-[165px] min-w-0 shrink-0 cursor-pointer"
+        className="droplet-pill relative inline-flex items-center justify-center border border-slate-200 bg-white/95 h-11 min-h-11 px-2 sm:px-2.5 shadow-sm transition hover:border-blue-400 focus-within:border-blue-600 focus-within:ring-2 focus-within:ring-blue-100 w-9 sm:w-auto max-w-[38px] sm:max-w-[140px] md:max-w-[165px] min-w-0 shrink-0 cursor-pointer"
         aria-label="Language selection"
         title={isKo ? "주 언어 선택" : "Select primary language"}
       >

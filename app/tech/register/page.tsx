@@ -33,16 +33,18 @@ export default function TechRegisterPage() {
 
   return (
     <main className="min-h-screen bg-slate-950 px-4 py-8 text-white flex flex-col justify-between">
-      {/* Top Bar */}
-      <header className="mx-auto flex w-full max-w-xl items-center justify-between pb-4">
+      {/* Top Bar: Principle 2: Equal Height (h-11) for all boxes/buttons in row, Principle 1: Diagonal Rounding */}
+      <header className="mx-auto flex w-full max-w-xl items-center justify-between gap-2 pb-4">
         <Link
           href="/"
           onClick={navigateToMainHome}
-          className="text-xl font-extrabold text-blue-400 hover:text-blue-300 transition cursor-pointer flex items-center gap-2"
+          className="droplet-pill inline-flex h-11 min-h-11 items-center gap-2 px-3 bg-slate-900 border border-slate-800 text-blue-400 hover:text-blue-300 hover:border-slate-700 transition cursor-pointer shrink-0 shadow-sm"
           title="LIFE.HELP 메인 홈으로 이동"
         >
-          <BrandLogo portal="tech" size="md" priority />
-          <span className="rounded-md bg-blue-900/60 px-2 py-0.5 text-xs font-bold text-white border border-blue-700/50">
+          <div className="relative h-6 w-6 shrink-0 flex items-center justify-center overflow-hidden">
+            <BrandLogo portal="tech" size="sm" priority className="h-6 w-6 object-contain" />
+          </div>
+          <span className="font-bold text-xs text-white">
             {t("tech.helperPortal")}
             {isBilingual && activeSecondaryLocales.map((l) => {
               const sec = translate(l, "tech.helperPortal");
@@ -51,11 +53,11 @@ export default function TechRegisterPage() {
             })}
           </span>
         </Link>
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 shrink-0">
           <Link
             href="/"
             onClick={navigateToMainHome}
-            className="rounded-xl border border-slate-800 bg-slate-900 px-3 py-1.5 text-xs font-bold text-slate-300 hover:text-white hover:border-slate-700 transition"
+            className="droplet-btn inline-flex h-11 min-h-11 items-center px-3.5 text-xs font-bold bg-slate-900 border border-slate-800 text-slate-300 hover:text-white hover:border-slate-700 transition shrink-0 shadow-sm"
           >
             ← {t("common.home")}
             {isBilingual && activeSecondaryLocales.map((l) => {
@@ -71,7 +73,7 @@ export default function TechRegisterPage() {
       {/* Auth Card Container */}
       <div className="mx-auto my-auto w-full max-w-xl py-4 space-y-4">
         <div className="text-center space-y-2">
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-500/15 border border-amber-500/30 px-3 py-1 text-xs font-black text-amber-400">
+          <span className="droplet-pill inline-flex min-h-9 items-center gap-1.5 bg-amber-500/15 border border-amber-500/30 px-3.5 py-1 text-xs font-black text-amber-400">
             <span>🎖️</span>
             <span>{t("tech.officialPartners")}</span>
             {isBilingual && activeSecondaryLocales.map((secLoc) => {
@@ -123,10 +125,11 @@ export default function TechRegisterPage() {
           onSuccess={() => router.push("/tech/workspace")}
         />
 
-        <div className="flex flex-wrap items-center justify-center gap-4 text-xs font-bold text-slate-400 pt-2">
+        {/* Bottom Navigation Links: Principle 2: Equal Height (h-10) in row */}
+        <div className="flex flex-wrap items-center justify-center gap-3 text-xs font-bold text-slate-400 pt-2">
           <Link
             href="/tech/login"
-            className="hover:text-blue-400 transition inline-flex items-center gap-1"
+            className="droplet-btn inline-flex h-10 min-h-10 items-center gap-1.5 px-4 bg-slate-900/80 border border-slate-800 text-slate-300 hover:text-white hover:border-slate-700 transition"
           >
             <span>🔑</span>
             <span>{t("tech.loginTab")}</span>
@@ -141,10 +144,9 @@ export default function TechRegisterPage() {
             })}
             <span>→</span>
           </Link>
-          <span className="text-slate-600">·</span>
           <Link
             href="/tech"
-            className="hover:text-blue-400 transition inline-flex items-center gap-1"
+            className="droplet-btn inline-flex h-10 min-h-10 items-center gap-1.5 px-4 bg-slate-900/80 border border-slate-800 text-slate-300 hover:text-white hover:border-slate-700 transition"
           >
             <span>ℹ️</span>
             <span>{t("tech.backToTechHome")}</span>

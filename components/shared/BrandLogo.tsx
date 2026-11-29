@@ -67,7 +67,7 @@ export function BrandLogo({
         width={sizeConfig.pixelSize}
         height={sizeConfig.pixelSize}
         priority={priority}
-        className="h-full w-full object-contain rounded-lg shadow-xs transition-transform duration-150 hover:scale-105"
+        className="h-full w-full object-contain droplet-icon shadow-xs transition-transform duration-150 hover:scale-105"
       />
     </span>
   );

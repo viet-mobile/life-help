@@ -73,10 +73,21 @@ html[lang="vi"] textarea {
   box-shadow: 0 20px 40px -15px rgba(15, 23, 42, 0.08);
 }
 
-/* Translucent Water Droplet Asymmetric Shapes (반투명 물방울 비대칭 곡률) */
-/* Top-Left & Bottom-Right: Rounded, Top-Right & Bottom-Left: Sharper */
+/* ==========================================================================
+   LIFE.HELP 디자인 코드 대원칙 (Site-wide Design Code Grand Principles)
+   
+   대원칙 1. 비대칭 모서리 곡률 (Asymmetric Diagonal Rounding):
+             모든 박스, 버튼, 배너, 로고 박스 디자인의 4개 모서리 중
+             - 왼쪽 위(Top-Left)와 오른쪽 아래(Bottom-Right): 둥글게 라운딩
+             - 오른쪽 위(Top-Right)와 왼쪽 아래(Bottom-Left): 둥글게 라운딩 하지 않고 뾰족하게 직각 (0px)
+   
+   대원칙 2. 동일 행 일치 높이 (Equal Height on Same Row):
+             같은 행에 있는 모든 박스 및 버튼, 배너, 로고 박스는 동일한 높이로 정렬
+   ========================================================================== */
+
+/* Droplet UI Core Classes (대원칙 1 엄격 준수: TL/BR 둥글게, TR/BL 직각 0px) */
 .droplet-card {
-  border-radius: 22px 5px 22px 5px !important;
+  border-radius: 24px 0 24px 0 !important;
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
   box-shadow: 0 4px 16px -2px rgba(0, 0, 0, 0.04), inset 0 1px 1px 0 rgba(255, 255, 255, 0.7);
@@ -89,46 +100,77 @@ html[lang="vi"] textarea {
 }
 
 .droplet-banner {
-  border-radius: 28px 6px 28px 6px !important;
+  border-radius: 28px 0 28px 0 !important;
   backdrop-filter: blur(16px);
   -webkit-backdrop-filter: blur(16px);
   box-shadow: 0 12px 32px -6px rgba(0, 0, 0, 0.12), inset 0 1px 1px 0 rgba(255, 255, 255, 0.15);
 }
 
 .droplet-btn {
-  border-radius: 12px 3px 12px 3px !important;
+  border-radius: 14px 0 14px 0 !important;
   backdrop-filter: blur(8px);
   -webkit-backdrop-filter: blur(8px);
   transition: all 0.15s ease-in-out;
 }
 
 .droplet-btn-lg {
-  border-radius: 18px 4px 18px 4px !important;
+  border-radius: 18px 0 18px 0 !important;
   backdrop-filter: blur(8px);
   -webkit-backdrop-filter: blur(8px);
   transition: all 0.15s ease-in-out;
 }
 
 .droplet-pill {
-  border-radius: 16px 4px 16px 4px !important;
+  border-radius: 14px 0 14px 0 !important;
   backdrop-filter: blur(8px);
   -webkit-backdrop-filter: blur(8px);
 }
 
 .droplet-icon {
-  border-radius: 12px 3px 12px 3px !important;
+  border-radius: 10px 0 10px 0 !important;
 }
 
 .droplet-input {
-  border-radius: 14px 4px 14px 4px !important;
+  border-radius: 14px 0 14px 0 !important;
   backdrop-filter: blur(8px);
   -webkit-backdrop-filter: blur(8px);
   transition: all 0.15s ease-in-out;
 }
 
 .droplet-checkbox {
-  border-radius: 7px 2px 7px 2px !important;
+  border-radius: 5px 0 5px 0 !important;
   transition: all 0.15s ease-in-out;
+}
+
+/* 사이트 전체 Tailwind 박스/버튼/배너 모서리 대원칙 1 강제 적용 */
+.rounded-sm {
+  border-radius: 6px 0 6px 0 !important;
+}
+.rounded {
+  border-radius: 8px 0 8px 0 !important;
+}
+.rounded-md {
+  border-radius: 10px 0 10px 0 !important;
+}
+.rounded-lg {
+  border-radius: 12px 0 12px 0 !important;
+}
+.rounded-xl {
+  border-radius: 16px 0 16px 0 !important;
+}
+.rounded-2xl {
+  border-radius: 20px 0 20px 0 !important;
+}
+.rounded-3xl {
+  border-radius: 26px 0 26px 0 !important;
+}
+
+/* 뱃지, 필, 배너 박스 대원칙 1 적용 (원형 스피너 및 5px 이하 도트 제외) */
+span.rounded-full:not(.animate-spin):not(.h-1):not(.h-1\.5):not(.h-2):not(.h-2\.5):not(.h-3):not(.h-4):not(.h-5):not(.w-1):not(.w-1\.5):not(.w-2):not(.w-2\.5):not(.w-3):not(.w-4):not(.w-5),
+div.rounded-full:not(.animate-spin):not(.h-1):not(.h-1\.5):not(.h-2):not(.h-2\.5):not(.h-3):not(.h-4):not(.h-5):not(.w-1):not(.w-1\.5):not(.w-2):not(.w-2\.5):not(.w-3):not(.w-4):not(.w-5),
+button.rounded-full:not(.h-8\.w-8):not(.h-9\.w-9):not(.h-10\.w-10):not(.h-11\.w-11),
+a.rounded-full {
+  border-radius: 14px 0 14px 0 !important;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -146,5 +188,3 @@ html[lang="vi"] textarea {
     box-shadow: 0 8px 24px -4px rgba(0, 0, 0, 0.6), inset 0 1px 1px 0 rgba(255, 255, 255, 0.12);
   }
 }
-
-

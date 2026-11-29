@@ -250,11 +250,11 @@ export default function TechPage() {
                 </p>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2 border-t border-slate-800/80">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2 items-stretch border-t border-slate-800/80">
                 {/* 1. 신규 헬퍼 등록 */}
                 <Link
                   href="/tech/register"
-                  className="droplet-btn-lg flex flex-col items-center justify-center gap-2 bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-400 hover:to-amber-500 text-slate-950 font-black p-5 text-center shadow-lg shadow-amber-500/20 transition cursor-pointer rounded-2xl"
+                  className="droplet-btn-lg flex flex-col items-center justify-center gap-2 bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-400 hover:to-amber-500 text-slate-950 font-black p-5 text-center shadow-lg shadow-amber-500/20 transition cursor-pointer"
                 >
                   <span className="text-2xl">📝</span>
                   <span className="text-base sm:text-lg font-black">
@@ -268,7 +268,7 @@ export default function TechPage() {
                 {/* 2. 기존 헬퍼 로그인 */}
                 <Link
                   href="/tech/login"
-                  className="droplet-btn-lg flex flex-col items-center justify-center gap-2 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white font-black p-5 text-center shadow-lg shadow-blue-600/20 transition cursor-pointer rounded-2xl border border-blue-500/30"
+                  className="droplet-btn-lg flex flex-col items-center justify-center gap-2 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white font-black p-5 text-center shadow-lg shadow-blue-600/20 transition cursor-pointer border border-blue-500/30"
                 >
                   <span className="text-2xl">🔑</span>
                   <span className="text-base sm:text-lg font-black">

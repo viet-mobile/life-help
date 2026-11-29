@@ -123,12 +123,12 @@ export function TopPwaBar() {
         <div className="max-w-6xl mx-auto flex flex-wrap items-center justify-between gap-2 sm:gap-4">
           {/* Domain & Brand Info */}
           <div className="flex items-center gap-2.5 min-w-0">
-            <div className="relative w-6 h-6 shrink-0 rounded-lg overflow-hidden border border-slate-700 bg-slate-900 flex items-center justify-center">
+            <div className="relative w-8 h-8 shrink-0 droplet-icon overflow-hidden border border-slate-700 bg-slate-900 flex items-center justify-center">
               <Image
                 src={details.iconPngUrl}
                 alt={details.shortName}
-                width={24}
-                height={24}
+                width={28}
+                height={28}
                 className="object-contain"
                 onError={(e) => {
                   (e.target as HTMLElement).style.display = "none";
@@ -147,12 +147,12 @@ export function TopPwaBar() {
             </div>
           </div>
 
-          {/* Action Buttons */}
+          {/* Action Buttons (Principle 2: Equal height h-11, Principle 1: Asymmetric diagonal corners) */}
           <div className="flex items-center gap-2 ml-auto shrink-0">
             <button
               type="button"
               onClick={handleActionClick}
-              className="inline-flex min-h-11 items-center gap-1.5 rounded-lg bg-amber-400 hover:bg-amber-300 text-slate-950 px-3 py-1 text-xs font-black transition cursor-pointer shadow-sm active:scale-95"
+              className="inline-flex h-11 min-h-11 items-center gap-1.5 droplet-btn bg-amber-400 hover:bg-amber-300 text-slate-950 px-3.5 text-xs font-black transition cursor-pointer shadow-sm active:scale-95"
             >
               <span>{buttonLabel}</span>
             </button>
@@ -160,7 +160,7 @@ export function TopPwaBar() {
             <button
               type="button"
               onClick={handleDismiss}
-              className="inline-flex min-h-11 min-w-11 items-center justify-center text-slate-400 hover:text-white p-1 rounded-md transition cursor-pointer"
+              className="inline-flex h-11 min-h-11 min-w-11 items-center justify-center text-slate-400 hover:text-white droplet-btn border border-slate-800 bg-slate-900/60 transition cursor-pointer"
               title={t("shortcut.close")}
               aria-label="Close banner"
             >
