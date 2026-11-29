@@ -15,11 +15,11 @@ export interface BrandLogoProps {
 
 const SIZE_MAP = {
   sm: {
-    classes: "h-8 w-8 sm:h-9 sm:w-9",
+    classes: "h-11 w-11 min-h-11 min-w-11",
     pixelSize: 48,
   },
   md: {
-    classes: "h-12 w-12 sm:h-14 sm:w-14 md:h-16 md:w-16",
+    classes: "h-11 w-11 min-h-11 min-w-11 sm:h-12 sm:w-12",
     pixelSize: 96,
   },
   lg: {

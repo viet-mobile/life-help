@@ -51,7 +51,7 @@ export function PlayShell({ children }: { children: ReactNode }) {
               <span className="hidden sm:inline">LIFE.HELP</span>
             </a>
             <Link className="l-brand shrink-0 inline-flex items-center" href={href("/dashboard")}>
-              <BrandLogo site={site} name={t(siteConfig(site).brandKey)} size={34} />
+              <BrandLogo site={site} name={t(siteConfig(site).brandKey)} size={44} />
             </Link>
             <LocaleSwitch compact />
             <SubjectSwitch currentSite={site} />

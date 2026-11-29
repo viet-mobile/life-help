@@ -63,7 +63,7 @@ export default async function Landing({ params }: { params: Promise<{ site: stri
           <span className="hidden sm:inline">LIFE.HELP</span>
         </a>
         <span className="l-brand inline-flex items-center h-[34px] shrink-0">
-          <BrandLogo site={site} name={t(siteConfig(site).brandKey)} size={34} />
+          <BrandLogo site={site} name={t(siteConfig(site).brandKey)} size={44} />
         </span>
         <LocaleSwitch compact />
         <ResponsiveSubjectNav

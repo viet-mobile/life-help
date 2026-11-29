@@ -121,15 +121,15 @@ export function TopPwaBar() {
         className="w-full bg-slate-950 text-white border-b border-slate-800 text-xs py-2 px-3 sm:px-4 z-40 relative shadow-xs"
       >
         <div className="max-w-6xl mx-auto flex flex-wrap items-center justify-between gap-2 sm:gap-4">
-          {/* Domain & Brand Info */}
+          {/* Domain & Brand Info: 로고 크기를 같은 줄의 노란색 배너 버튼 높이(h-11 min-h-11)와 1:1 일치 */}
           <div className="flex items-center gap-2.5 min-w-0">
-            <div className="relative w-8 h-8 shrink-0 droplet-icon overflow-hidden border border-slate-700 bg-slate-900 flex items-center justify-center">
+            <div className="relative h-11 min-h-11 w-11 min-w-11 shrink-0 droplet-icon overflow-hidden border border-slate-700 bg-slate-900 flex items-center justify-center p-0.5">
               <Image
                 src={details.iconPngUrl}
                 alt={details.shortName}
-                width={28}
-                height={28}
-                className="object-contain"
+                width={40}
+                height={40}
+                className="h-full w-full object-contain droplet-icon"
                 onError={(e) => {
                   (e.target as HTMLElement).style.display = "none";
                 }}
