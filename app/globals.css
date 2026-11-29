@@ -85,9 +85,9 @@ html[lang="vi"] textarea {
              같은 행에 있는 모든 박스 및 버튼, 배너, 로고 박스는 동일한 높이로 정렬
    ========================================================================== */
 
-/* Droplet UI Core Classes (대원칙 1 엄격 준수: TL/BR 둥글게, TR/BL 직각 0px) */
+/* Droplet UI Core Classes: KOREA.LIFE.HELP 로고와 100% 동일한 모서리 라운딩 곡률 (10px 0 10px 0) 전면 통일 적용 */
 .droplet-card {
-  border-radius: 24px 0 24px 0 !important;
+  border-radius: 10px 0 10px 0 !important;
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
   box-shadow: 0 4px 16px -2px rgba(0, 0, 0, 0.04), inset 0 1px 1px 0 rgba(255, 255, 255, 0.7);
@@ -100,28 +100,28 @@ html[lang="vi"] textarea {
 }
 
 .droplet-banner {
-  border-radius: 28px 0 28px 0 !important;
+  border-radius: 10px 0 10px 0 !important;
   backdrop-filter: blur(16px);
   -webkit-backdrop-filter: blur(16px);
   box-shadow: 0 12px 32px -6px rgba(0, 0, 0, 0.12), inset 0 1px 1px 0 rgba(255, 255, 255, 0.15);
 }
 
 .droplet-btn {
-  border-radius: 14px 0 14px 0 !important;
+  border-radius: 10px 0 10px 0 !important;
   backdrop-filter: blur(8px);
   -webkit-backdrop-filter: blur(8px);
   transition: all 0.15s ease-in-out;
 }
 
 .droplet-btn-lg {
-  border-radius: 18px 0 18px 0 !important;
+  border-radius: 10px 0 10px 0 !important;
   backdrop-filter: blur(8px);
   -webkit-backdrop-filter: blur(8px);
   transition: all 0.15s ease-in-out;
 }
 
 .droplet-pill {
-  border-radius: 14px 0 14px 0 !important;
+  border-radius: 10px 0 10px 0 !important;
   backdrop-filter: blur(8px);
   -webkit-backdrop-filter: blur(8px);
 }
@@ -131,46 +131,58 @@ html[lang="vi"] textarea {
 }
 
 .droplet-input {
-  border-radius: 14px 0 14px 0 !important;
+  border-radius: 10px 0 10px 0 !important;
   backdrop-filter: blur(8px);
   -webkit-backdrop-filter: blur(8px);
   transition: all 0.15s ease-in-out;
 }
 
+/* 체크박스: KOREA.LIFE.HELP 로고와 100% 동일한 모서리 라운딩 곡률 (10px 0 10px 0) 및 크로스 브라우징 지원 */
+input[type="checkbox"],
+input[type="checkbox"].droplet-checkbox,
 .droplet-checkbox {
-  border-radius: 5px 0 5px 0 !important;
+  appearance: none;
+  -webkit-appearance: none;
+  border-radius: 10px 0 10px 0 !important;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
   transition: all 0.15s ease-in-out;
 }
 
-/* 사이트 전체 Tailwind 박스/버튼/배너 모서리 대원칙 1 강제 적용 */
-.rounded-sm {
-  border-radius: 6px 0 6px 0 !important;
-}
-.rounded {
-  border-radius: 8px 0 8px 0 !important;
-}
-.rounded-md {
-  border-radius: 10px 0 10px 0 !important;
-}
-.rounded-lg {
-  border-radius: 12px 0 12px 0 !important;
-}
-.rounded-xl {
-  border-radius: 16px 0 16px 0 !important;
-}
-.rounded-2xl {
-  border-radius: 20px 0 20px 0 !important;
-}
-.rounded-3xl {
-  border-radius: 26px 0 26px 0 !important;
+input[type="checkbox"]:checked,
+input[type="checkbox"].droplet-checkbox:checked {
+  background-color: #2563eb;
+  border-color: #2563eb;
+  background-image: url("data:image/svg+xml,%3csvg viewBox='0 0 16 16' fill='white' xmlns='http://www.w3.org/2000/svg'%3e%3cpath d='M12.207 4.793a1 1 0 010 1.414l-5 5a1 1 0 01-1.414 0l-2-2a1 1 0 011.414-1.414L6.5 9.086l4.293-4.293a1 1 0 011.414 0z'/%3e%3c/svg%3e");
+  background-size: 70% 70%;
+  background-position: center;
+  background-repeat: no-repeat;
 }
 
-/* 뱃지, 필, 배너 박스 대원칙 1 적용 (원형 스피너 및 5px 이하 도트 제외) */
+input[type="checkbox"]:focus-visible {
+  outline: 2px solid #3b82f6;
+  outline-offset: 2px;
+}
+
+/* 사이트 전체 Tailwind 박스/버튼/배너 모서리: KOREA.LIFE.HELP 로고 곡률(10px 0 10px 0)로 통일 */
+.rounded-sm,
+.rounded,
+.rounded-md,
+.rounded-lg,
+.rounded-xl,
+.rounded-2xl,
+.rounded-3xl {
+  border-radius: 10px 0 10px 0 !important;
+}
+
+/* 뱃지, 필, 배너 박스 (원형 스피너 및 5px 이하 도트 제외): 10px 0 10px 0 통일 */
 span.rounded-full:not(.animate-spin):not(.h-1):not(.h-1\.5):not(.h-2):not(.h-2\.5):not(.h-3):not(.h-4):not(.h-5):not(.w-1):not(.w-1\.5):not(.w-2):not(.w-2\.5):not(.w-3):not(.w-4):not(.w-5),
 div.rounded-full:not(.animate-spin):not(.h-1):not(.h-1\.5):not(.h-2):not(.h-2\.5):not(.h-3):not(.h-4):not(.h-5):not(.w-1):not(.w-1\.5):not(.w-2):not(.w-2\.5):not(.w-3):not(.w-4):not(.w-5),
 button.rounded-full:not(.h-8\.w-8):not(.h-9\.w-9):not(.h-10\.w-10):not(.h-11\.w-11),
 a.rounded-full {
-  border-radius: 14px 0 14px 0 !important;
+  border-radius: 10px 0 10px 0 !important;
 }
 
 @media (prefers-color-scheme: dark) {

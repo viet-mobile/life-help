@@ -37,21 +37,14 @@ export default function TechRegisterPage() {
       {/* Top Bar: Principle 2: Equal Height (h-11) for all boxes/buttons in row, Principle 1: Diagonal Rounding */}
       <header className="mx-auto flex w-full max-w-xl items-center justify-between gap-2 pb-4">
         <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
-          {/* Logo Box: Principle 1 (Diagonal Rounding) & Principle 2 (h-11 min-h-11 w-11 min-w-11) */}
+          {/* Logo Box: KOREA.LIFE.HELP와 동일한 형태 및 동일 높이 (h-11 min-h-11 w-11 min-w-11) */}
           <Link
             href="/"
             onClick={navigateToMainHome}
-            className="droplet-card inline-flex h-11 min-h-11 w-11 min-w-11 items-center justify-center bg-white p-1 border border-slate-700 shadow-sm transition hover:scale-105 active:scale-95 cursor-pointer shrink-0"
+            className="inline-flex h-11 min-h-11 w-11 min-w-11 items-center justify-center shrink-0 transition-transform active:scale-95 cursor-pointer"
             title={t("tech.helperPortal")}
           >
-            <Image
-              src="/logos/logo-tech.png"
-              alt="TECH LIFE HELP"
-              width={40}
-              height={40}
-              priority
-              className="h-full w-full object-contain select-none"
-            />
+            <BrandLogo portal="tech" size="sm" priority />
           </Link>
 
           {/* Portal Title Box: Principle 1 (Diagonal Rounding) & Principle 2 (h-11 min-h-11) */}
