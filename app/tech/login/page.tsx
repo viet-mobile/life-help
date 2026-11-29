@@ -3,6 +3,7 @@
 import { useEffect, useMemo } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
+import Image from "next/image";
 import { useHelper } from "@/lib/helper/HelperContext";
 import { LanguageSwitcher } from "@/components/shared/LanguageSwitcher";
 import { BrandLogo } from "@/components/shared/BrandLogo";
@@ -35,24 +36,47 @@ export default function TechLoginPage() {
     <main className="min-h-screen bg-slate-950 px-4 py-8 text-white flex flex-col justify-between">
       {/* Top Bar: Principle 2: Equal Height (h-11) for all boxes/buttons in row, Principle 1: Diagonal Rounding */}
       <header className="mx-auto flex w-full max-w-xl items-center justify-between gap-2 pb-4">
-        <Link
-          href="/"
-          onClick={navigateToMainHome}
-          className="droplet-pill inline-flex h-11 min-h-11 items-center gap-2 px-3 bg-slate-900 border border-slate-800 text-blue-400 hover:text-blue-300 hover:border-slate-700 transition cursor-pointer shrink-0 shadow-sm"
-          title="LIFE.HELP 메인 홈으로 이동"
-        >
-          <div className="relative h-6 w-6 shrink-0 flex items-center justify-center overflow-hidden">
-            <BrandLogo portal="tech" size="sm" priority className="h-6 w-6 object-contain" />
-          </div>
-          <span className="font-bold text-xs text-white">
-            {t("tech.helperPortal")}
-            {isBilingual && activeSecondaryLocales.map((l) => {
-              const sec = translate(l, "tech.helperPortal");
-              if (!sec || sec === t("tech.helperPortal")) return null;
-              return ` · ${sec}`;
-            })}
-          </span>
-        </Link>
+        <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+          {/* Logo Box: Principle 1 (Diagonal Rounding) & Principle 2 (h-11 min-h-11 w-11 min-w-11) */}
+          <Link
+            href="/"
+            onClick={navigateToMainHome}
+            className="droplet-card inline-flex h-11 min-h-11 w-11 min-w-11 items-center justify-center bg-white p-1 border border-slate-700 shadow-sm transition hover:scale-105 active:scale-95 cursor-pointer shrink-0"
+            title={t("tech.helperPortal")}
+          >
+            <Image
+              src="/logos/logo-tech.png"
+              alt="TECH LIFE HELP"
+              width={40}
+              height={40}
+              priority
+              className="h-full w-full object-contain select-none"
+            />
+          </Link>
+
+          {/* Portal Title Box: Principle 1 (Diagonal Rounding) & Principle 2 (h-11 min-h-11) */}
+          <Link
+            href="/"
+            onClick={navigateToMainHome}
+            className="droplet-pill inline-flex h-11 min-h-11 items-center px-3 bg-blue-900/60 border border-blue-700/60 text-white hover:bg-blue-800 transition cursor-pointer shrink-0 shadow-sm"
+            title="LIFE.HELP 메인 홈으로 이동"
+          >
+            <div className="flex flex-col justify-center leading-tight">
+              <span className="font-black text-xs text-white">
+                {t("tech.helperPortal")}
+              </span>
+              {isBilingual && activeSecondaryLocales.map((l) => {
+                const sec = translate(l, "tech.helperPortal");
+                if (!sec || sec === t("tech.helperPortal")) return null;
+                return (
+                  <span key={l} className="text-[10px] font-bold text-blue-200">
+                    {sec}
+                  </span>
+                );
+              })}
+            </div>
+          </Link>
+        </div>
         <div className="flex items-center gap-2 shrink-0">
           <Link
             href="/"
