@@ -121,24 +121,11 @@ export function TopPwaBar() {
         className="w-full bg-slate-950 text-white border-b border-slate-800 text-xs py-2 px-3 sm:px-4 z-40 relative shadow-xs"
       >
         <div className="max-w-6xl mx-auto flex flex-wrap items-center justify-between gap-2 sm:gap-4">
-          {/* Domain & Brand Info: 로고 크기를 같은 줄의 노란색 배너 버튼 높이(h-11 min-h-11)와 1:1 일치 */}
+          {/* Domain & Brand Info: 로고 삭제 및 주소 대문자 표기 */}
           <div className="flex items-center gap-2.5 min-w-0">
-            <div className="relative h-11 min-h-11 w-11 min-w-11 shrink-0 droplet-icon overflow-hidden border border-slate-700 bg-slate-900 flex items-center justify-center p-0.5">
-              <Image
-                src={details.iconPngUrl}
-                alt={details.shortName}
-                width={40}
-                height={40}
-                className="h-full w-full object-contain droplet-icon"
-                onError={(e) => {
-                  (e.target as HTMLElement).style.display = "none";
-                }}
-              />
-            </div>
-
             <div className="flex items-center gap-2 min-w-0">
-              <span className="font-black text-amber-300 truncate max-w-[120px] sm:max-w-[200px]">
-                {details.canonicalDomain}
+              <span className="font-black text-amber-300 truncate max-w-[160px] sm:max-w-[260px] tracking-wide text-sm sm:text-base">
+                {details.canonicalDomain ? details.canonicalDomain.toUpperCase() : "KOREA.LIFE.HELP"}
               </span>
               <span className="hidden md:inline text-slate-400">·</span>
               <span className="hidden md:inline text-slate-300 truncate max-w-[320px] lg:max-w-2xl">

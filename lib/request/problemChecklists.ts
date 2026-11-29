@@ -235,7 +235,7 @@ export const SERVICE_PROBLEM_OPTIONS: Record<string, ProblemOption[]> = {
   },
   ],
 
-  // 3. 보일러 설치, 시공, 수리
+  // 3. 에어컨/보일러/방충망/보안문/전자키 시공, 청소, 수리
   "boiler": [
     {
       id: "bl-1",

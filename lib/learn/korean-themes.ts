@@ -186,3 +186,37 @@ export function getKoreanCourseTheme(idOrGrade: string): KoreanCourseTheme | und
   }
   return undefined;
 }
+
+export interface KoreanCanonicalCourse {
+  world: string;
+  title: string;
+  tagline: string;
+  badge: string;
+}
+
+export const KOREAN_CANONICAL_COURSES: Record<string, KoreanCanonicalCourse> = {
+  "korean-k1": { world: "한글 정원", title: "K1 · 한글 읽기", tagline: "글자를 만나고 첫 단어를 읽어 봐요", badge: "청자 비취 · 훈민정음" },
+  "korean-k2": { world: "안녕 항구", title: "K2 · 첫인사", tagline: "안녕하세요, 고맙습니다, 반갑습니다를 말해 봐요", badge: "단청 홍색 · 첫인사" },
+  "korean-k3": { world: "가족 마을", title: "K3 · 나와 가족", tagline: "나와 가족을 소개하고 숫자를 말해 봐요", badge: "황토 감색 · 가족마을" },
+  "korean-k4": { world: "하루 마을", title: "K4 · 나의 하루", tagline: "매일 하는 일을 말해 봐요", badge: "솔잎 청록 · 일상마을" },
+  "korean-k5": { world: "시간 정거장", title: "K5 · 지난 일과 계획", tagline: "한 일과 할 일을 말해 봐요", badge: "궁중 자주 · 시간정거장" },
+  "korean-k6": { world: "서울 거리", title: "K6 · 일상 대화", tagline: "물건을 사고, 길을 묻고, 원하는 것을 말해 봐요", badge: "남산 쪽빛 · 서울거리" },
+  "korean-k7": { world: "화법의 정원", title: "K7 · 문장 연결과 간접 화법", tagline: "복잡한 생각 연결과 다른 사람의 말 전하기", badge: "비단 청옥 · 화법정원" },
+  "korean-k8": { world: "예절의 강", title: "K8 · 높임, 피동, 사동", tagline: "정중한 존댓말의 뉘앙스와 사동·피동 표현", badge: "한강 청람 · 예절의강" },
+  "korean-k9": { world: "오피스 타워", title: "K9 · 직장 한국어", tagline: "이메일, 전화, 회의를 위한 실전 비즈니스 소통", badge: "수묵 먹빛 · 오피스타워" },
+  "korean-k10": { world: "문화의 숲", title: "K10 · 뉴스, 관용 표현, 문화", tagline: "뉴스, 사자성어와 속담으로 만나는 깊이 있는 한국 문화", badge: "백두 송림 · 문화의숲" },
+  "course-situational-korean": { world: "실전 생활 회화 광장", title: "🌟 19대 상황별 실전 한국어 회화", tagline: "병원, 공항, 상점, 호텔, 관공서, 직장 등 19대 필수 실생활 상황 완벽 마스터", badge: "심야 사파이어 · 19대 실전 상황" },
+  "standards": { world: "한국어 표준어 규정 전체", title: "국립국어원 공식 어문 규범", tagline: "제1부 표준어 사정 원칙(26항) 및 제2부 표준 발음법(30항) 전 56개 조항 다국어 병기 학습", badge: "어문 규범 · 56개 전 조항" },
+};
+
+export function getKoreanCanonicalCourse(courseId: string): KoreanCanonicalCourse | undefined {
+  if (KOREAN_CANONICAL_COURSES[courseId]) return KOREAN_CANONICAL_COURSES[courseId];
+  const match = courseId.toLowerCase().match(/k(\d+)/);
+  if (match) {
+    const kKey = `korean-k${match[1]}`;
+    if (KOREAN_CANONICAL_COURSES[kKey]) return KOREAN_CANONICAL_COURSES[kKey];
+  }
+  if (courseId.includes("situational")) return KOREAN_CANONICAL_COURSES["course-situational-korean"];
+  if (courseId.includes("standard")) return KOREAN_CANONICAL_COURSES["standards"];
+  return undefined;
+}

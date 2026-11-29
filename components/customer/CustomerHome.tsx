@@ -102,7 +102,7 @@ const allServices: ServiceItem[] = [
     btnBg: "bg-pink-600 hover:bg-pink-700",
     badgeLabelKo: "휴대폰 개통",
   },
-  // 3. 주황 (Pastel Orange / Peach) - 보일러 · 에어컨 · 방충망 · 보안문 종합 홈케어
+  // 3. 주황 (Pastel Orange / Peach) - 에어컨 / 보일러 / 방충망 / 보안문 / 전자키 종합 홈케어
   {
     id: "boiler",
     category: "repair",
@@ -110,7 +110,7 @@ const allServices: ServiceItem[] = [
     key: "boiler",
     slug: "boiler",
     pathPrefix: "services",
-    ko: "보일러 · 에어컨 · 방충망/방범창 · 보안문(전자키) 설치, 청소, 수리",
+    ko: "에어컨/보일러/방충망/보안문/전자키 시공, 청소, 수리",
     colorName: "주황",
     cardBg: "bg-orange-50/85",
     cardBorder: "border-orange-200/90",

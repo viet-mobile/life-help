@@ -4,6 +4,15 @@
  * same keys; components never contain literal UI text.
  */
 export const ko = {
+  "korean.situational.badge": "심야 사파이어 · 19대 실전 상황",
+  "korean.situational.world": "실전 생활 회화 광장",
+  "korean.situational.title": "🌟 19대 상황별 실전 한국어 회화",
+  "korean.situational.tagline": "병원, 공항, 상점, 호텔, 관공서, 직장 등 19대 필수 실생활 상황 완벽 마스터",
+  "korean.standards.badge": "어문 규범 · 56개 전 조항",
+  "korean.standards.world": "한국어 표준어 규정 전체",
+  "korean.standards.title": "국립국어원 공식 어문 규범",
+  "korean.standards.tagline": "제1부 표준어 사정 원칙(26항) 및 제2부 표준 발음법(30항) 전 56개 조항 다국어 병기 학습",
+
   "brand.math": "MATH.LIFE.HELP",
   "brand.english": "ENGLISH.LIFE.HELP",
   "brand.korean": "STUDY.KOREAN.LIFE.HELP",

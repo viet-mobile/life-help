@@ -30,8 +30,8 @@ export const services: readonly ServiceItem[] = [
     slug: "boiler",
     key: "boiler",
     icon: "♨️ ❄️ 🪟 🔐",
-    ko: "보일러 · 에어컨 · 방충망/방범창 · 보안문(전자키) 설치, 청소, 수리",
-    vi: "Lắp đặt, vệ sinh, sửa chữa bình nóng lạnh / điều hòa, lưới chống côn trùng, khóa điện tử",
+    ko: "에어컨/보일러/방충망/보안문/전자키 시공, 청소, 수리",
+    vi: "Lắp đặt, vệ sinh, sửa chữa điều hòa / bình nóng lạnh / lưới chống côn trùng / khóa điện tử",
   },
   // 4. Cleaning
   {

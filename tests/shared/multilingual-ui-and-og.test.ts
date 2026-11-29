@@ -63,13 +63,15 @@ describe("Multilingual UI, 4-Quadrant Homecare, Referral & OG Metadata", () => {
   it("4. Boiler service includes AC, screen windows, and security doors (electronic key) installation, cleaning, and repair", () => {
     const boilerSvc = services.find((s) => s.slug === "boiler");
     expect(boilerSvc).toBeDefined();
+    expect(boilerSvc!.ko).toBe("에어컨/보일러/방충망/보안문/전자키 시공, 청소, 수리");
     expect(boilerSvc!.ko).toContain("보일러");
     expect(boilerSvc!.ko).toContain("에어컨");
-    expect(boilerSvc!.ko).toContain("방충망/방범창");
-    expect(boilerSvc!.ko).toContain("보안문(전자키)");
+    expect(boilerSvc!.ko).toContain("방충망");
+    expect(boilerSvc!.ko).toContain("보안문");
+    expect(boilerSvc!.ko).toContain("전자키");
+    expect(boilerSvc!.ko).toContain("시공");
+    expect(boilerSvc!.ko).toContain("청소");
     expect(boilerSvc!.ko).toContain("수리");
-    // "시공" removed because installation covers it
-    expect(boilerSvc!.ko).not.toContain("시공");
   });
 
   it("5. OG images and 190 countries branding exist with proper dimensions", () => {
