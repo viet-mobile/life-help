@@ -2,7 +2,7 @@
 
 import { useState, useMemo } from "react";
 import { useHelper } from "@/lib/helper/HelperContext";
-import { useLocale } from "@/lib/i18n/LocaleContext";
+import { useLocale, translate, type Locale } from "@/lib/i18n/LocaleContext";
 import { services } from "@/lib/services";
 import { koreanRegions } from "@/lib/region/regions";
 import { getLocalizedSidoList, getLocalizedGunguList } from "@/lib/region/regionLocalization";
@@ -27,7 +27,7 @@ const ERROR_KEY: Record<string, string> = {
  * after staff approve them.
  */
 export function HelperAuthCard({ defaultTab = "register", initialServices, onSuccess }: HelperAuthCardProps) {
-  const { locale, isBilingual, t } = useLocale();
+  const { locale, secondaryLocale, secondaryLocales, isBilingual, t } = useLocale();
   const { register, verifyAccessKey, refresh } = useHelper();
 
   const [tab, setTab] = useState<"register" | "login">(defaultTab);
@@ -39,19 +39,28 @@ export function HelperAuthCard({ defaultTab = "register", initialServices, onSuc
   const [code, setCode] = useState("");
   const [issued, setIssued] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
-  const [error, setError] = useState("");
+  const [errorCode, setErrorCode] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+
+  const activeSecondaryLocales: Locale[] = useMemo(() => {
+    if (!isBilingual) return [];
+    const list = secondaryLocales.filter((l) => l !== locale);
+    if (list.length > 0) return list;
+    if (secondaryLocale && secondaryLocale !== locale) return [secondaryLocale];
+    if (locale !== "ko") return ["ko" as Locale];
+    return [];
+  }, [isBilingual, secondaryLocales, secondaryLocale, locale]);
 
   const canonical = services.filter((s) => CANONICAL_SERVICE_SLUGS.includes(s.slug));
   const localizedSidos = useMemo(() => getLocalizedSidoList(locale, isBilingual), [locale, isBilingual]);
   const localizedGungus = useMemo(() => getLocalizedGunguList(sido, locale, isBilingual), [sido, locale, isBilingual]);
-  const fail = (errorCode: string) => setError(t(ERROR_KEY[errorCode] ?? "svc.auth.errGeneric"));
+  const fail = (codeKey: string) => setErrorCode(ERROR_KEY[codeKey] ?? "svc.auth.errGeneric");
 
   const submitRegister = async (e: React.FormEvent) => {
     e.preventDefault();
     if (busy) return;
-    if (!name.trim() || picked.length === 0) return setError(t("svc.auth.errInput"));
-    setError("");
+    if (!name.trim() || picked.length === 0) return setErrorCode("svc.auth.errInput");
+    setErrorCode(null);
     setBusy(true);
     const res = await register({ name: name.trim(), email: email.trim() || undefined, primaryLocale: locale, services: picked, regions: [{ sido, gungu }] });
     setBusy(false);
@@ -62,7 +71,7 @@ export function HelperAuthCard({ defaultTab = "register", initialServices, onSuc
   const submitLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     if (busy) return;
-    setError("");
+    setErrorCode(null);
     setBusy(true);
     const res = await verifyAccessKey(code);
     setBusy(false);
@@ -82,80 +91,429 @@ export function HelperAuthCard({ defaultTab = "register", initialServices, onSuc
   if (issued) {
     return (
       <div className="droplet-card border border-slate-800 bg-slate-900/90 p-5 sm:p-6 shadow-2xl text-white" data-testid="helper-code-card">
-        <h2 className="text-xl font-black">🔑 {t("svc.auth.codeTitle")}</h2>
-        <p className="mt-2 text-xs font-bold text-amber-300">{t("svc.auth.codeWarn")}</p>
-        <p data-testid="helper-code" dir="ltr" className="mt-4 break-all rounded-xl border border-slate-700 bg-slate-800 p-4 text-center font-mono text-sm font-black tracking-wider select-all">{issued}</p>
-        <div className="mt-4 grid gap-2 sm:grid-cols-2">
-          <button type="button" onClick={copy} className="droplet-btn bg-slate-700 py-3 text-xs font-black cursor-pointer">{copied ? t("svc.auth.codeCopied") : t("svc.auth.codeCopy")}</button>
-          <button type="button" data-testid="helper-code-saved" onClick={async () => { await refresh(); onSuccess?.(); }} className="droplet-btn bg-emerald-600 py-3 text-xs font-black cursor-pointer">{t("svc.auth.codeContinue")}</button>
+        <h2 className="text-xl font-black flex items-center gap-2">
+          <span>🔑</span>
+          <span>{t("svc.auth.codeTitle")}</span>
+        </h2>
+        {isBilingual && (
+          <div className="mt-1 space-y-0.5">
+            {activeSecondaryLocales.map((secLoc) => {
+              const sec = translate(secLoc, "svc.auth.codeTitle");
+              if (!sec || sec === t("svc.auth.codeTitle")) return null;
+              return (
+                <p key={secLoc} className="text-sm font-bold text-blue-300">
+                  {sec}
+                </p>
+              );
+            })}
+          </div>
+        )}
+
+        <div className="mt-3 rounded-xl border border-amber-500/30 bg-amber-500/10 p-3.5 space-y-1.5">
+          <p className="text-xs font-bold text-amber-300">
+            {t("svc.auth.codeWarn")}
+          </p>
+          {isBilingual && (
+            <div className="space-y-0.5">
+              {activeSecondaryLocales.map((secLoc) => {
+                const sec = translate(secLoc, "svc.auth.codeWarn");
+                if (!sec || sec === t("svc.auth.codeWarn")) return null;
+                return (
+                  <p key={secLoc} className="text-[11px] font-normal text-amber-200/90 leading-relaxed">
+                    {sec}
+                  </p>
+                );
+              })}
+            </div>
+          )}
         </div>
-        <p className="mt-3 text-[11px] text-slate-400">{t("svc.auth.pendingNote")}</p>
+
+        <p data-testid="helper-code" dir="ltr" className="mt-4 break-all rounded-xl border border-slate-700 bg-slate-800 p-4 text-center font-mono text-sm font-black tracking-wider select-all text-white">
+          {issued}
+        </p>
+
+        <div className="mt-4 grid gap-2 sm:grid-cols-2">
+          <button
+            type="button"
+            onClick={copy}
+            className="droplet-btn bg-slate-700 hover:bg-slate-600 py-3 text-xs font-black cursor-pointer flex flex-col items-center justify-center gap-0.5 rounded-xl transition"
+          >
+            <span>{copied ? t("svc.auth.codeCopied") : t("svc.auth.codeCopy")}</span>
+            {isBilingual && (
+              <span className="text-[10px] font-normal text-slate-300">
+                {activeSecondaryLocales
+                  .map((secLoc) => translate(secLoc, copied ? "svc.auth.codeCopied" : "svc.auth.codeCopy"))
+                  .filter(Boolean)
+                  .join(" · ")}
+              </span>
+            )}
+          </button>
+          <button
+            type="button"
+            data-testid="helper-code-saved"
+            onClick={async () => { await refresh(); onSuccess?.(); }}
+            className="droplet-btn bg-emerald-600 hover:bg-emerald-500 py-3 text-xs font-black cursor-pointer flex flex-col items-center justify-center gap-0.5 rounded-xl transition"
+          >
+            <span>{t("svc.auth.codeContinue")}</span>
+            {isBilingual && (
+              <span className="text-[10px] font-normal text-emerald-100">
+                {activeSecondaryLocales
+                  .map((secLoc) => translate(secLoc, "svc.auth.codeContinue"))
+                  .filter(Boolean)
+                  .join(" · ")}
+              </span>
+            )}
+          </button>
+        </div>
+
+        <div className="mt-3 space-y-1">
+          <p className="text-[11px] text-slate-400">
+            {t("svc.auth.pendingNote")}
+          </p>
+          {isBilingual && (
+            <div className="space-y-0.5">
+              {activeSecondaryLocales.map((secLoc) => {
+                const sec = translate(secLoc, "svc.auth.pendingNote");
+                if (!sec || sec === t("svc.auth.pendingNote")) return null;
+                return (
+                  <p key={secLoc} className="text-[10px] text-slate-500 font-normal leading-relaxed">
+                    {sec}
+                  </p>
+                );
+              })}
+            </div>
+          )}
+        </div>
       </div>
     );
   }
 
   return (
     <div className="droplet-card border border-slate-800 bg-slate-900/90 p-5 sm:p-6 shadow-2xl text-white">
+      {/* Tab Switcher */}
       <div className="mb-5 grid grid-cols-2 gap-1 rounded-xl bg-slate-950 p-1">
-        {(["register", "login"] as const).map((k) => (
-          <button key={k} type="button" data-testid={`helper-tab-${k}`} onClick={() => { setTab(k); setError(""); }}
-            className={`droplet-btn py-3 text-xs sm:text-sm font-black transition cursor-pointer ${tab === k ? "bg-blue-600 text-white shadow-lg" : "text-slate-400 hover:text-white"}`}>
-            {k === "register" ? `📝 ${t("svc.auth.tabRegister")}` : `🔑 ${t("svc.auth.tabLogin")}`}
-          </button>
-        ))}
+        {(["register", "login"] as const).map((k) => {
+          const primaryTabLabel = k === "register" ? t("svc.auth.tabRegister") : t("svc.auth.tabLogin");
+          const icon = k === "register" ? "📝" : "🔑";
+          const isSelected = tab === k;
+          return (
+            <button
+              key={k}
+              type="button"
+              data-testid={`helper-tab-${k}`}
+              onClick={() => { setTab(k); setErrorCode(null); }}
+              className={`droplet-btn py-2.5 px-2 text-xs sm:text-sm font-black transition cursor-pointer flex flex-col items-center justify-center gap-0.5 rounded-lg ${
+                isSelected
+                  ? "bg-blue-600 text-white shadow-lg"
+                  : "text-slate-400 hover:text-white"
+              }`}
+            >
+              <span className="flex items-center gap-1.5">
+                <span>{icon}</span>
+                <span>{primaryTabLabel}</span>
+              </span>
+              {isBilingual && (
+                <span className={`text-[11px] font-normal leading-tight ${isSelected ? "text-blue-100" : "text-slate-500"}`}>
+                  {activeSecondaryLocales
+                    .map((secLoc) => translate(secLoc, k === "register" ? "svc.auth.tabRegister" : "svc.auth.tabLogin"))
+                    .filter(Boolean)
+                    .join(" · ")}
+                </span>
+              )}
+            </button>
+          );
+        })}
       </div>
 
-      <h2 className="text-xl font-black">{tab === "register" ? t("svc.auth.registerTitle") : t("svc.auth.loginTitle")}</h2>
-      <p className="mt-1 mb-4 text-xs text-slate-400">{tab === "register" ? t("svc.auth.registerDesc") : t("svc.auth.loginDesc")}</p>
+      {/* Card Header & Description */}
+      <div className="mb-4">
+        <h2 className="text-xl font-black">
+          {tab === "register" ? t("svc.auth.registerTitle") : t("svc.auth.loginTitle")}
+        </h2>
+        {isBilingual && (
+          <div className="mt-0.5 space-y-0.5">
+            {activeSecondaryLocales.map((secLoc) => {
+              const secTitle = translate(secLoc, tab === "register" ? "svc.auth.registerTitle" : "svc.auth.loginTitle");
+              if (!secTitle || secTitle === (tab === "register" ? t("svc.auth.registerTitle") : t("svc.auth.loginTitle"))) return null;
+              return (
+                <div key={secLoc} className="text-sm font-bold text-blue-300">
+                  {secTitle}
+                </div>
+              );
+            })}
+          </div>
+        )}
+        <p className="mt-1 text-xs text-slate-300">
+          {tab === "register" ? t("svc.auth.registerDesc") : t("svc.auth.loginDesc")}
+        </p>
+        {isBilingual && (
+          <div className="mt-0.5 space-y-0.5">
+            {activeSecondaryLocales.map((secLoc) => {
+              const secDesc = translate(secLoc, tab === "register" ? "svc.auth.registerDesc" : "svc.auth.loginDesc");
+              if (!secDesc || secDesc === (tab === "register" ? t("svc.auth.registerDesc") : t("svc.auth.loginDesc"))) return null;
+              return (
+                <p key={secLoc} className="text-xs text-slate-400 font-normal leading-relaxed">
+                  {secDesc}
+                </p>
+              );
+            })}
+          </div>
+        )}
+      </div>
 
-      {error && <div role="alert" data-testid="helper-auth-error" className="mb-4 droplet-card bg-red-950/50 border border-red-800/80 p-3 text-xs font-bold text-red-200">⚠️ {error}</div>}
+      {/* Error Alert */}
+      {errorCode && (
+        <div role="alert" data-testid="helper-auth-error" className="mb-4 droplet-card bg-red-950/50 border border-red-800/80 p-3 text-xs font-bold text-red-200 space-y-1 rounded-xl">
+          <div className="flex items-center gap-1.5">
+            <span>⚠️</span>
+            <span>{t(errorCode)}</span>
+          </div>
+          {isBilingual && (
+            <div className="pl-5 space-y-0.5">
+              {activeSecondaryLocales.map((secLoc) => {
+                const sec = translate(secLoc, errorCode);
+                if (!sec || sec === t(errorCode)) return null;
+                return (
+                  <p key={secLoc} className="text-[11px] font-normal text-red-300">
+                    {sec}
+                  </p>
+                );
+              })}
+            </div>
+          )}
+        </div>
+      )}
 
       {tab === "login" ? (
         <form onSubmit={submitLogin} className="space-y-4">
-          <label className="block text-xs font-bold text-slate-300">{t("svc.auth.loginLabel")}
-            <input data-testid="helper-code-input" required value={code} onChange={(e) => setCode(e.target.value)} autoComplete="off" spellCheck={false} dir="ltr"
-              className="mt-1.5 w-full droplet-input border border-slate-700 bg-slate-800 p-4 text-center font-mono text-sm font-black text-white outline-none focus:border-blue-500" />
+          <label className="block text-xs font-bold text-slate-300">
+            <span className="flex items-center gap-1.5 flex-wrap">
+              <span>{t("svc.auth.loginLabel")}</span>
+              {isBilingual && activeSecondaryLocales.map((secLoc) => {
+                const sec = translate(secLoc, "svc.auth.loginLabel");
+                if (!sec || sec === t("svc.auth.loginLabel")) return null;
+                return (
+                  <span key={secLoc} className="text-slate-400 font-normal text-[11px]">
+                    ({sec})
+                  </span>
+                );
+              })}
+            </span>
+            <input
+              data-testid="helper-code-input"
+              required
+              value={code}
+              onChange={(e) => setCode(e.target.value)}
+              autoComplete="off"
+              spellCheck={false}
+              dir="ltr"
+              placeholder={isBilingual && activeSecondaryLocales.length > 0 ? `${t("svc.auth.loginLabel")} · ${activeSecondaryLocales.map(l => translate(l, "svc.auth.loginLabel")).filter(Boolean).join(" · ")}` : t("svc.auth.loginLabel")}
+              className="mt-1.5 w-full droplet-input border border-slate-700 bg-slate-800 p-4 text-center font-mono text-sm font-black text-white outline-none focus:border-blue-500 rounded-xl"
+            />
           </label>
-          <button type="submit" disabled={busy} data-testid="helper-login-submit" className="w-full droplet-btn-lg bg-emerald-600 py-4 text-sm font-black text-white disabled:opacity-50 cursor-pointer">
-            {busy ? t("svc.auth.working") : t("svc.auth.loginSubmit")}
+          <button
+            type="submit"
+            disabled={busy}
+            data-testid="helper-login-submit"
+            className="w-full droplet-btn-lg bg-emerald-600 hover:bg-emerald-500 py-3.5 sm:py-4 text-sm font-black text-white disabled:opacity-50 cursor-pointer flex flex-col items-center justify-center gap-0.5 shadow-lg transition rounded-xl"
+          >
+            <span className="text-base font-black">{busy ? t("svc.auth.working") : t("svc.auth.loginSubmit")}</span>
+            {isBilingual && !busy && (
+              <span className="text-xs font-medium text-emerald-100">
+                {activeSecondaryLocales
+                  .map((secLoc) => translate(secLoc, "svc.auth.loginSubmit"))
+                  .filter(Boolean)
+                  .join(" · ")}
+              </span>
+            )}
           </button>
         </form>
       ) : (
         <form onSubmit={submitRegister} className="space-y-4">
-          <label className="block text-xs font-bold text-slate-300">{t("svc.auth.name")}
-            <input data-testid="helper-name" required maxLength={60} value={name} onChange={(e) => setName(e.target.value)}
-              className="mt-1.5 w-full droplet-input border border-slate-700 bg-slate-800 p-3 text-sm text-white outline-none focus:border-blue-500" />
+          {/* Helper Name */}
+          <label className="block text-xs font-bold text-slate-300">
+            <span className="flex items-center gap-1.5 flex-wrap">
+              <span>{t("svc.auth.name")}</span>
+              {isBilingual && activeSecondaryLocales.map((secLoc) => {
+                const sec = translate(secLoc, "svc.auth.name");
+                if (!sec || sec === t("svc.auth.name")) return null;
+                return (
+                  <span key={secLoc} className="text-slate-400 font-normal text-[11px]">
+                    ({sec})
+                  </span>
+                );
+              })}
+            </span>
+            <input
+              data-testid="helper-name"
+              required
+              maxLength={60}
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              placeholder={isBilingual && activeSecondaryLocales.length > 0 ? `${t("svc.auth.name")} · ${activeSecondaryLocales.map(l => translate(l, "svc.auth.name")).filter(Boolean).join(" · ")}` : t("svc.auth.name")}
+              className="mt-1.5 w-full droplet-input border border-slate-700 bg-slate-800 p-3 text-sm text-white outline-none focus:border-blue-500 rounded-xl"
+            />
           </label>
-          <label className="block text-xs font-bold text-slate-300">{t("svc.auth.email")}
-            <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} dir="ltr"
-              className="mt-1.5 w-full droplet-input border border-slate-700 bg-slate-800 p-3 text-sm text-white outline-none focus:border-blue-500" />
+
+          {/* Email */}
+          <label className="block text-xs font-bold text-slate-300">
+            <span className="flex items-center gap-1.5 flex-wrap">
+              <span>{t("svc.auth.email")}</span>
+              {isBilingual && activeSecondaryLocales.map((secLoc) => {
+                const sec = translate(secLoc, "svc.auth.email");
+                if (!sec || sec === t("svc.auth.email")) return null;
+                return (
+                  <span key={secLoc} className="text-slate-400 font-normal text-[11px]">
+                    ({sec})
+                  </span>
+                );
+              })}
+            </span>
+            <input
+              type="email"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              dir="ltr"
+              placeholder="example@life.help"
+              className="mt-1.5 w-full droplet-input border border-slate-700 bg-slate-800 p-3 text-sm text-white outline-none focus:border-blue-500 rounded-xl"
+            />
           </label>
+
+          {/* Available Services */}
           <fieldset>
-            <legend className="text-xs font-bold text-slate-300">{t("svc.auth.services")}</legend>
+            <legend className="text-xs font-bold text-slate-300 mb-1">
+              <span className="flex items-center gap-1.5 flex-wrap">
+                <span>{t("svc.auth.services")}</span>
+                {isBilingual && activeSecondaryLocales.map((secLoc) => {
+                  const sec = translate(secLoc, "svc.auth.services");
+                  if (!sec || sec === t("svc.auth.services")) return null;
+                  return (
+                    <span key={secLoc} className="text-slate-400 font-normal text-[11px]">
+                      ({sec})
+                    </span>
+                  );
+                })}
+              </span>
+            </legend>
             <div className="mt-2 grid gap-2 sm:grid-cols-2">
-              {canonical.map((s) => (
-                <label key={s.slug} className={`flex items-center gap-2 rounded-xl border p-2.5 text-xs font-bold cursor-pointer ${picked.includes(s.slug) ? "border-blue-500 bg-blue-950/40" : "border-slate-700 bg-slate-800/60"}`}>
-                  <input type="checkbox" data-testid={`helper-service-${s.slug}`} checked={picked.includes(s.slug)}
-                    onChange={() => setPicked((cur) => (cur.includes(s.slug) ? cur.filter((x) => x !== s.slug) : [...cur, s.slug]))} />
-                  <span>{t(`service.${s.key}`)}</span>
-                </label>
-              ))}
+              {canonical.map((s) => {
+                const primaryTitle = t(`service.${s.key}`);
+                const isChecked = picked.includes(s.slug);
+                return (
+                  <label
+                    key={s.slug}
+                    className={`flex items-start gap-2.5 rounded-xl border p-2.5 text-xs font-bold cursor-pointer transition ${
+                      isChecked
+                        ? "border-blue-500 bg-blue-950/40 text-white shadow-xs"
+                        : "border-slate-700 bg-slate-800/60 text-slate-200 hover:border-slate-600"
+                    }`}
+                  >
+                    <input
+                      type="checkbox"
+                      data-testid={`helper-service-${s.slug}`}
+                      checked={isChecked}
+                      onChange={() =>
+                        setPicked((cur) =>
+                          cur.includes(s.slug) ? cur.filter((x) => x !== s.slug) : [...cur, s.slug]
+                        )
+                      }
+                      className="mt-0.5 h-4 w-4 rounded border-slate-600 bg-slate-700 text-blue-600 focus:ring-blue-500 cursor-pointer shrink-0"
+                    />
+                    <div className="min-w-0 flex-1">
+                      <span className="block font-bold leading-snug">{primaryTitle}</span>
+                      {isBilingual && (
+                        <div className="mt-0.5 space-y-0.5">
+                          {activeSecondaryLocales.map((secLoc) => {
+                            const secTitle = translate(secLoc, `service.${s.key}`);
+                            if (!secTitle || secTitle === primaryTitle) return null;
+                            return (
+                              <p key={secLoc} className="text-[11px] text-slate-400 font-normal leading-tight">
+                                {secTitle}
+                              </p>
+                            );
+                          })}
+                        </div>
+                      )}
+                    </div>
+                  </label>
+                );
+              })}
             </div>
           </fieldset>
+
+          {/* Operating Region */}
           <div>
-            <p className="text-xs font-bold text-slate-300">{t("svc.auth.region")}</p>
+            <div className="text-xs font-bold text-slate-300 mb-1 flex items-center gap-1.5 flex-wrap">
+              <span>{t("svc.auth.region")}</span>
+              {isBilingual && activeSecondaryLocales.map((secLoc) => {
+                const sec = translate(secLoc, "svc.auth.region");
+                if (!sec || sec === t("svc.auth.region")) return null;
+                return (
+                  <span key={secLoc} className="text-slate-400 font-normal text-[11px]">
+                    ({sec})
+                  </span>
+                );
+              })}
+            </div>
             <div className="mt-1.5 grid gap-2 sm:grid-cols-2">
-              <select data-testid="helper-sido" aria-label={t("svc.auth.region")} value={sido} onChange={(e) => { setSido(e.target.value); setGungu(""); }} className="droplet-input border border-slate-700 bg-slate-800 p-3 text-sm text-white">
-                {localizedSidos.map((s) => <option key={s.key} value={s.ko}>{s.display}</option>)}
+              <select
+                data-testid="helper-sido"
+                aria-label={t("svc.auth.region")}
+                value={sido}
+                onChange={(e) => {
+                  setSido(e.target.value);
+                  setGungu("");
+                }}
+                className="droplet-input border border-slate-700 bg-slate-800 p-3 text-sm text-white rounded-xl focus:border-blue-500"
+              >
+                {localizedSidos.map((s) => (
+                  <option key={s.key} value={s.ko}>
+                    {s.display}
+                  </option>
+                ))}
               </select>
-              <select data-testid="helper-gungu" aria-label={t("svc.auth.region")} value={gungu} onChange={(e) => setGungu(e.target.value)} className="droplet-input border border-slate-700 bg-slate-800 p-3 text-sm text-white">
-                <option value="">{t("svc.auth.wholeProvince")}</option>
-                {localizedGungus.map((g) => <option key={g.key} value={g.ko}>{g.display}</option>)}
+              <select
+                data-testid="helper-gungu"
+                aria-label={t("svc.auth.region")}
+                value={gungu}
+                onChange={(e) => setGungu(e.target.value)}
+                className="droplet-input border border-slate-700 bg-slate-800 p-3 text-sm text-white rounded-xl focus:border-blue-500"
+              >
+                <option value="">
+                  {t("svc.auth.wholeProvince")}
+                  {isBilingual && activeSecondaryLocales.map((secLoc) => {
+                    const sec = translate(secLoc, "svc.auth.wholeProvince");
+                    if (!sec || sec === t("svc.auth.wholeProvince")) return "";
+                    return ` (${sec})`;
+                  }).join("")}
+                </option>
+                {localizedGungus.map((g) => (
+                  <option key={g.key} value={g.ko}>
+                    {g.display}
+                  </option>
+                ))}
               </select>
             </div>
           </div>
-          <button type="submit" disabled={busy} data-testid="helper-register-submit" className="w-full droplet-btn-lg bg-blue-600 py-4 text-sm font-black text-white disabled:opacity-50 cursor-pointer">
-            {busy ? t("svc.auth.working") : t("svc.auth.registerSubmit")}
+
+          {/* Register Submit Button */}
+          <button
+            type="submit"
+            disabled={busy}
+            data-testid="helper-register-submit"
+            className="w-full droplet-btn-lg bg-blue-600 hover:bg-blue-500 py-3.5 sm:py-4 text-sm font-black text-white disabled:opacity-50 cursor-pointer flex flex-col items-center justify-center gap-0.5 shadow-lg transition rounded-xl"
+          >
+            <span className="text-base font-black">
+              {busy ? t("svc.auth.working") : t("svc.auth.registerSubmit")}
+            </span>
+            {isBilingual && !busy && (
+              <span className="text-xs font-semibold text-blue-100">
+                {activeSecondaryLocales
+                  .map((secLoc) => translate(secLoc, "svc.auth.registerSubmit"))
+                  .filter(Boolean)
+                  .join(" · ")}
+              </span>
+            )}
           </button>
         </form>
       )}

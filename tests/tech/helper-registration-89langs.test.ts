@@ -72,4 +72,21 @@ describe("Helper Registration & 89 Languages Verification", () => {
       expect(gungus[0].display).toBeTruthy();
     }
   });
+
+  it("HelperAuthCard and register page have full bilingual parallel rendering across all form elements", () => {
+    const cardSrc = readFileSync(join(process.cwd(), "components/tech/HelperAuthCard.tsx"), "utf-8");
+    expect(cardSrc).toContain("activeSecondaryLocales");
+    expect(cardSrc).toContain("translate(secLoc");
+    expect(cardSrc).toContain("svc.auth.tabRegister");
+    expect(cardSrc).toContain("svc.auth.tabLogin");
+    expect(cardSrc).toContain("svc.auth.registerTitle");
+    expect(cardSrc).toContain("svc.auth.services");
+    expect(cardSrc).toContain("service.${s.key}");
+    expect(cardSrc).toContain("svc.auth.registerSubmit");
+
+    const pageSrc = readFileSync(join(process.cwd(), "app/tech/register/page.tsx"), "utf-8");
+    expect(pageSrc).toContain("activeSecondaryLocales");
+    expect(pageSrc).toContain("translate(secLoc, \"support.providerDesc\")");
+    expect(pageSrc).toContain("translate(secLoc, \"tech.registerTab\")");
+  });
 });
