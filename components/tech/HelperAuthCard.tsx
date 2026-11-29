@@ -7,6 +7,7 @@ import { services } from "@/lib/services";
 import { koreanRegions } from "@/lib/region/regions";
 import { getLocalizedSidoList, getLocalizedGunguList } from "@/lib/region/regionLocalization";
 import { CANONICAL_SERVICE_SLUGS } from "@/lib/service/catalog";
+import { MenuChevronUpDown } from "@/components/learn/MenuChevronUpDown";
 
 interface HelperAuthCardProps {
   defaultTab?: "register" | "login";
@@ -442,7 +443,7 @@ export function HelperAuthCard({ defaultTab = "register", initialServices, onSuc
             </div>
           </fieldset>
 
-          {/* Operating Region: Principle 2: Equal Height (h-12 min-h-12) in row */}
+          {/* Operating Region: Principle 1: Diagonal Asymmetric Rounding, Principle 2: Equal Height (h-12 min-h-12) */}
           <div>
             <div className="text-xs font-bold text-slate-300 mb-1 flex items-center gap-1.5 flex-wrap">
               <span>{t("svc.auth.region")}</span>
@@ -457,43 +458,62 @@ export function HelperAuthCard({ defaultTab = "register", initialServices, onSuc
               })}
             </div>
             <div className="mt-1.5 grid gap-2 sm:grid-cols-2 items-stretch">
-              <select
-                data-testid="helper-sido"
-                aria-label={t("svc.auth.region")}
-                value={sido}
-                onChange={(e) => {
-                  setSido(e.target.value);
-                  setGungu("");
-                }}
-                className="h-12 min-h-12 droplet-input border border-slate-700 bg-slate-800 px-3 text-sm text-white focus:border-blue-500"
-              >
-                {localizedSidos.map((s) => (
-                  <option key={s.key} value={s.ko}>
-                    {s.display}
+              {/* Sido Selector Box: Diagonal Asymmetric Rounding & Equal Height */}
+              <div className="relative flex items-center h-12 min-h-12 droplet-card border border-slate-700 bg-slate-800 px-3 transition focus-within:border-blue-500 focus-within:ring-1 focus-within:ring-blue-500/50">
+                <span className="text-sm select-none mr-2 text-slate-400 shrink-0" aria-hidden="true">
+                  📍
+                </span>
+                <select
+                  data-testid="helper-sido"
+                  aria-label={t("svc.auth.region")}
+                  value={sido}
+                  onChange={(e) => {
+                    setSido(e.target.value);
+                    setGungu("");
+                  }}
+                  className="w-full h-full bg-transparent text-sm font-bold text-white outline-none cursor-pointer appearance-none [-webkit-appearance:none] pr-6"
+                >
+                  {localizedSidos.map((s) => (
+                    <option key={s.key} value={s.ko} className="bg-slate-900 text-white py-1">
+                      {s.display}
+                    </option>
+                  ))}
+                </select>
+                <div className="pointer-events-none absolute right-3 flex items-center">
+                  <MenuChevronUpDown className="text-slate-400" />
+                </div>
+              </div>
+
+              {/* Gungu Selector Box: Diagonal Asymmetric Rounding & Equal Height */}
+              <div className="relative flex items-center h-12 min-h-12 droplet-card border border-slate-700 bg-slate-800 px-3 transition focus-within:border-blue-500 focus-within:ring-1 focus-within:ring-blue-500/50">
+                <span className="text-sm select-none mr-2 text-slate-400 shrink-0" aria-hidden="true">
+                  🏘️
+                </span>
+                <select
+                  data-testid="helper-gungu"
+                  aria-label={t("svc.auth.region")}
+                  value={gungu}
+                  onChange={(e) => setGungu(e.target.value)}
+                  className="w-full h-full bg-transparent text-sm font-bold text-white outline-none cursor-pointer appearance-none [-webkit-appearance:none] pr-6"
+                >
+                  <option value="" className="bg-slate-900 text-white py-1">
+                    {t("svc.auth.wholeProvince")}
+                    {isBilingual && activeSecondaryLocales.map((secLoc) => {
+                      const sec = translate(secLoc, "svc.auth.wholeProvince");
+                      if (!sec || sec === t("svc.auth.wholeProvince")) return "";
+                      return ` (${sec})`;
+                    }).join("")}
                   </option>
-                ))}
-              </select>
-              <select
-                data-testid="helper-gungu"
-                aria-label={t("svc.auth.region")}
-                value={gungu}
-                onChange={(e) => setGungu(e.target.value)}
-                className="h-12 min-h-12 droplet-input border border-slate-700 bg-slate-800 px-3 text-sm text-white focus:border-blue-500"
-              >
-                <option value="">
-                  {t("svc.auth.wholeProvince")}
-                  {isBilingual && activeSecondaryLocales.map((secLoc) => {
-                    const sec = translate(secLoc, "svc.auth.wholeProvince");
-                    if (!sec || sec === t("svc.auth.wholeProvince")) return "";
-                    return ` (${sec})`;
-                  }).join("")}
-                </option>
-                {localizedGungus.map((g) => (
-                  <option key={g.key} value={g.ko}>
-                    {g.display}
-                  </option>
-                ))}
-              </select>
+                  {localizedGungus.map((g) => (
+                    <option key={g.key} value={g.ko} className="bg-slate-900 text-white py-1">
+                      {g.display}
+                    </option>
+                  ))}
+                </select>
+                <div className="pointer-events-none absolute right-3 flex items-center">
+                  <MenuChevronUpDown className="text-slate-400" />
+                </div>
+              </div>
             </div>
           </div>
 

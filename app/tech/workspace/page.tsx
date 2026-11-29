@@ -8,6 +8,7 @@ import { services } from "@/lib/services";
 import { koreanRegions } from "@/lib/region/regions";
 import { LanguageSwitcher } from "@/components/shared/LanguageSwitcher";
 import { BrandLogo } from "@/components/shared/BrandLogo";
+import { MenuChevronUpDown } from "@/components/learn/MenuChevronUpDown";
 import { useLocale } from "@/lib/i18n/LocaleContext";
 import { navigateToMainHome } from "@/lib/navigation";
 import { HelperCalendar } from "@/components/tech/HelperCalendar";
@@ -406,39 +407,51 @@ export default function TechWorkspacePage() {
             </span>
           </div>
 
-          <div className="mt-4 flex flex-col gap-2 sm:flex-row">
-            <select
-              value={addSido}
-              onChange={(e) => {
-                setAddSido(e.target.value);
-                const s = koreanRegions.find((r) => r.name === e.target.value);
-                if (s && s.gunguList[0]) setAddGungu(s.gunguList[0].name);
-              }}
-              className="droplet-input border border-slate-700 bg-slate-800 p-2.5 text-xs font-bold text-white outline-none focus:border-blue-500"
-            >
-              {koreanRegions.map((s) => (
-                <option key={s.name} value={s.name}>
-                  {s.name}
-                </option>
-              ))}
-            </select>
+          <div className="mt-4 flex flex-col gap-2 sm:flex-row items-stretch">
+            <div className="relative flex-1 flex items-center h-11 min-h-11 droplet-card border border-slate-700 bg-slate-800 px-3 transition focus-within:border-blue-500">
+              <span className="text-xs select-none mr-2 text-slate-400 shrink-0" aria-hidden="true">📍</span>
+              <select
+                value={addSido}
+                onChange={(e) => {
+                  setAddSido(e.target.value);
+                  const s = koreanRegions.find((r) => r.name === e.target.value);
+                  if (s && s.gunguList[0]) setAddGungu(s.gunguList[0].name);
+                }}
+                className="w-full h-full bg-transparent text-xs font-bold text-white outline-none cursor-pointer appearance-none [-webkit-appearance:none] pr-5"
+              >
+                {koreanRegions.map((s) => (
+                  <option key={s.name} value={s.name} className="bg-slate-900 text-white">
+                    {s.name}
+                  </option>
+                ))}
+              </select>
+              <div className="pointer-events-none absolute right-2.5 flex items-center">
+                <MenuChevronUpDown className="text-slate-400" />
+              </div>
+            </div>
 
-            <select
-              value={addGungu}
-              onChange={(e) => setAddGungu(e.target.value)}
-              className="droplet-input border border-slate-700 bg-slate-800 p-2.5 text-xs font-bold text-white outline-none focus:border-blue-500"
-            >
-              {currentSidoObj?.gunguList.map((g) => (
-                <option key={g.name} value={g.name}>
-                  {g.name}
-                </option>
-              ))}
-            </select>
+            <div className="relative flex-1 flex items-center h-11 min-h-11 droplet-card border border-slate-700 bg-slate-800 px-3 transition focus-within:border-blue-500">
+              <span className="text-xs select-none mr-2 text-slate-400 shrink-0" aria-hidden="true">🏘️</span>
+              <select
+                value={addGungu}
+                onChange={(e) => setAddGungu(e.target.value)}
+                className="w-full h-full bg-transparent text-xs font-bold text-white outline-none cursor-pointer appearance-none [-webkit-appearance:none] pr-5"
+              >
+                {currentSidoObj?.gunguList.map((g) => (
+                  <option key={g.name} value={g.name} className="bg-slate-900 text-white">
+                    {g.name}
+                  </option>
+                ))}
+              </select>
+              <div className="pointer-events-none absolute right-2.5 flex items-center">
+                <MenuChevronUpDown className="text-slate-400" />
+              </div>
+            </div>
 
             <button
               type="button"
               onClick={handleAddRegion}
-              className="droplet-btn bg-gradient-to-r from-blue-600 to-indigo-600 px-5 py-2.5 text-xs font-extrabold text-white shadow-sm shadow-blue-600/20 hover:brightness-105 active:scale-[0.98] transition cursor-pointer"
+              className="droplet-btn h-11 min-h-11 bg-gradient-to-r from-blue-600 to-indigo-600 px-5 text-xs font-extrabold text-white shadow-sm shadow-blue-600/20 hover:brightness-105 active:scale-[0.98] transition cursor-pointer shrink-0"
             >
               + {t("workspace.addRegionBtn")}
             </button>
