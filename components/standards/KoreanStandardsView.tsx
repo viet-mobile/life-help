@@ -202,7 +202,7 @@ const UI_TEXTS: Record<AnchorLanguage, Record<string, string>> = {
     resetFilter: "모든 필터 초기화"
   },
   vi: {
-    badge: "🏛️ Quy định tiếng Hàn chuẩn chính thức của Viện Ngôn ngữ Quốc gia (56 điều)",
+    badge: "Quy định tiếng Hàn chuẩn chính thức của Viện Ngôn ngữ Quốc gia (56 điều)",
     title: "Toàn văn Quy định Tiếng Hàn Chuẩn",
     subtitle: "Học tập Phần 1 Nguyên tắc thẩm định từ chuẩn (26 điều) và Phần 2 Quy tắc phát âm chuẩn (30 điều) với giao diện trực quan hiện đại. Toàn bộ quy chuẩn và chú giải được dịch và song ngữ theo ngôn ngữ bạn chọn.",
     expandAll: "🔽 Mở rộng tất cả ví dụ",
