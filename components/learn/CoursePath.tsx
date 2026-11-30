@@ -15,6 +15,7 @@ import { getCourseTheme } from "@/lib/learn/courseThemes";
 import { getKoreanCanonicalCourse } from "@/lib/learn/korean-themes";
 import { KoreanTraditionalPattern } from "./KoreanTraditionalPattern";
 import { HangeulCalligraphyIcon } from "./HangeulCalligraphyIcon";
+import { getSituationalBadge } from "@/lib/learn/content/dialogues/i18n";
 
 const SEMESTER_KEY = "learn:semester";
 
@@ -57,11 +58,14 @@ export function CoursePath({ course }: { course: Course }) {
   const showTier = plan.courses.some((c) => c.premiumUnits > 0);
   const theme = getCourseTheme(site, currentCourse.id, currentCourse.grade);
   const koCourse = site === "korean" ? getKoreanCanonicalCourse(currentCourse.id) : undefined;
+  const isSituational = currentCourse.id.includes("situational");
+  const sitBadgePrimary = isSituational ? getSituationalBadge(currentCourse.id, locale) : undefined;
+  const sitBadgeSecondary = isSituational && secondaryLocale ? getSituationalBadge(currentCourse.id, secondaryLocale) : undefined;
 
   const rawWorld = currentCourse.world.name;
   const rawTitle = currentCourse.title;
   const rawTagline = currentCourse.world.tagline;
-  const rawBadge = theme?.badge;
+  const rawBadge = sitBadgePrimary || theme?.badge;
 
   const primaryWorld = locale === "ko" && koCourse ? koCourse.world : rawWorld;
   const primaryTitle = locale === "ko" && koCourse ? koCourse.title : rawTitle;
@@ -106,15 +110,19 @@ export function CoursePath({ course }: { course: Course }) {
                 }}
               >
                 {primaryBadge}
-                {isBilingual && koCourse && koCourse.badge !== primaryBadge && (
-                  <span style={{ opacity: 0.85, marginLeft: 6 }}>· {koCourse.badge}</span>
+                {isBilingual && (
+                  sitBadgeSecondary && sitBadgeSecondary !== primaryBadge ? (
+                    <span style={{ opacity: 0.85, marginLeft: 6 }}>· {sitBadgeSecondary}</span>
+                  ) : koCourse && koCourse.badge !== primaryBadge ? (
+                    <span style={{ opacity: 0.85, marginLeft: 6 }}>· {koCourse.badge}</span>
+                  ) : null
                 )}
               </span>
             )}
           </div>
           <h2 id={`c-${currentCourse.id}`} className="l-h1" style={{ margin: "4px 0 6px 0", color: theme ? theme.titleColor : undefined }}>
             <div>{primaryWorld}</div>
-            {isBilingual && koCourse && koCourse.world !== primaryWorld && (
+            {isBilingual && koCourse && koCourse.world !== primaryWorld && secCourses.length === 0 && (
               <div style={{ fontSize: "0.82em", fontWeight: 700, opacity: 0.88, marginTop: 2, color: theme ? theme.subColor : undefined }}>
                 {koCourse.world}
               </div>
@@ -135,7 +143,7 @@ export function CoursePath({ course }: { course: Course }) {
               {primaryTagline ? `${primaryTagline} · ` : ""}
               {primaryTitle}
             </span>
-            {isBilingual && koCourse && koCourse.title !== primaryTitle && (
+            {isBilingual && koCourse && koCourse.title !== primaryTitle && secCourses.length === 0 && (
               <span style={{ display: "block", fontSize: "0.82em", fontWeight: 500, opacity: 0.88, marginTop: 2 }}>
                 {koCourse.title}
               </span>

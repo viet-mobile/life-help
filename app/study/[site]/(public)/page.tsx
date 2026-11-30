@@ -18,6 +18,7 @@ import { ResponsiveSubjectNav } from "@/components/learn/ResponsiveSubjectNav";
 import { KoreanTraditionalPattern } from "@/components/learn/KoreanTraditionalPattern";
 import { getPatternForTarget } from "@/lib/learn/traditionalPatterns";
 import { HangeulCalligraphyIcon } from "@/components/learn/HangeulCalligraphyIcon";
+import { getSituationalBadge } from "@/lib/learn/content/dialogues/i18n";
 
 function getCourseSortWeight(c: { id: string; grade?: string }): number {
   const id = c.id;
@@ -80,6 +81,7 @@ export default async function Landing({ params }: { params: Promise<{ site: stri
   const rawHost = h.get("x-forwarded-host") ?? h.get("host") ?? "";
   const mainHomeUrl = buildMainPortalUrl(rawHost, locale, secondaryLocales);
   const { bundle } = await loadContent(site, locale);
+  const secondaryBundle = isBilingual && secondaryLocales[0] ? (await loadContent(site, secondaryLocales[0])).bundle : null;
   const userId = await getUserId();
   const hasProfile = userId ? !!(await getLearnService().getState({ userId }, site)).profile : false;
   const dailyInsight = getDailyInsight(site, new Date(), locale);

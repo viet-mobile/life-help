@@ -10,6 +10,7 @@ import { KOREAN_SITUATIONAL_DIALOGUES } from "./dialogues-ko";
 import { ENGLISH_SITUATIONAL_DIALOGUES } from "./dialogues-en";
 
 export * from "./types";
+export * from "./i18n";
 export { KOREAN_SITUATIONAL_DIALOGUES } from "./dialogues-ko";
 export { ENGLISH_SITUATIONAL_DIALOGUES } from "./dialogues-en";
 
