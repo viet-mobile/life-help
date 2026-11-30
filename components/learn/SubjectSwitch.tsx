@@ -64,50 +64,57 @@ export function SubjectSwitch({ currentSite }: SubjectSwitchProps) {
         })}
       </div>
 
-      {/* Mobile & Compact Screens: 박스 디자인 코드(droplet-pill) 일률 적용 */}
+      {/* Mobile & Compact Screens: 박스 디자인 코드(droplet-pill) 일률 적용 (어느 곳을 눌러도 열림, 색상선 제거) */}
       <div className="md:hidden inline-flex items-center shrink-0 max-w-full">
-        <label
-          className="droplet-pill inline-flex items-center justify-between shrink-0 border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 shadow-2xs hover:border-blue-400 dark:hover:border-blue-500 transition px-2 sm:px-2.5 h-[34px] min-w-[72px] max-w-[125px] sm:max-w-[155px] cursor-pointer"
+        <div
+          className="droplet-pill relative inline-flex items-center justify-between shrink-0 border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 shadow-2xs hover:border-slate-300 dark:hover:border-slate-600 transition px-2 sm:px-2.5 h-[34px] min-w-[72px] max-w-[125px] sm:max-w-[155px] cursor-pointer overflow-hidden outline-none ring-0 focus-within:ring-0 focus-within:outline-none"
           style={{
             height: "34px",
             boxSizing: "border-box",
+            outline: "none",
+            boxShadow: "none",
           }}
         >
-          <div className="flex items-center gap-1 min-w-0 overflow-hidden flex-1">
+          <div className="flex items-center gap-1 min-w-0 overflow-hidden flex-1 pointer-events-none select-none">
             <span className="text-xs shrink-0 select-none" aria-hidden="true">📚</span>
-            <select
-              className="l-locale-select bg-transparent text-slate-800 dark:text-slate-100 font-bold text-[0.8rem] cursor-pointer outline-none appearance-none [appearance:none] [-webkit-appearance:none] truncate w-full"
-              value={currentSite}
-              onChange={(e) => {
-                const targetSite = e.target.value as Site;
-                if (targetSite && targetSite !== currentSite) {
-                  const targetUrl = host ? buildLearnUrl(targetSite, host, locale) : `/study/${targetSite}/dashboard`;
-                  if (targetUrl.startsWith("http")) {
-                    window.location.href = targetUrl;
-                  } else {
-                    window.location.assign(targetUrl);
-                  }
-                }
-              }}
-              aria-label="Select Subject"
-              style={{
-                border: 0,
-                paddingRight: 0,
-                paddingLeft: 0,
-                background: "transparent",
-              }}
-            >
-              {subjects.map((sub) => (
-                <option key={sub.site} value={sub.site} className="bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-100">
-                  {sub.label}
-                </option>
-              ))}
-            </select>
+            <span className="text-slate-800 dark:text-slate-100 font-bold text-[0.8rem] truncate">
+              {subjects.find((s) => s.site === currentSite)?.label || "과목"}
+            </span>
           </div>
 
           {/* 메인 언어 및 병기 언어 메뉴와 100% 동일한 규격의 상하 화살표(ChevronUpDown) */}
-          <MenuChevronUpDown className="ml-1" />
-        </label>
+          <MenuChevronUpDown className="ml-1 pointer-events-none select-none shrink-0" />
+
+          {/* 버튼 영역 100%를 덮는 오버레이 셀렉트: 어디를 눌러도 열리고 색상 선이 나타나지 않음 */}
+          <select
+            className="absolute inset-0 w-full h-full opacity-0 cursor-pointer text-slate-800 dark:text-slate-100 outline-none ring-0 focus:outline-none focus:ring-0 border-0 z-10"
+            value={currentSite}
+            onChange={(e) => {
+              const targetSite = e.target.value as Site;
+              if (targetSite && targetSite !== currentSite) {
+                const targetUrl = host ? buildLearnUrl(targetSite, host, locale) : `/study/${targetSite}/dashboard`;
+                if (targetUrl.startsWith("http")) {
+                  window.location.href = targetUrl;
+                } else {
+                  window.location.assign(targetUrl);
+                }
+              }
+            }}
+            aria-label="Select Subject"
+            style={{
+              border: 0,
+              outline: "none",
+              boxShadow: "none",
+              background: "transparent",
+            }}
+          >
+            {subjects.map((sub) => (
+              <option key={sub.site} value={sub.site} className="bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-100">
+                {sub.label}
+              </option>
+            ))}
+          </select>
+        </div>
       </div>
     </div>
   );

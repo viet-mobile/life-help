@@ -63,23 +63,37 @@ export function LanguageSwitcher({
 
   return (
     <div dir="ltr" className={`inline-flex items-center gap-1 sm:gap-1.5 shrink-0 max-w-full ${className}`}>
-      {/* ① Primary Language Selection (Mobile: Icon only | Desktop: Full Select) */}
+      {/* ① Primary Language Selection (Mobile & Desktop: 100% full button surface clickable, zero focus color ring) */}
       <div
         dir="ltr"
-        className="droplet-pill relative inline-flex items-center justify-center border border-slate-200 bg-white/95 h-11 min-h-11 px-2 sm:px-2.5 shadow-sm transition hover:border-blue-400 focus-within:border-blue-600 focus-within:ring-2 focus-within:ring-blue-100 w-9 sm:w-auto max-w-[38px] sm:max-w-[140px] md:max-w-[165px] min-w-0 shrink-0 cursor-pointer"
+        className="droplet-pill relative inline-flex items-center justify-between border border-slate-200 bg-white/95 h-11 min-h-11 px-2 sm:px-2.5 shadow-sm transition hover:border-slate-300 w-9 sm:w-auto max-w-[38px] sm:max-w-[140px] md:max-w-[165px] min-w-0 shrink-0 cursor-pointer overflow-hidden outline-none ring-0 focus-within:ring-0 focus-within:outline-none"
         aria-label="Language selection"
         title={isKo ? "주 언어 선택" : "Select primary language"}
+        style={{ outline: "none", boxShadow: "none" }}
       >
-        <span className="text-xs sm:text-sm select-none shrink-0" aria-hidden="true">
-          🌐
-        </span>
+        {/* Visible layer underneath: Icon & Text (click passes through to overlay select) */}
+        <div className="flex items-center gap-1 min-w-0 pointer-events-none select-none flex-1">
+          <span className="text-xs sm:text-sm select-none shrink-0" aria-hidden="true">
+            🌐
+          </span>
+          <span className="hidden sm:inline text-[11px] sm:text-xs md:text-sm font-bold text-slate-800 truncate">
+            {formatLanguageName(
+              sortedLanguages.find((l) => l.code === currentLocale) || { code: currentLocale, name: currentLocale, nativeName: currentLocale },
+              currentLocale,
+              false
+            )}
+          </span>
+        </div>
+
+        {/* 100% full button overlay select: ANY point clicked opens native menu, with zero colored lines */}
         <select
           value={currentLocale}
           onChange={handleChange}
           dir="ltr"
           data-testid="locale-select"
-          className="absolute inset-0 opacity-0 sm:opacity-100 sm:static cursor-pointer bg-transparent pr-0 text-[11px] font-bold text-slate-800 sm:text-xs md:text-sm w-full min-w-0 min-h-11 truncate focus-visible:outline-none text-left pl-0 sm:pl-1"
+          className="absolute inset-0 w-full h-full opacity-0 cursor-pointer bg-transparent text-slate-800 outline-none ring-0 focus:outline-none focus:ring-0 border-0 z-10"
           aria-label="Select system language"
+          style={{ outline: "none", border: 0, boxShadow: "none" }}
         >
           {sortedLanguages.map((lang) => (
             <option

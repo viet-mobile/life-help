@@ -14,6 +14,8 @@ import { getDailyInsight, DomainType } from "@/lib/learn/dailyInsights";
 import { DailyInsightCard } from "@/components/learn/DailyInsightCard";
 import { HangeulCalligraphyIcon } from "@/components/shared/HangeulCalligraphyIcon";
 import { useCountry } from "@/lib/country/CountryContext";
+import { KoreanTraditionalPattern } from "@/components/learn/KoreanTraditionalPattern";
+import { getPatternForTarget } from "@/lib/learn/traditionalPatterns";
 
 export interface ServiceItem {
   id: string;
@@ -90,7 +92,7 @@ const allServices: ServiceItem[] = [
     key: "mobileHelp",
     slug: "mobile-help",
     pathPrefix: "support",
-    ko: "이동전화 개통 도움",
+    ko: "이동전화 개통 통역 지원",
     colorName: "분홍",
     cardBg: "bg-pink-50/85",
     cardBorder: "border-pink-200/90",
@@ -170,7 +172,7 @@ const allServices: ServiceItem[] = [
     key: "hospitalHelp",
     slug: "hospital-help",
     pathPrefix: "support",
-    ko: "병원 동행, 통역 도움",
+    ko: "병원 진료 통역 지원",
     colorName: "민트",
     cardBg: "bg-teal-50/85",
     cardBorder: "border-teal-200/90",
@@ -230,7 +232,7 @@ const allServices: ServiceItem[] = [
     key: "bankHelp",
     slug: "bank-help",
     pathPrefix: "support",
-    ko: "은행 계좌 개설 도움",
+    ko: "은행 계좌 개설 통역 지원",
     colorName: "네이비",
     cardBg: "bg-indigo-50/85",
     cardBorder: "border-indigo-200/90",
@@ -250,7 +252,7 @@ const allServices: ServiceItem[] = [
     key: "insuranceHelp",
     slug: "insurance-help",
     pathPrefix: "support",
-    ko: "보험 가입 도움",
+    ko: "보험 가입 통역 지원",
     colorName: "보라",
     cardBg: "bg-purple-50/85",
     cardBorder: "border-purple-200/90",
@@ -429,11 +431,12 @@ export function CustomerHome() {
             <Link
               href="/request"
               prefetch={true}
-              className="droplet-btn-lg min-h-11 shrink-0 flex items-center justify-center gap-1.5 bg-linear-to-r from-red-600 via-rose-600 to-red-600 hover:from-red-700 hover:to-red-700 px-4 py-2 sm:py-2.5 text-white font-black shadow-md shadow-red-600/20 active:scale-98 transition text-center cursor-pointer"
+              className="droplet-btn-lg min-h-11 shrink-0 flex items-center justify-center gap-1.5 bg-linear-to-r from-red-600 via-rose-600 to-red-600 hover:from-red-700 hover:to-red-700 px-4 py-2 sm:py-2.5 text-white font-black shadow-md shadow-red-600/20 active:scale-98 transition text-center cursor-pointer relative overflow-hidden"
             >
-              <span className="text-sm">🚨</span>
-              <span className="text-xs sm:text-sm leading-tight">{t("customer.emergency")}</span>
-              <span className="text-[10px] text-red-100 font-bold hidden xs:inline" aria-hidden="true">→</span>
+              <KoreanTraditionalPattern type="bulkkot-hwamun" className="opacity-25" />
+              <span className="relative z-10 text-sm">🚨</span>
+              <span className="relative z-10 text-xs sm:text-sm leading-tight">{t("customer.emergency")}</span>
+              <span className="relative z-10 text-[10px] text-red-100 font-bold hidden xs:inline" aria-hidden="true">→</span>
             </Link>
           </div>
 
@@ -443,16 +446,17 @@ export function CustomerHome() {
               <button
                 type="button"
                 onClick={() => setActiveTab("all")}
-                className={`droplet-pill flex min-h-11 items-center justify-center gap-1 px-1 sm:px-3 py-1.5 text-[11px] sm:text-xs font-black transition-all cursor-pointer shadow-2xs min-w-0 ${
+                className={`droplet-pill flex min-h-11 items-center justify-center gap-1 px-1 sm:px-3 py-1.5 text-[11px] sm:text-xs font-black transition-all cursor-pointer shadow-2xs min-w-0 relative overflow-hidden ${
                   activeTab === "all"
                     ? "bg-slate-900 text-white shadow-xs"
                     : "bg-white/80 text-slate-700 hover:bg-white border border-slate-200/80"
                 }`}
               >
-                <span className="shrink-0">🌈</span>
-                <span className="truncate">{t("customer.allView") || (locale === "ko" ? "전체 보기" : "All")}</span>
+                <KoreanTraditionalPattern type="baekja-cheolhwa" className="opacity-18" />
+                <span className="shrink-0 relative z-10">🌈</span>
+                <span className="truncate relative z-10">{t("customer.allView") || (locale === "ko" ? "전체 보기" : "All")}</span>
                 <span
-                  className={`droplet-pill px-1 sm:px-1.5 py-0.2 text-[9px] sm:text-[10px] shrink-0 ${
+                  className={`droplet-pill px-1 sm:px-1.5 py-0.2 text-[9px] sm:text-[10px] shrink-0 relative z-10 ${
                     activeTab === "all" ? "bg-white/25 text-white" : "bg-slate-100 text-slate-600"
                   }`}
                 >
@@ -463,16 +467,17 @@ export function CustomerHome() {
               <button
                 type="button"
                 onClick={() => setActiveTab("repair")}
-                className={`droplet-pill flex min-h-11 items-center justify-center gap-1 px-1 sm:px-3 py-1.5 text-[11px] sm:text-xs font-black transition-all cursor-pointer shadow-2xs min-w-0 ${
+                className={`droplet-pill flex min-h-11 items-center justify-center gap-1 px-1 sm:px-3 py-1.5 text-[11px] sm:text-xs font-black transition-all cursor-pointer shadow-2xs min-w-0 relative overflow-hidden ${
                   activeTab === "repair"
                     ? "bg-blue-600 text-white shadow-xs"
                     : "bg-white/80 text-slate-700 hover:bg-white border border-slate-200/80"
                 }`}
               >
-                <span className="shrink-0">🔧</span>
-                <span className="truncate">{t("customer.repairView") || (locale === "ko" ? "긴급 수리" : "Repair")}</span>
+                <KoreanTraditionalPattern type="mangchi-geukmun" className="opacity-20" />
+                <span className="shrink-0 relative z-10">🔧</span>
+                <span className="truncate relative z-10">{t("customer.repairView") || (locale === "ko" ? "긴급 수리" : "Repair")}</span>
                 <span
-                  className={`droplet-pill px-1 sm:px-1.5 py-0.2 text-[9px] sm:text-[10px] shrink-0 ${
+                  className={`droplet-pill px-1 sm:px-1.5 py-0.2 text-[9px] sm:text-[10px] shrink-0 relative z-10 ${
                     activeTab === "repair" ? "bg-white/25 text-white" : "bg-slate-100 text-slate-600"
                   }`}
                 >
@@ -483,16 +488,17 @@ export function CustomerHome() {
               <button
                 type="button"
                 onClick={() => setActiveTab("support")}
-                className={`droplet-pill flex min-h-11 items-center justify-center gap-1 px-1 sm:px-3 py-1.5 text-[11px] sm:text-xs font-black transition-all cursor-pointer shadow-2xs min-w-0 ${
+                className={`droplet-pill flex min-h-11 items-center justify-center gap-1 px-1 sm:px-3 py-1.5 text-[11px] sm:text-xs font-black transition-all cursor-pointer shadow-2xs min-w-0 relative overflow-hidden ${
                   activeTab === "support"
                     ? "bg-indigo-600 text-white shadow-xs"
                     : "bg-white/80 text-slate-700 hover:bg-white border border-slate-200/80"
                 }`}
               >
-                <span className="shrink-0">🤝</span>
-                <span className="truncate">{t("customer.supportView") || (locale === "ko" ? "생활 지원" : "Support")}</span>
+                <KoreanTraditionalPattern type="yeouidu-bogmun" className="opacity-20" />
+                <span className="shrink-0 relative z-10">🤝</span>
+                <span className="truncate relative z-10">{t("customer.supportView") || (locale === "ko" ? "생활 지원" : "Support")}</span>
                 <span
-                  className={`droplet-pill px-1 sm:px-1.5 py-0.2 text-[9px] sm:text-[10px] shrink-0 ${
+                  className={`droplet-pill px-1 sm:px-1.5 py-0.2 text-[9px] sm:text-[10px] shrink-0 relative z-10 ${
                     activeTab === "support" ? "bg-white/25 text-white" : "bg-slate-100 text-slate-600"
                   }`}
                 >
@@ -583,10 +589,14 @@ export function CustomerHome() {
                 key={svc.id}
                 svc={svc}
                 onStudy={() => setStudyOpen(true)}
-                className={`droplet-card group relative border ${svc.cardBorder} ${svc.cardBg} ${svc.cardHover} p-3 sm:p-4 shadow-2xs hover:shadow-md hover:-translate-y-0.5 transition-all duration-200 flex flex-col justify-between cursor-pointer focus:outline-none`}
+                className={`droplet-card group relative border ${svc.cardBorder} ${svc.cardBg} ${svc.cardHover} p-3 sm:p-4 shadow-2xs hover:shadow-md hover:-translate-y-0.5 transition-all duration-200 flex flex-col justify-between cursor-pointer focus:outline-none overflow-hidden`}
               >
+                <KoreanTraditionalPattern
+                  type={getPatternForTarget(`service-${svc.id}`)}
+                  className="opacity-15 text-slate-800"
+                />
                 {/* Top: Large Icon + Badge */}
-                <div>
+                <div className="relative z-1">
                   <div className="flex items-center justify-between gap-1 mb-2 min-w-0">
                     {svc.id === "boiler" ? (
                       <span

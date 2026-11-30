@@ -205,8 +205,8 @@ export function LearnMultilingualPopover({
         ref={buttonRef}
         type="button"
         onClick={handleToggle}
-        className="droplet-pill inline-flex items-center justify-between gap-1 h-[34px] min-h-[34px] px-2 sm:px-2.5 transition shrink-0 cursor-pointer border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 shadow-2xs hover:border-blue-400 dark:hover:border-blue-500 min-w-[72px] max-w-[125px] sm:max-w-[155px]"
-        style={{ height: "34px", boxSizing: "border-box" }}
+        className="droplet-pill inline-flex items-center justify-between gap-1 h-[34px] min-h-[34px] px-2 sm:px-2.5 transition shrink-0 cursor-pointer border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 shadow-2xs hover:border-slate-300 dark:hover:border-slate-600 outline-none ring-0 focus:outline-none focus:ring-0 min-w-[72px] max-w-[125px] sm:max-w-[155px]"
+        style={{ height: "34px", boxSizing: "border-box", outline: "none", boxShadow: "none" }}
         aria-label="Multilingual display mode selection"
         aria-expanded={secOpen}
         title={isKo ? "다중 병기 언어 선택 (복수 선택 가능)" : "Select multilingual languages (multi-select)"}

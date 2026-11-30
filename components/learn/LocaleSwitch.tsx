@@ -71,38 +71,43 @@ export function LocaleSwitch({ compact = false }: { compact?: boolean }) {
 
   return (
     <div dir="ltr" className="inline-flex items-center gap-1.5 shrink-0 max-w-full">
-      <label
-        className="l-locale droplet-pill inline-flex items-center justify-between shrink-0 border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 shadow-2xs hover:border-blue-400 dark:hover:border-blue-500 transition cursor-pointer px-2 sm:px-2.5 h-[34px] min-w-[72px] max-w-[125px] sm:max-w-[155px]"
+      <div
+        className="l-locale droplet-pill relative inline-flex items-center justify-between shrink-0 border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 shadow-2xs hover:border-slate-300 dark:hover:border-slate-600 transition cursor-pointer px-2 sm:px-2.5 h-[34px] min-w-[72px] max-w-[125px] sm:max-w-[155px] overflow-hidden outline-none ring-0 focus-within:ring-0 focus-within:outline-none"
         data-compact={compact || undefined}
         aria-busy={pending}
-        style={{ height: "34px", boxSizing: "border-box" }}
+        style={{ height: "34px", boxSizing: "border-box", outline: "none", boxShadow: "none" }}
       >
-        <div className="flex items-center gap-1 min-w-0 overflow-hidden flex-1">
+        <div className="flex items-center gap-1 min-w-0 overflow-hidden flex-1 pointer-events-none select-none">
           <span aria-hidden="true" className="text-xs shrink-0 select-none">🌐</span>
-          <select
-            className="l-locale-select bg-transparent text-slate-800 dark:text-slate-100 font-bold text-[0.8rem] cursor-pointer outline-none appearance-none [appearance:none] [-webkit-appearance:none] truncate w-full"
-            data-testid="locale-select"
-            value={locale}
-            aria-label={t("locale.label")}
-            onChange={(e) => { if (isLocale(e.target.value)) choose(e.target.value); }}
-            style={{
-              border: 0,
-              paddingRight: 0,
-              paddingLeft: 0,
-              background: "transparent",
-            }}
-          >
-            {sortedLocales.map((code) => (
-              <option key={code} value={code} lang={code} dir="ltr" className="bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-100">
-                {formatLanguageName({ code: code as Locale, name: getLanguageNameInLocale(code, locale), nativeName: nativeName(code) }, locale)}
-              </option>
-            ))}
-          </select>
+          <span className="text-slate-800 dark:text-slate-100 font-bold text-[0.8rem] truncate">
+            {formatLanguageName({ code: locale as Locale, name: getLanguageNameInLocale(locale, locale), nativeName: nativeName(locale) }, locale)}
+          </span>
         </div>
 
         {/* 동일한 규격의 상하 화살표(ChevronUpDown) */}
-        <MenuChevronUpDown className="ml-1" />
-      </label>
+        <MenuChevronUpDown className="ml-1 pointer-events-none select-none shrink-0" />
+
+        {/* Full surface overlay select: clicking ANYWHERE on the button opens the menu with ZERO colored lines */}
+        <select
+          className="absolute inset-0 w-full h-full opacity-0 cursor-pointer text-slate-800 dark:text-slate-100 outline-none ring-0 focus:outline-none focus:ring-0 border-0 z-10"
+          data-testid="locale-select"
+          value={locale}
+          aria-label={t("locale.label")}
+          onChange={(e) => { if (isLocale(e.target.value)) choose(e.target.value); }}
+          style={{
+            border: 0,
+            outline: "none",
+            boxShadow: "none",
+            background: "transparent",
+          }}
+        >
+          {sortedLocales.map((code) => (
+            <option key={code} value={code} lang={code} dir="ltr" className="bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-100">
+              {formatLanguageName({ code: code as Locale, name: getLanguageNameInLocale(code, locale), nativeName: nativeName(code) }, locale)}
+            </option>
+          ))}
+        </select>
+      </div>
 
       {/* Multilingual Secondary Languages Selector */}
       <LearnMultilingualPopover currentLocale={locale as Locale} compact={compact} />

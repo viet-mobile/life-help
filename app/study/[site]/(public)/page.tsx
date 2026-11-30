@@ -15,6 +15,7 @@ import { DailyInsightCard } from "@/components/learn/DailyInsightCard";
 import { getKoreanCourseTheme, getKoreanCanonicalCourse } from "@/lib/learn/korean-themes";
 import { ResponsiveSubjectNav } from "@/components/learn/ResponsiveSubjectNav";
 import { KoreanTraditionalPattern } from "@/components/learn/KoreanTraditionalPattern";
+import { getPatternForTarget } from "@/lib/learn/traditionalPatterns";
 import { HangeulCalligraphyIcon } from "@/components/learn/HangeulCalligraphyIcon";
 
 export default async function Landing({ params }: { params: Promise<{ site: string }> }) {
@@ -24,7 +25,7 @@ export default async function Landing({ params }: { params: Promise<{ site: stri
   const base = h.get("x-learn-base") ?? `/study/${site}`;
   const { t, locale } = await getServerT();
   const secondaryLocales = await getSecondaryLocales();
-  const isBilingual = secondaryLocales.length > 0 && secondaryLocales[0] !== locale;
+  const isBilingual = (secondaryLocales.length > 0 && secondaryLocales[0] !== locale) || (site === "korean" && locale !== "ko");
   const rawHost = h.get("x-forwarded-host") ?? h.get("host") ?? "";
   const mainHomeUrl = buildMainPortalUrl(rawHost, locale, secondaryLocales);
   const { bundle } = await loadContent(site, locale);
@@ -74,16 +75,19 @@ export default async function Landing({ params }: { params: Promise<{ site: stri
       </header>
 
       <main id="main" className="l-stack">
-      <section className="l-card l-card-accent l-stack" style={{ padding: "clamp(18px, 4vw, 32px)" }}>
-        <p style={{ fontWeight: 800 }}>{t("landing.eyebrow")}</p>
-        <h1 className="l-h1">{t(`site.${site}.tagline` as never)}</h1>
-        <p>{t(`site.${site}.description` as never)}</p>
-        <StartCta accountHasProfile={hasProfile} accountsEnabled={accountsEnabled()} signupEnabled={SIGNUP_ENABLED} />
-        <Link className="l-btn l-btn-light l-btn-block" data-testid="landing-think" href={`${base}/think`}>🧠 {hubLabels(t).title}</Link>
-        <p style={{ fontSize: "0.85rem", opacity: 0.9 }}>{t("landing.privacy")}</p>
-        <p style={{ fontSize: "0.85rem", opacity: 0.9 }}>
-          <Link className="l-link" href={`${base}/privacy`}>{t("legal.privacy")}</Link> · <Link className="l-link" href={`${base}/terms`}>{t("legal.terms")}</Link>
-        </p>
+      <section className="l-card l-card-accent l-stack" style={{ padding: "clamp(18px, 4vw, 32px)", position: "relative", overflow: "hidden" }}>
+        <KoreanTraditionalPattern type={getPatternForTarget(`hero-${site}`)} className="opacity-20 text-white" />
+        <div style={{ position: "relative", zIndex: 1 }}>
+          <p style={{ fontWeight: 800 }}>{t("landing.eyebrow")}</p>
+          <h1 className="l-h1">{t(`site.${site}.tagline` as never)}</h1>
+          <p>{t(`site.${site}.description` as never)}</p>
+          <StartCta accountHasProfile={hasProfile} accountsEnabled={accountsEnabled()} signupEnabled={SIGNUP_ENABLED} />
+          <Link className="l-btn l-btn-light l-btn-block" data-testid="landing-think" href={`${base}/think`}>🧠 {hubLabels(t).title}</Link>
+          <p style={{ fontSize: "0.85rem", opacity: 0.9 }}>{t("landing.privacy")}</p>
+          <p style={{ fontSize: "0.85rem", opacity: 0.9 }}>
+            <Link className="l-link" href={`${base}/privacy`}>{t("legal.privacy")}</Link> · <Link className="l-link" href={`${base}/terms`}>{t("legal.terms")}</Link>
+          </p>
+        </div>
       </section>
 
       {/* 실전 인생 도움 데일리 팁 카드 */}
@@ -129,10 +133,16 @@ export default async function Landing({ params }: { params: Promise<{ site: stri
                     justifyContent: "space-between",
                     cursor: "pointer",
                     transition: "transform 0.15s ease, box-shadow 0.15s ease",
+                    position: "relative",
+                    overflow: "hidden",
                   }}
                   data-testid={`world-card-${c.id}`}
                 >
-                  <div>
+                  <KoreanTraditionalPattern
+                    type={getPatternForTarget(c.id, getPatternForTarget(`${site}-${c.id.replace(site + "-", "")}`))}
+                    className="opacity-15"
+                  />
+                  <div style={{ position: "relative", zIndex: 1 }}>
                     <div style={{ marginBottom: 8 }}>
                       <span style={{ fontSize: "2.4rem" }} aria-hidden="true">{c.world.emoji}</span>
                     </div>
@@ -157,10 +167,16 @@ export default async function Landing({ params }: { params: Promise<{ site: stri
                     const theme = site === "korean" ? getKoreanCourseTheme(c.id) : undefined;
                     const koCourse = site === "korean" ? getKoreanCanonicalCourse(c.id) : undefined;
 
-                    const primaryWorld = isSpecial ? (t("korean.situational.world" as never) || c.world.name) : c.world.name;
-                    const primaryTitle = isSpecial ? (t("korean.situational.title" as never) || c.title) : c.title;
-                    const primaryTagline = isSpecial ? (t("korean.situational.tagline" as never) || c.world.tagline) : c.world.tagline;
-                    const primaryBadge = isSpecial ? (t("korean.situational.badge" as never) || theme?.koreanTag) : theme?.koreanTag;
+                    // When locale is Korean, guarantee Korean text
+                    const rawWorld = isSpecial ? (t("korean.situational.world" as never) || c.world.name) : c.world.name;
+                    const rawTitle = isSpecial ? (t("korean.situational.title" as never) || c.title) : c.title;
+                    const rawTagline = isSpecial ? (t("korean.situational.tagline" as never) || c.world.tagline) : c.world.tagline;
+                    const rawBadge = isSpecial ? (t("korean.situational.badge" as never) || theme?.koreanTag) : theme?.koreanTag;
+
+                    const primaryWorld = locale === "ko" && koCourse ? koCourse.world : rawWorld;
+                    const primaryTitle = locale === "ko" && koCourse ? koCourse.title : rawTitle;
+                    const primaryTagline = locale === "ko" && koCourse ? koCourse.tagline : rawTagline;
+                    const primaryBadge = locale === "ko" && koCourse ? koCourse.badge : rawBadge;
 
                     return (
                       <Link
@@ -245,10 +261,15 @@ export default async function Landing({ params }: { params: Promise<{ site: stri
                   })}
                   {site === "korean" && (() => {
                     const koStd = getKoreanCanonicalCourse("standards");
-                    const stdWorld = t("korean.standards.world" as never) || "한국어 표준어 규정 전체";
-                    const stdTitle = t("korean.standards.title" as never) || "국립국어원 공식 어문 규범";
-                    const stdTagline = t("korean.standards.tagline" as never) || "제1부 표준어 사정 원칙(26항) 및 제2부 표준 발음법(30항) 전 56개 조항 다국어 병기 학습";
-                    const stdBadge = t("korean.standards.badge" as never) || "어문 규범 · 56개 전 조항";
+                    const rawStdWorld = t("korean.standards.world" as never) || "한국어 표준어 규정 전체";
+                    const rawStdTitle = t("korean.standards.title" as never) || "국립국어원 공식 어문 규범";
+                    const rawStdTagline = t("korean.standards.tagline" as never) || "제1부 표준어 사정 원칙(26항) 및 제2부 표준 발음법(30항) 전 56개 조항 다국어 병기 학습";
+                    const rawStdBadge = t("korean.standards.badge" as never) || "어문 규범 · 56개 전 조항";
+
+                    const stdWorld = locale === "ko" ? "한국어 표준어 규정 전체" : rawStdWorld;
+                    const stdTitle = locale === "ko" ? "국립국어원 공식 어문 규범" : rawStdTitle;
+                    const stdTagline = locale === "ko" ? "제1부 표준어 사정 원칙(26항) 및 제2부 표준 발음법(30항) 전 56개 조항 다국어 병기 학습" : rawStdTagline;
+                    const stdBadge = locale === "ko" ? "어문 규범 · 56개 전 조항" : rawStdBadge;
 
                     return (
                       <Link

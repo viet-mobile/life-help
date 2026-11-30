@@ -9,6 +9,8 @@ import { useOptionalSite } from "./LearnerProvider";
 import type { Locale } from "@/messages/registry";
 import type { Site } from "@/lib/learn/types";
 import { HangeulCalligraphyIcon } from "./HangeulCalligraphyIcon";
+import { KoreanTraditionalPattern } from "./KoreanTraditionalPattern";
+import { getPatternForTarget } from "@/lib/learn/traditionalPatterns";
 import { RichText } from "./RichText";
 import { getOfficialWebsiteBadge } from "@/lib/learn/dailyInsights/officialWebsiteI18n";
 
@@ -298,8 +300,13 @@ export function DailyInsightCard({
     <article
       data-testid={`daily-insight-${domain}`}
       suppressHydrationWarning
-      className={`droplet-card border ${domainMeta.borderSoft} ${domainMeta.bgSoft} p-4 sm:p-5 shadow-sm transition hover:shadow-md ${className}`}
+      className={`droplet-card relative overflow-hidden border ${domainMeta.borderSoft} ${domainMeta.bgSoft} p-4 sm:p-5 shadow-sm transition hover:shadow-md ${className}`}
     >
+      <KoreanTraditionalPattern
+        type={getPatternForTarget(`daily-${domain}`)}
+        className="opacity-15 text-slate-800"
+      />
+      <div className="relative z-10">
       {/* Header Badge & Date */}
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200/60 pb-3">
         <Link
@@ -490,6 +497,7 @@ export function DailyInsightCard({
         >
           <span suppressHydrationWarning>{copied ? uiCopied : uiCopy}</span>
         </button>
+      </div>
       </div>
     </article>
   );

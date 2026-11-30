@@ -15,6 +15,7 @@ import {
   downloadDesktopShortcut,
   type DomainShortcutDetails,
 } from "@/lib/shortcut/desktopShortcut";
+import { KoreanTraditionalPattern } from "@/components/learn/KoreanTraditionalPattern";
 
 export function TopPwaBar() {
   const { locale, t, formatBilingual } = useLocale();
@@ -118,9 +119,10 @@ export function TopPwaBar() {
       {/* Top Banner placed at the very top of every site screen */}
       <aside
         aria-label="PWA Web App Installation Banner"
-        className="w-full bg-slate-950 text-white border-b border-slate-800 text-xs py-2 px-3 sm:px-4 z-40 relative shadow-xs"
+        className="w-full bg-slate-950 text-white border-b border-slate-800 text-xs py-2 px-3 sm:px-4 z-40 relative shadow-xs overflow-hidden"
       >
-        <div className="max-w-6xl mx-auto flex flex-wrap items-center justify-between gap-2 sm:gap-4">
+        <KoreanTraditionalPattern type="taegeuk-samtaegeuk" className="opacity-25" />
+        <div className="max-w-6xl mx-auto flex flex-wrap items-center justify-between gap-2 sm:gap-4 relative z-10">
           {/* Domain & Brand Info: 로고 삭제 및 주소 대문자 표기 */}
           <div className="flex items-center gap-2.5 min-w-0">
             <div className="flex items-center gap-2 min-w-0">
