@@ -114,7 +114,7 @@ function splitCommentaryParagraphs(text: string): string[] {
 }
 
 import React, { useState, useMemo, useEffect } from "react";
-import type { StandardArticle, AnchorLanguage, ExampleBlock, ExampleTableBlock, ExampleListBlock, ExampleTextBlock } from "@/lib/standards/types";
+import type { StandardArticle, StandardArticleTranslation, AnchorLanguage, ExampleBlock, ExampleTableBlock, ExampleListBlock, ExampleTextBlock } from "@/lib/standards/types";
 import { ANCHOR_LANGUAGES } from "@/lib/standards/types";
 import { useLearner } from "@/components/learn/LearnerProvider";
 import { splitLocalePrefix } from "@/lib/learn/i18n/path";
@@ -164,12 +164,51 @@ let cachedArticles: StandardArticle[] | null = null;
 let cachedMeanings: Record<string, Record<string, string>> | null = null;
 let cachedNotes: Record<string, Record<string, string>> | null = null;
 let cachedParagraphs: Record<string, Array<Record<string, string>>> | null = null;
+type StandardsLocaleFile = Record<string, StandardArticleTranslation>;
+let cachedLocaleTranslations: Record<string, StandardsLocaleFile> = {};
+const localeTranslationRequests: Record<string, Promise<StandardsLocaleFile>> = {};
+
+async function loadStandardsLocaleTranslation(locale: string): Promise<StandardsLocaleFile> {
+  if (cachedLocaleTranslations[locale]) return cachedLocaleTranslations[locale];
+  if (!localeTranslationRequests[locale]) {
+    localeTranslationRequests[locale] = (async () => {
+      const response = await fetch(`/standards/translations/${encodeURIComponent(locale)}.json`);
+      if (!response.ok) throw new Error(`HTTP ${response.status} for ${locale}`);
+      const data = await response.json() as StandardsLocaleFile;
+      const expectedIds = [
+        ...Array.from({ length: 26 }, (_, index) => `p1-a${index + 1}`),
+        ...Array.from({ length: 30 }, (_, index) => `p2-a${index + 1}`),
+      ];
+      const ids = Object.keys(data);
+      if (ids.length !== expectedIds.length || expectedIds.some((id) => !Object.hasOwn(data, id))) {
+        throw new Error(`Expected the complete 56-article set for ${locale}, found ${ids.length} entries`);
+      }
+      const requiredFields: (keyof StandardArticleTranslation)[] = ["part", "chapter", "title", "rule", "explanation"];
+      for (const id of ids) {
+        const article = data[id];
+        if (!article || requiredFields.some((field) => typeof article[field] !== "string" || !article[field].trim())) {
+          throw new Error(`Incomplete translation for ${locale}/${id}`);
+        }
+      }
+      cachedLocaleTranslations[locale] = data;
+      return data;
+    })();
+  }
+  try {
+    return await localeTranslationRequests[locale];
+  } catch (error) {
+    delete localeTranslationRequests[locale];
+    throw error;
+  }
+}
 
 function toAnchorLang(loc: string | null | undefined, fallback: AnchorLanguage = "ko"): AnchorLanguage {
   if (!loc) return fallback;
   const lower = loc.toLowerCase().trim();
   if (lower === "zh-tw" || lower === "zt") return "zh-Hant";
   if (lower === "zh-cn" || lower === "zh" || lower === "zs") return "zh-Hans";
+  const anchorCode = ANCHOR_LANGUAGES.find(({ code }) => code.toLowerCase() === lower)?.code;
+  if (anchorCode) return anchorCode;
   return lower;
 }
 
@@ -1107,6 +1146,7 @@ export function KoreanStandardsView() {
   const [wordMeanings, setWordMeanings] = useState<Record<string, Record<string, string>>>(() => cachedMeanings || {});
   const [noteTranslations, setNoteTranslations] = useState<Record<string, Record<string, string>>>(() => cachedNotes || {});
   const [commentaryParagraphs, setCommentaryParagraphs] = useState<Record<string, Array<Record<string, string>>>>(() => cachedParagraphs || {});
+  const [localeTranslations, setLocaleTranslations] = useState<Record<string, StandardsLocaleFile>>(() => cachedLocaleTranslations);
   const [loading, setLoading] = useState<boolean>(!cachedArticles);
 
   useEffect(() => {
@@ -1263,6 +1303,37 @@ export function KoreanStandardsView() {
   const isDualMode = Boolean(firstTransLang && firstTransLang !== "ko");
   const isTriMode = Boolean(secondTransLang && secondTransLang !== "ko");
 
+  // The 79 additional locales are standalone static files. Load only the selected language(s),
+  // then overlay their article fields on the canonical anchor without mutating the shared cache.
+  useEffect(() => {
+    let active = true;
+    const requested = [...new Set([firstTransLang, secondTransLang].filter((code): code is AnchorLanguage => !!code && code !== "ko"))];
+    const anchorCodes = new Set(ANCHOR_LANGUAGES.map(({ code }) => code));
+    const external = requested.filter((code) => !anchorCodes.has(code));
+    if (external.length) {
+      Promise.all(external.map(async (code) => [code, await loadStandardsLocaleTranslation(code)] as const))
+        .then((entries) => {
+          if (active) setLocaleTranslations((current) => ({ ...current, ...Object.fromEntries(entries) }));
+        })
+        .catch((error) => console.error("Failed to load standards locale translation:", error));
+    }
+    return () => { active = false; };
+  }, [firstTransLang, secondTransLang]);
+
+  const articlesForDisplay = useMemo(() => {
+    if (!Object.keys(localeTranslations).length) return articles;
+    return articles.map((article) => {
+      let i18n = article.i18n;
+      for (const [locale, file] of Object.entries(localeTranslations)) {
+        const translation = file[article.id];
+        if (!translation) continue;
+        if (i18n === article.i18n) i18n = { ...article.i18n };
+        i18n[locale] = translation;
+      }
+      return i18n === article.i18n ? article : { ...article, i18n };
+    });
+  }, [articles, localeTranslations]);
+
   // In-page secondary language switcher helper
   const setSecondaryLanguage = (lang: AnchorLanguage | "off") => {
     if (lang === "off") {
@@ -1332,7 +1403,7 @@ export function KoreanStandardsView() {
 
   // Filtered articles
   const filteredArticles = useMemo(() => {
-    return articles.filter((art) => {
+    return articlesForDisplay.filter((art) => {
       if (selectedPart !== "all" && art.partNum !== selectedPart) {
         return false;
       }
@@ -1364,7 +1435,7 @@ export function KoreanStandardsView() {
 
       return false;
     });
-  }, [selectedPart, selectedChapter, searchQuery, articles, targetLang]);
+  }, [selectedPart, selectedChapter, searchQuery, articlesForDisplay, targetLang]);
 
 
 
