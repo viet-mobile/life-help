@@ -242,21 +242,28 @@ export function KoreanTraditionalPattern({ type, className = "" }: KoreanTraditi
       )}
 
       {type === "hunminjeongeum" && (
-        /* 12. 훈민정음 혜례본 서문 원문 무늬: 세종대왕 어제 훈민정음 서문 원문 세로쓰기 캘리그래피 워터마크 */
-        <div className="absolute inset-0 flex items-center justify-end pr-3 overflow-hidden pointer-events-none opacity-25">
-          <div
-            className="text-right text-[13px] sm:text-[14px] leading-[1.65] font-serif text-white tracking-widest whitespace-pre-line select-none [writing-mode:vertical-rl] max-h-full py-2 drop-shadow-sm"
+        /* 12. 훈민정음 혜례본 서문 원본 목판본 무늬: 사용자가 직접 제공한 훈민정음 어제 서문 원본 고문서 이미지 */
+        <div className="absolute inset-0 overflow-hidden pointer-events-none" style={{ borderRadius: "inherit" }}>
+          {/* Authentic Hunminjeongeum woodblock print image directly rendered with parchment warmth and crisp calligraphy */}
+          <img
+            src="/images/hunminjeongeum.jpg"
+            alt=""
+            aria-hidden="true"
+            className="absolute inset-0 w-full h-full object-cover object-right"
             style={{
-              fontFamily: '"Nanum Myeongjo", "Batang", "Noto Serif KR", serif',
+              opacity: 0.38,
+              filter: "contrast(1.15) brightness(1.05)",
+              maskImage: "linear-gradient(to right, rgba(0,0,0,0) 0%, rgba(0,0,0,0.4) 30%, rgba(0,0,0,0.95) 100%)",
+              WebkitMaskImage: "linear-gradient(to right, rgba(0,0,0,0) 0%, rgba(0,0,0,0.4) 30%, rgba(0,0,0,0.95) 100%)",
             }}
-          >
-            {`나랏말ᄊᆞ미 듕귁에 달아
-문ᄍᆞ와로 서ᄅᆞ ᄉᆞᄆᆞᆺ디 아니ᄒᆞᆯᄊᆡ
-이런 젼ᄎᆞ로 어린 백셔ᇰ이 니르고져 호ᇙ 배 이셔도
-ᄆᆞᄎᆞᆷ내 제 ᄠᅳ들 시러 펴디 못ᄒᆞᇙ 노미 하니라
-내 이ᄅᆞᆯ 위ᄒᆞ야 어엿비 너겨 새로 스믈여듧 자ᄅᆞᆯ ᄆᆡᇰᄀᆞ노니
-사람마다 ᄒᆡᅇᅧ 수ᄫᅵ 니겨 날로 ᄡᅮ메 뼤안킈 ᄒᆞ고자 ᄒᆞᇙ ᄯᆞᄅᆞᄆᆡ니라`}
-          </div>
+          />
+          {/* Subtle warm amber/indigo gradient overlay to seamlessly integrate with card colors while keeping woodblock text crisp */}
+          <div
+            className="absolute inset-0 pointer-events-none"
+            style={{
+              background: "linear-gradient(135deg, rgba(30, 27, 75, 0.45) 0%, rgba(49, 46, 129, 0.15) 50%, transparent 100%)",
+            }}
+          />
         </div>
       )}
 
