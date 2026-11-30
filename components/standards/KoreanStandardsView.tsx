@@ -1384,6 +1384,10 @@ export function KoreanStandardsView() {
         <KoreanTraditionalPattern type="hunminjeongeum" />
         <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div className="space-y-2">
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-indigo-50 dark:bg-indigo-950/70 text-indigo-700 dark:text-indigo-300 text-xs font-bold border border-indigo-200 dark:border-indigo-800 shadow-2xs">
+              <span>📜</span>
+              <span>{primaryLang === "ko" ? "대한민국 국립국어원 공식 어문 규정" : (uiPrimary.badge || "National Institute of Korean Language Official Norms")}</span>
+            </div>
             {/* Title: Primary on Top, Bilingual Underneath, Korean Reference */}
             <h1 className="text-2xl sm:text-3xl lg:text-4xl font-black text-slate-900 dark:text-slate-50 tracking-tight leading-snug">
               {primaryLang !== "ko" && uiPrimary.title ? (

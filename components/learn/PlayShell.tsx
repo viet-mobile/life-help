@@ -55,7 +55,7 @@ export function PlayShell({ children }: { children: ReactNode }) {
             </Link>
             <LocaleSwitch compact />
             <SubjectSwitch currentSite={site} />
-            {site === "korean" && (
+            {site === "korean" && !pathname.endsWith("/standards") && (
               <Link
                 href={href("/standards")}
                 className="droplet-pill inline-flex items-center justify-center gap-1 px-3 h-[34px] bg-indigo-50 hover:bg-indigo-100 dark:bg-indigo-950/70 dark:hover:bg-indigo-900/70 text-indigo-700 dark:text-indigo-300 text-xs font-bold border border-indigo-200 dark:border-indigo-800 shadow-2xs transition shrink-0"
