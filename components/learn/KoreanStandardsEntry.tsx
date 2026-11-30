@@ -3,43 +3,49 @@
 import Link from "next/link";
 import { useLearner } from "@/components/learn/LearnerProvider";
 
-const LABELS: Record<string, { title: string; desc: string; cta: string }> = {
+const LABELS: Record<string, { title: string; desc: string; cta: string; count?: string }> = {
   ko: {
     title: "📜 한국어 표준어 규정 전체 (56개 항)",
     desc: "국립국어원 공식 표준어 사정 원칙(26항) 및 표준 발음법(30항) 전문과 6대 언어 병기 해설을 제공합니다.",
     cta: "규정 학습하기 →",
+    count: "56개 항",
   },
   en: {
     title: "📜 Standard Korean Norms (56 Articles)",
     desc: "Explore all 56 official articles of Standard Korean determination & pronunciation with bilingual annotations.",
     cta: "View Standards →",
+    count: "56 Articles",
   },
   vi: {
     title: "📜 Quy chuẩn tiếng Hàn tiêu chuẩn (56 điều)",
     desc: "Toàn bộ 26 điều nguyên tắc xác định và 30 điều quy tắc phát âm tiêu chuẩn với chú giải song ngữ.",
     cta: "Xem quy chuẩn →",
+    count: "56 điều",
   },
   "zh-hant": {
     title: "📜 韓語標準語規範全文 (共56條)",
     desc: "國立國語院官方標準語審定原則(26條)及標準發音法(30條)全文與多語言對照釋義。",
     cta: "查閱規範 →",
+    count: "共56條",
   },
   "zh-hans": {
     title: "📜 韩语标准语规范全文 (共56条)",
     desc: "国立国语院官方标准语审定原则(26条)及标准发音法(30条)全文与多语言对照释义。",
     cta: "查阅规范 →",
+    count: "共56条",
   },
   ja: {
     title: "📜 韓国語標準語規定全文 (全56項)",
     desc: "国立国語院公式の標準語査定原則(26項)及び標準発音法(30項)の全文と多言語対訳解説。",
     cta: "規定を見る →",
+    count: "全56項",
   },
 };
 
 export function KoreanStandardsEntry() {
   const { href, locale, isBilingual, secondaryLocales } = useLearner();
   const langKey = locale.toLowerCase();
-  const label = LABELS[langKey] || LABELS.en || LABELS.ko;
+  const label = LABELS[langKey] || LABELS.ko;
 
   const secLangKey = (secondaryLocales?.[0] || "").toLowerCase();
   const secLabel = isBilingual && secLangKey ? LABELS[secLangKey] : null;
@@ -55,7 +61,7 @@ export function KoreanStandardsEntry() {
           <span className="text-xs font-bold px-2 py-0.5 rounded-full bg-indigo-100 dark:bg-indigo-900/60 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800">
             국립국어원 공식 규정
           </span>
-          <span className="text-xs text-slate-400 font-mono">56 Articles</span>
+          <span className="text-xs text-slate-400 font-mono">{label.count || LABELS.ko.count}</span>
         </div>
         <span className="text-xs font-bold text-indigo-600 dark:text-indigo-400 group-hover:translate-x-1 transition-transform">
           {label.cta}

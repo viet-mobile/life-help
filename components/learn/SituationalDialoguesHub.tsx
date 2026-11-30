@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useLearner } from "./LearnerProvider";
 import {
@@ -17,9 +17,30 @@ import {
   ALL_DIALOGUE_TITLES,
 } from "@/lib/learn/content/dialogues/i18n";
 
+type Gloss = Record<string, string>;
+const glossCache: Record<string, Gloss | null> = {};
+
+/** Learner-language glosses for the Korean dialogues (/dialogue-i18n/<locale>.json); null while loading or when the locale has none. */
+function useDialogueGloss(locale: string, enabled: boolean): Gloss | null {
+  const [gloss, setGloss] = useState<Gloss | null>(() => glossCache[locale] ?? null);
+  useEffect(() => {
+    if (!enabled || locale === "ko" || locale === "en") { setGloss(null); return; }
+    if (glossCache[locale] !== undefined) { setGloss(glossCache[locale]); return; }
+    let active = true;
+    fetch(`/dialogue-i18n/${locale}.json`)
+      .then((r) => (r.ok ? r.json() : null))
+      .catch(() => null)
+      .then((d) => { glossCache[locale] = d; if (active) setGloss(d); });
+    return () => { active = false; };
+  }, [locale, enabled]);
+  return gloss;
+}
+
 export function SituationalDialoguesHub() {
   const { site, href, locale, isBilingual, secondaryLocale } = useLearner();
   const [selectedCat, setSelectedCat] = useState<SituationCategory | "all">("all");
+
+  const gloss = useDialogueGloss(locale || "en", site === "korean");
 
   if (site !== "english" && site !== "korean") return null;
 
@@ -30,7 +51,7 @@ export function SituationalDialoguesHub() {
   const loc = locale || "en";
   const secLoc = secondaryLocale || "ko";
 
-  const ui = HUB_UI_TEXTS[loc as keyof typeof HUB_UI_TEXTS] || HUB_UI_TEXTS.en || HUB_UI_TEXTS.ko;
+  const ui = HUB_UI_TEXTS[loc as keyof typeof HUB_UI_TEXTS] || (isKorean ? HUB_UI_TEXTS.ko : HUB_UI_TEXTS.en);
   const secUi = isBilingual && secLoc ? (HUB_UI_TEXTS[secLoc as keyof typeof HUB_UI_TEXTS] || null) : null;
 
   const filtered =
@@ -321,6 +342,7 @@ export function SituationalDialoguesHub() {
             site={site}
             isKorean={isKorean}
             locale={loc}
+            gloss={gloss}
             secondaryLocale={secLoc}
             isBilingual={isBilingual}
             ui={ui}
@@ -338,6 +360,7 @@ function DialogueCard({
   site,
   isKorean,
   locale,
+  gloss,
   secondaryLocale,
   isBilingual,
   ui,
@@ -348,6 +371,7 @@ function DialogueCard({
   site: string;
   isKorean: boolean;
   locale: string;
+  gloss: Gloss | null;
   secondaryLocale: string;
   isBilingual: boolean;
   ui: any;
@@ -356,13 +380,15 @@ function DialogueCard({
   const lessonPath = href(`/lesson/lesson-${dlg.id}`);
   const catInfo = CATEGORY_INFO[dlg.category];
   const displayImage = dlg.imageUrl || catInfo?.imageUrl;
+  // Korean is the target language here. For non-English learner locales, keep Korean visible as the fallback until a gloss is loaded.
+  const learnerLang = isKorean && locale !== "ko" && locale !== "en";
 
   const catDef = CATEGORIES_I18N[dlg.category as keyof typeof CATEGORIES_I18N];
   const korLandmarkDef = KOREAN_LANDMARKS_I18N[dlg.category as keyof typeof KOREAN_LANDMARKS_I18N];
 
   // Resolve Landmark / Gateway
   const primaryLandmark = isKorean
-    ? (korLandmarkDef?.[locale as keyof typeof korLandmarkDef]?.name || korLandmarkDef?.en.name || dlg.locationKo)
+    ? (korLandmarkDef?.[locale as keyof typeof korLandmarkDef]?.name || (learnerLang ? korLandmarkDef?.ko.name : korLandmarkDef?.en.name) || dlg.locationKo)
     : (catDef?.[locale as keyof typeof catDef]?.landmark || catDef?.en.landmark || dlg.locationEn);
 
   const secLandmark = isBilingual && secondaryLocale
@@ -374,7 +400,7 @@ function DialogueCard({
   // Resolve Phase
   const phaseStep = Math.min(5, Math.max(1, dlg.difficulty));
   const primaryPhaseName = isKorean
-    ? (korLandmarkDef?.[locale as keyof typeof korLandmarkDef]?.phases[phaseStep - 1] || korLandmarkDef?.en.phases[phaseStep - 1] || "기단 다지기")
+    ? (korLandmarkDef?.[locale as keyof typeof korLandmarkDef]?.phases[phaseStep - 1] || (learnerLang ? korLandmarkDef?.ko.phases[phaseStep - 1] : korLandmarkDef?.en.phases[phaseStep - 1]) || "기단 다지기")
     : (catDef?.[locale as keyof typeof catDef]?.phases[phaseStep - 1] || catDef?.en.phases[phaseStep - 1] || "Takeoff Roll");
 
   const secPhaseName = isBilingual && secondaryLocale
@@ -387,10 +413,16 @@ function DialogueCard({
 
   // Resolve Dialogue Title
   const titles = ALL_DIALOGUE_TITLES[dlg.id];
-  const primaryTitle = titles?.[locale as keyof typeof titles] || (isKorean ? dlg.titleKo : dlg.titleEn);
-  const secTitle = isBilingual && secondaryLocale
-    ? (titles?.[secondaryLocale as keyof typeof titles] || (isKorean ? dlg.titleEn : dlg.titleKo))
-    : (isKorean ? dlg.titleEn : dlg.titleKo);
+  // Korean site, learner locale not ko/en: show the learner's language first and the Korean original beneath (never English).
+  const primaryTitle = learnerLang
+    ? gloss?.[`${dlg.id}.title`] || titles?.[locale as keyof typeof titles] || dlg.titleKo
+    : titles?.[locale as keyof typeof titles] || (isKorean ? dlg.titleKo : dlg.titleEn);
+  const secTitle = learnerLang
+    ? dlg.titleKo
+    : isBilingual && secondaryLocale
+      ? (titles?.[secondaryLocale as keyof typeof titles] || (isKorean ? dlg.titleEn : dlg.titleKo))
+      : (isKorean ? dlg.titleEn : dlg.titleKo);
+  const firstTurnGloss = learnerLang ? gloss?.[`${dlg.id}.t0`] : dlg.turns[0]?.translation;
 
   return (
     <div
@@ -528,9 +560,9 @@ function DialogueCard({
               {dlg.turns[0].speakerRole ?? dlg.turns[0].speaker}:
             </strong>{" "}
             “{dlg.turns[0].text}”
-            {dlg.turns[0].translation && (
+            {firstTurnGloss && (
               <span style={{ display: "block", marginTop: "0.2rem", fontSize: "0.78rem", color: "#64748b" }}>
-                {dlg.turns[0].translation}
+                {firstTurnGloss}
               </span>
             )}
           </div>
