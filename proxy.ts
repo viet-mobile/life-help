@@ -600,6 +600,16 @@ export async function proxy(request: NextRequest) {
     ? `:${rawHost.split(":")[1]}`
     : "";
 
+  // Keep the old country-domain learning URL working without exposing path-based
+  // learning routes on the country portal host.
+  const koreanStudyAlias = "/study/korean";
+  if (host === "korea.life.help" && (request.nextUrl.pathname === koreanStudyAlias || request.nextUrl.pathname.startsWith(`${koreanStudyAlias}/`))) {
+    const remainder = request.nextUrl.pathname.slice(koreanStudyAlias.length) || "/";
+    const target = new URL(remainder, "https://korean.life.help");
+    target.search = request.nextUrl.search;
+    return NextResponse.redirect(target, 308);
+  }
+
   const learningAliases: Record<string, string> = {
     "hoc.tieng.han.viet.mobile": "korean.life.help",
     "hoc.tieng.anh.viet.mobile": "english.life.help",
