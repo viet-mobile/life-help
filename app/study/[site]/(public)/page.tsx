@@ -176,12 +176,14 @@ export default async function Landing({ params }: { params: Promise<{ site: stri
               const isSpecial = c.id.includes("situational");
               const theme = getCourseTheme(site, c.id, c.grade);
               const koCourse = site === "korean" ? getKoreanCanonicalCourse(c.id) : undefined;
+              const sitBadgePrimary = isSpecial ? getSituationalBadge(c.id, locale) : undefined;
+              const secBadge = isSpecial && secondaryLocales[0] ? getSituationalBadge(c.id, secondaryLocales[0]) : undefined;
+              const secCourse = secondaryBundle?.catalog.courses.find((sc) => sc.id === c.id);
 
-              // When locale is Korean, guarantee Korean text
-              const rawWorld = isSpecial ? (t("korean.situational.world" as never) || c.world.name) : c.world.name;
-              const rawTitle = isSpecial ? (t("korean.situational.title" as never) || c.title) : c.title;
-              const rawTagline = isSpecial ? (t("korean.situational.tagline" as never) || c.world.tagline) : c.world.tagline;
-              const rawBadge = isSpecial ? (t("korean.situational.badge" as never) || theme?.badge) : theme?.badge;
+              const rawWorld = c.world.name;
+              const rawTitle = c.title;
+              const rawTagline = c.world.tagline;
+              const rawBadge = sitBadgePrimary || theme?.badge;
 
               const primaryWorld = locale === "ko" && koCourse ? koCourse.world : rawWorld;
               const primaryTitle = locale === "ko" && koCourse ? koCourse.title : rawTitle;
@@ -234,35 +236,57 @@ export default async function Landing({ params }: { params: Promise<{ site: stri
                           }}
                         >
                           {primaryBadge}
-                          {isBilingual && koCourse && koCourse.badge !== primaryBadge && (
-                            <span style={{ opacity: 0.85, marginLeft: 6 }}>· {koCourse.badge}</span>
+                          {isBilingual && (
+                            secBadge && secBadge !== primaryBadge ? (
+                              <span style={{ opacity: 0.85, marginLeft: 6 }}>· {secBadge}</span>
+                            ) : koCourse && koCourse.badge !== primaryBadge ? (
+                              <span style={{ opacity: 0.85, marginLeft: 6 }}>· {koCourse.badge}</span>
+                            ) : null
                           )}
                         </span>
                       )}
                     </div>
                     <h3 className="l-h2" style={{ margin: "4px 0 6px 0", color: theme ? theme.titleColor : undefined }}>
                       {primaryWorld}
-                      {isBilingual && koCourse && koCourse.world !== primaryWorld && (
-                        <span style={{ display: "block", fontSize: "0.82em", fontWeight: 700, opacity: 0.88, marginTop: 2 }}>
-                          {koCourse.world}
-                        </span>
+                      {isBilingual && (
+                        secCourse && secCourse.world.name !== primaryWorld ? (
+                          <span style={{ display: "block", fontSize: "0.82em", fontWeight: 700, opacity: 0.88, marginTop: 2 }}>
+                            {secCourse.world.name}
+                          </span>
+                        ) : koCourse && koCourse.world !== primaryWorld ? (
+                          <span style={{ display: "block", fontSize: "0.82em", fontWeight: 700, opacity: 0.88, marginTop: 2 }}>
+                            {koCourse.world}
+                          </span>
+                        ) : null
                       )}
                     </h3>
                     <p style={{ fontWeight: 600, fontSize: "1rem", color: theme ? theme.subColor : undefined, margin: 0 }}>
                       {primaryTitle}
-                      {isBilingual && koCourse && koCourse.title !== primaryTitle && (
-                        <span style={{ display: "block", fontSize: "0.82em", fontWeight: 500, opacity: 0.88, marginTop: 2 }}>
-                          {koCourse.title}
-                        </span>
+                      {isBilingual && (
+                        secCourse && secCourse.title !== primaryTitle ? (
+                          <span style={{ display: "block", fontSize: "0.82em", fontWeight: 500, opacity: 0.88, marginTop: 2 }}>
+                            {secCourse.title}
+                          </span>
+                        ) : koCourse && koCourse.title !== primaryTitle ? (
+                          <span style={{ display: "block", fontSize: "0.82em", fontWeight: 500, opacity: 0.88, marginTop: 2 }}>
+                            {koCourse.title}
+                          </span>
+                        ) : null
                       )}
                     </p>
                     {primaryTagline && (
                       <p style={{ fontSize: "0.88rem", opacity: 0.95, marginTop: 6, lineHeight: 1.45, color: theme ? theme.taglineColor : undefined }}>
                         {primaryTagline}
-                        {isBilingual && koCourse && koCourse.tagline !== primaryTagline && (
-                          <span style={{ display: "block", fontSize: "0.85em", opacity: 0.82, marginTop: 3 }}>
-                            {koCourse.tagline}
-                          </span>
+                        {isBilingual && (
+                          secCourse && secCourse.world.tagline !== primaryTagline ? (
+                            <span style={{ display: "block", fontSize: "0.85em", opacity: 0.82, marginTop: 3 }}>
+                              {secCourse.world.tagline}
+                            </span>
+                          ) : koCourse && koCourse.tagline !== primaryTagline ? (
+                            <span style={{ display: "block", fontSize: "0.85em", opacity: 0.82, marginTop: 3 }}>
+                              {koCourse.tagline}
+                            </span>
+                          ) : null
                         )}
                       </p>
                     )}
