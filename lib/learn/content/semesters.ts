@@ -1,4 +1,5 @@
 import type { Site } from "@/lib/learn/types";
+import { ENGLISH_SITUATIONAL_DIALOGUES } from "./dialogues/dialogues-en";
 
 /**
  * Which semester of the school year a lesson belongs to: 1 = first semester (1학기), 2 = second semester (2학기), 0 = taught in both
@@ -66,12 +67,22 @@ const ENGLISH: Record<string, 1 | 2> = {
   "en-h3e-l1": 1, "en-h3e-l2": 1, "en-h3e-l3": 1, "en-h3e-l4": 2, "en-h3e-l5": 2, "en-h3e-l6": 2, "en-h3e-l7": 2,
 };
 
+const ENGLISH_DLG_SEMESTERS: Record<string, 1 | 2> = Object.fromEntries(
+  ENGLISH_SITUATIONAL_DIALOGUES.flatMap((d) => [
+    [`lesson-${d.id}`, (d.semester === 2 ? 2 : 1) as 1 | 2],
+    [d.id, (d.semester === 2 ? 2 : 1) as 1 | 2],
+  ])
+);
+
 export type Semester = 0 | 1 | 2;
 
 /** The semester of a lesson: 0 when it belongs to both (or is not listed). The Korean course has no school semesters. */
 export function semesterOf(site: Site, lessonId: string): Semester {
   if (site === "math") return MATH[lessonId] ?? 1;
-  if (site === "english") return ENGLISH[lessonId] ?? 1;
+  if (site === "english") {
+    if (ENGLISH_DLG_SEMESTERS[lessonId]) return ENGLISH_DLG_SEMESTERS[lessonId];
+    return ENGLISH[lessonId] ?? 1;
+  }
   return 1;
 }
 

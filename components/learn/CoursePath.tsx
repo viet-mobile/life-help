@@ -175,6 +175,8 @@ export function CoursePath({ course }: { course: Course }) {
       )}
       {split && currentCourse.units.every((u) => u.lessons.every((l) => !visible(l.id))) && <div className="l-panel l-panel-hint" role="status">{t("semester.empty")}</div>}
       {currentCourse.units.map((unit) => {
+        const visibleLessons = unit.lessons.filter((lesson) => visible(lesson.id));
+        if (split && visibleLessons.length === 0) return null;
         return (
           <div key={unit.id} className="l-stack">
             <h3 className="l-h2">
@@ -191,7 +193,7 @@ export function CoursePath({ course }: { course: Course }) {
               })}
             </h3>
             <ol className="l-path">
-              {unit.lessons.filter((lesson) => visible(lesson.id)).map((lesson) => {
+              {visibleLessons.map((lesson) => {
                 const node = nodes.get(lesson.id);
                 const tier = plan.lessonTier.get(lesson.id) ?? "PREMIUM";
                 const premium = tier !== "FREE";

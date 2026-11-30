@@ -145,7 +145,7 @@ export const ENGLISH_SITUATIONAL_DIALOGUES: readonly SituationalDialogue[] = [
     titleEn: "Airport Express Train & Terminal Directions",
     difficulty: 2,
     gradeScope: "E5",
-    semester: 2,
+    semester: 1,
     locationKo: "중앙역 공항철도 안내 데스크",
     locationEn: "Central station airport express information desk",
     turns: [
@@ -188,7 +188,7 @@ export const ENGLISH_SITUATIONAL_DIALOGUES: readonly SituationalDialogue[] = [
     titleEn: "Flight Check-in & Checked Baggage Drop",
     difficulty: 3,
     gradeScope: "M2",
-    semester: 1,
+    semester: 2,
     locationKo: "국제공항 항공사 체크인 카운터",
     locationEn: "International airport airline check-in counter",
     turns: [
@@ -232,7 +232,7 @@ export const ENGLISH_SITUATIONAL_DIALOGUES: readonly SituationalDialogue[] = [
     titleEn: "Immigration Interview & Purpose of Visit",
     difficulty: 4,
     gradeScope: "H2",
-    semester: 2,
+    semester: 1,
     locationKo: "국제공항 입국심사대",
     locationEn: "Airport immigration border control desk",
     turns: [
@@ -322,7 +322,7 @@ export const ENGLISH_SITUATIONAL_DIALOGUES: readonly SituationalDialogue[] = [
     titleEn: "Trying Sizes in a Clothing Store",
     difficulty: 2,
     gradeScope: "E4",
-    semester: 1,
+    semester: 2,
     locationKo: "캐주얼 의류 매장",
     locationEn: "Casual apparel store sales floor",
     turns: [
@@ -366,7 +366,7 @@ export const ENGLISH_SITUATIONAL_DIALOGUES: readonly SituationalDialogue[] = [
     titleEn: "Product Exchange & Refund at Customer Service",
     difficulty: 3,
     gradeScope: "M1",
-    semester: 2,
+    semester: 1,
     locationKo: "백화점 고객 서비스 데스크",
     locationEn: "Department store customer service counter",
     turns: [
@@ -412,7 +412,7 @@ export const ENGLISH_SITUATIONAL_DIALOGUES: readonly SituationalDialogue[] = [
     titleEn: "Borrowing Stationery from a Desk Partner",
     difficulty: 1,
     gradeScope: "E1",
-    semester: 2,
+    semester: 1,
     locationKo: "초등학교 교실 자리",
     locationEn: "Elementary school desk partner seats",
     turns: [
@@ -455,7 +455,7 @@ export const ENGLISH_SITUATIONAL_DIALOGUES: readonly SituationalDialogue[] = [
     titleEn: "Asking the Teacher Questions & Essay Deadline",
     difficulty: 2,
     gradeScope: "E3",
-    semester: 1,
+    semester: 2,
     locationKo: "교실 교탁 앞",
     locationEn: "In front of the teacher desk in classroom",
     turns: [
@@ -498,7 +498,7 @@ export const ENGLISH_SITUATIONAL_DIALOGUES: readonly SituationalDialogue[] = [
     titleEn: "Group Project Coordination & Role Division",
     difficulty: 3,
     gradeScope: "M2",
-    semester: 2,
+    semester: 1,
     locationKo: "학교 도서관 스터디 테이블",
     locationEn: "School library collaboration study table",
     turns: [
@@ -543,7 +543,7 @@ export const ENGLISH_SITUATIONAL_DIALOGUES: readonly SituationalDialogue[] = [
     titleEn: "Ticket Booth & All-Day Ride Passes",
     difficulty: 2,
     gradeScope: "E4",
-    semester: 2,
+    semester: 1,
     locationKo: "테마파크 정문 매표소",
     locationEn: "Theme park front entrance ticket booth",
     turns: [
@@ -586,7 +586,7 @@ export const ENGLISH_SITUATIONAL_DIALOGUES: readonly SituationalDialogue[] = [
     titleEn: "Roller Coaster Wait Time & Boarding Safety",
     difficulty: 3,
     gradeScope: "E6",
-    semester: 1,
+    semester: 2,
     locationKo: "롤러코스터 탑승 대기선 입구",
     locationEn: "Roller coaster ride entrance queue",
     turns: [
@@ -630,7 +630,7 @@ export const ENGLISH_SITUATIONAL_DIALOGUES: readonly SituationalDialogue[] = [
     titleEn: "Theme Park Map & Food Court Amenities",
     difficulty: 3,
     gradeScope: "M1",
-    semester: 2,
+    semester: 1,
     locationKo: "테마파크 중앙 광장 안내 센터",
     locationEn: "Theme park central plaza information kiosk",
     turns: [
@@ -807,7 +807,7 @@ export const ENGLISH_SITUATIONAL_DIALOGUES: readonly SituationalDialogue[] = [
     titleEn: "Delivering Wedding Invitation & RSVP Reply",
     difficulty: 3,
     gradeScope: "M2",
-    semester: 2,
+    semester: 1,
     locationKo: "직장 카페테리아 라운지",
     locationEn: "Workplace cafeteria lounge",
     turns: [
@@ -850,7 +850,7 @@ export const ENGLISH_SITUATIONAL_DIALOGUES: readonly SituationalDialogue[] = [
     titleEn: "Wedding Welcome Desk & Gift Table Etiquette",
     difficulty: 4,
     gradeScope: "H1",
-    semester: 1,
+    semester: 2,
     locationKo: "웨딩홀 로비 웰컴 데스크",
     locationEn: "Wedding hall lobby welcome reception desk",
     turns: [
@@ -893,7 +893,7 @@ export const ENGLISH_SITUATIONAL_DIALOGUES: readonly SituationalDialogue[] = [
     titleEn: "Warm Wishes & Sincere Congratulations to Newlyweds",
     difficulty: 5,
     gradeScope: "H3",
-    semester: 2,
+    semester: 1,
     locationKo: "연회장 신랑·신부 테이블 앞",
     locationEn: "In front of the newlyweds banquet table",
     turns: [
@@ -1109,7 +1109,7 @@ export const ENGLISH_SITUATIONAL_DIALOGUES: readonly SituationalDialogue[] = [
     titleEn: "Taking a Taxi, Giving Directions & Payment",
     difficulty: 2,
     gradeScope: "E5",
-    semester: 1,
+    semester: 2,
     locationKo: "택시 안",
     locationEn: "Inside a taxi",
     turns: [
@@ -1152,7 +1152,7 @@ export const ENGLISH_SITUATIONAL_DIALOGUES: readonly SituationalDialogue[] = [
     titleEn: "High-Speed Train Transfer & Seat Change",
     difficulty: 3,
     gradeScope: "M2",
-    semester: 2,
+    semester: 1,
     locationKo: "기차역 고객센터 매표창구",
     locationEn: "Railway station ticket office",
     turns: [
@@ -1195,7 +1195,7 @@ export const ENGLISH_SITUATIONAL_DIALOGUES: readonly SituationalDialogue[] = [
     titleEn: "Currency Exchange at Bank Counter",
     difficulty: 2,
     gradeScope: "E4",
-    semester: 2,
+    semester: 1,
     locationKo: "은행 외환 창구",
     locationEn: "Bank foreign exchange desk",
     turns: [
@@ -1238,7 +1238,7 @@ export const ENGLISH_SITUATIONAL_DIALOGUES: readonly SituationalDialogue[] = [
     titleEn: "Opening Checking Account & Debit Card",
     difficulty: 3,
     gradeScope: "M1",
-    semester: 1,
+    semester: 2,
     locationKo: "은행 신규 계좌 창구",
     locationEn: "Bank new accounts desk",
     turns: [
@@ -1324,7 +1324,7 @@ export const ENGLISH_SITUATIONAL_DIALOGUES: readonly SituationalDialogue[] = [
     titleEn: "Buying Postage Stamps & Sending Registered Letter",
     difficulty: 1,
     gradeScope: "E3",
-    semester: 2,
+    semester: 1,
     locationKo: "우체국 우편 카운터",
     locationEn: "Post office mail counter",
     turns: [
@@ -1539,7 +1539,7 @@ export const ENGLISH_SITUATIONAL_DIALOGUES: readonly SituationalDialogue[] = [
     titleEn: "Lease Expiration Notice & Security Deposit Settlement",
     difficulty: 5,
     gradeScope: "H2",
-    semester: 1,
+    semester: 2,
     locationKo: "아파트 퇴거 전 대면 점검",
     locationEn: "Move-out walk-through inspection",
     turns: [
@@ -1625,7 +1625,7 @@ export const ENGLISH_SITUATIONAL_DIALOGUES: readonly SituationalDialogue[] = [
     titleEn: "Immigration Office: Visa & Resident Card Extension",
     difficulty: 4,
     gradeScope: "M3",
-    semester: 1,
+    semester: 2,
     locationKo: "출입국 이민 행정 창구",
     locationEn: "Immigration services interview window",
     turns: [
@@ -1668,7 +1668,7 @@ export const ENGLISH_SITUATIONAL_DIALOGUES: readonly SituationalDialogue[] = [
     titleEn: "Self-Service Civil Kiosk & Official Certificate Issuance",
     difficulty: 4,
     gradeScope: "H1",
-    semester: 1,
+    semester: 2,
     locationKo: "구청 로비 무인민원기 앞",
     locationEn: "District hall lobby automated civil kiosk",
     turns: [
@@ -1711,7 +1711,7 @@ export const ENGLISH_SITUATIONAL_DIALOGUES: readonly SituationalDialogue[] = [
     titleEn: "Welcoming New Teammate & Workspace Setup",
     difficulty: 2,
     gradeScope: "E6",
-    semester: 2,
+    semester: 1,
     locationKo: "사무실 마케팅팀 공간",
     locationEn: "Office open workspace area",
     turns: [
@@ -1797,7 +1797,7 @@ export const ENGLISH_SITUATIONAL_DIALOGUES: readonly SituationalDialogue[] = [
     titleEn: "Cross-Team Roadmap Coordination & Resource Negotiation",
     difficulty: 5,
     gradeScope: "H3",
-    semester: 1,
+    semester: 2,
     locationKo: "임원 회의실 화상 회의",
     locationEn: "Executive boardroom hybrid meeting",
     turns: [
@@ -1883,7 +1883,7 @@ export const ENGLISH_SITUATIONAL_DIALOGUES: readonly SituationalDialogue[] = [
     titleEn: "Trimming Bangs & Checking Shampoo Water Temperature",
     difficulty: 2,
     gradeScope: "E5",
-    semester: 1,
+    semester: 2,
     locationKo: "샴푸실 세발 의자",
     locationEn: "Hair salon wash basin station",
     turns: [
@@ -1927,7 +1927,7 @@ export const ENGLISH_SITUATIONAL_DIALOGUES: readonly SituationalDialogue[] = [
     titleEn: "Hair Coloring Consultation & Post-Color Care Tips",
     difficulty: 3,
     gradeScope: "M1",
-    semester: 1,
+    semester: 2,
     locationKo: "살롱 상담 데스크",
     locationEn: "Hair salon consultation desk",
     turns: [
@@ -2056,7 +2056,7 @@ export const ENGLISH_SITUATIONAL_DIALOGUES: readonly SituationalDialogue[] = [
     titleEn: "Proving Ownership & Claiming Stored Electronic Device",
     difficulty: 4,
     gradeScope: "M2",
-    semester: 1,
+    semester: 2,
     locationKo: "공항 경찰 유실물 센터",
     locationEn: "Airport police lost property office",
     turns: [
@@ -2099,7 +2099,7 @@ export const ENGLISH_SITUATIONAL_DIALOGUES: readonly SituationalDialogue[] = [
     titleEn: "Gym 3-Month Membership & Locker Inquiry",
     difficulty: 2,
     gradeScope: "E4",
-    semester: 2,
+    semester: 1,
     locationKo: "피트니스 센터 안내 데스크",
     locationEn: "Fitness gym reception counter",
     turns: [
@@ -2185,7 +2185,7 @@ export const ENGLISH_SITUATIONAL_DIALOGUES: readonly SituationalDialogue[] = [
     titleEn: "Booking Group Pilates Class & Cancellation Policy",
     difficulty: 3,
     gradeScope: "M1",
-    semester: 1,
+    semester: 2,
     locationKo: "필라테스 스튜디오 카운터",
     locationEn: "Pilates studio front desk",
     turns: [
@@ -2271,7 +2271,7 @@ export const ENGLISH_SITUATIONAL_DIALOGUES: readonly SituationalDialogue[] = [
     titleEn: "Museum Audio Guide Rental & Chronological Viewing Route",
     difficulty: 2,
     gradeScope: "E5",
-    semester: 1,
+    semester: 2,
     locationKo: "국립 역사 박물관 로비",
     locationEn: "National museum ticketing and audio guide booth",
     turns: [
@@ -2401,7 +2401,7 @@ export const ENGLISH_SITUATIONAL_DIALOGUES: readonly SituationalDialogue[] = [
     titleEn: "Gas Station Refueling: Fill It Up with Unleaded",
     difficulty: 2,
     gradeScope: "E4",
-    semester: 1,
+    semester: 2,
     locationKo: "주유소 주유 펌프 앞",
     locationEn: "Full-service gas station pump island",
     turns: [
