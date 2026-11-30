@@ -118,6 +118,7 @@ import type { StandardArticle, AnchorLanguage, ExampleBlock, ExampleTableBlock, 
 import { ANCHOR_LANGUAGES } from "@/lib/standards/types";
 import { useLearner } from "@/components/learn/LearnerProvider";
 import { splitLocalePrefix } from "@/lib/learn/i18n/path";
+import { KoreanTraditionalPattern } from "@/components/learn/KoreanTraditionalPattern";
 
 interface ClientSecState {
   isBilingual: boolean;
@@ -1378,9 +1379,10 @@ export function KoreanStandardsView() {
 
   return (
     <div className="max-w-[1040px] mx-auto px-3 sm:px-4 pt-1 sm:pt-2 pb-36 sm:pb-40 space-y-4 sm:space-y-6 font-sans antialiased text-slate-800 dark:text-slate-100">
-      {/* Header Banner - LIFE.HELP Droplet Banner Design Code */}
-      <div className="droplet-banner border border-slate-200/90 dark:border-slate-800 bg-white/95 dark:bg-slate-900/95 p-6 sm:p-8 space-y-4 shadow-sm">
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+      {/* Header Banner - LIFE.HELP Droplet Banner Design Code with Authentic Hunminjeongeum Woodblock Background */}
+      <div className="droplet-banner relative overflow-hidden border border-slate-200/90 dark:border-slate-800 bg-white/95 dark:bg-slate-900/95 p-6 sm:p-8 space-y-4 shadow-sm">
+        <KoreanTraditionalPattern type="hunminjeongeum" />
+        <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div className="space-y-2">
             <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-indigo-50 dark:bg-indigo-950/70 text-indigo-700 dark:text-indigo-300 text-xs font-bold border border-indigo-200 dark:border-indigo-800 shadow-2xs">
               <span>📜</span>
