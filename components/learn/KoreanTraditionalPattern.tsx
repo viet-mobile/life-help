@@ -242,14 +242,21 @@ export function KoreanTraditionalPattern({ type, className = "" }: KoreanTraditi
       )}
 
       {type === "hunminjeongeum" && (
-        /* 12. 훈민정음 혜례본 서문 원본 목판본 무늬 */
-        <div className="absolute inset-0 flex items-center justify-center overflow-hidden pointer-events-none">
-          <img
-            src="/images/hunminjeongeum.jpg"
-            alt=""
-            aria-hidden="true"
-            className="w-full h-full object-cover object-center opacity-30 mix-blend-luminosity filter contrast-125 brightness-110"
-          />
+        /* 12. 훈민정음 혜례본 서문 원문 무늬: 세종대왕 어제 훈민정음 서문 원문 세로쓰기 캘리그래피 워터마크 */
+        <div className="absolute inset-0 flex items-center justify-end pr-3 overflow-hidden pointer-events-none opacity-25">
+          <div
+            className="text-right text-[13px] sm:text-[14px] leading-[1.65] font-serif text-white tracking-widest whitespace-pre-line select-none [writing-mode:vertical-rl] max-h-full py-2 drop-shadow-sm"
+            style={{
+              fontFamily: '"Nanum Myeongjo", "Batang", "Noto Serif KR", serif',
+            }}
+          >
+            {`나랏말ᄊᆞ미 듕귁에 달아
+문ᄍᆞ와로 서ᄅᆞ ᄉᆞᄆᆞᆺ디 아니ᄒᆞᆯᄊᆡ
+이런 젼ᄎᆞ로 어린 백셔ᇰ이 니르고져 호ᇙ 배 이셔도
+ᄆᆞᄎᆞᆷ내 제 ᄠᅳ들 시러 펴디 못ᄒᆞᇙ 노미 하니라
+내 이ᄅᆞᆯ 위ᄒᆞ야 어엿비 너겨 새로 스믈여듧 자ᄅᆞᆯ ᄆᆡᇰᄀᆞ노니
+사람마다 ᄒᆡᅇᅧ 수ᄫᅵ 니겨 날로 ᄡᅮ메 뼤안킈 ᄒᆞ고자 ᄒᆞᇙ ᄯᆞᄅᆞᄆᆡ니라`}
+          </div>
         </div>
       )}
 

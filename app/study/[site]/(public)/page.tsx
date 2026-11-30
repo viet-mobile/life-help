@@ -12,7 +12,8 @@ import { SITES, isSite, schoolLevel } from "@/lib/learn/types";
 import { hubLabels } from "@/components/think/hubLabels";
 import { getDailyInsight, DomainType } from "@/lib/learn/dailyInsights";
 import { DailyInsightCard } from "@/components/learn/DailyInsightCard";
-import { getKoreanCourseTheme, getKoreanCanonicalCourse } from "@/lib/learn/korean-themes";
+import { getCourseTheme } from "@/lib/learn/courseThemes";
+import { getKoreanCanonicalCourse } from "@/lib/learn/korean-themes";
 import { ResponsiveSubjectNav } from "@/components/learn/ResponsiveSubjectNav";
 import { KoreanTraditionalPattern } from "@/components/learn/KoreanTraditionalPattern";
 import { getPatternForTarget } from "@/lib/learn/traditionalPatterns";
@@ -116,235 +117,197 @@ export default async function Landing({ params }: { params: Promise<{ site: stri
             </div>
           ))}
         </h2>
-        {site !== "korean" ? (
-          <div className="l-grid-courses">
-            {bundle.catalog.courses.map((c) => {
-              const isSpecial = c.id.includes("situational");
-              return (
-                <Link
-                  key={c.id}
-                  href={`${base}/course/${c.id}`}
-                  className={`l-card ${isSpecial ? "l-card-accent" : ""}`}
-                  style={{
-                    textDecoration: "none",
-                    color: "inherit",
-                    display: "flex",
-                    flexDirection: "column",
-                    justifyContent: "space-between",
-                    cursor: "pointer",
-                    transition: "transform 0.15s ease, box-shadow 0.15s ease",
-                    position: "relative",
-                    overflow: "hidden",
-                  }}
-                  data-testid={`world-card-${c.id}`}
-                >
-                  <KoreanTraditionalPattern
-                    type={getPatternForTarget(c.id, getPatternForTarget(`${site}-${c.id.replace(site + "-", "")}`))}
-                    className="opacity-15"
-                  />
-                  <div style={{ position: "relative", zIndex: 1 }}>
-                    <div style={{ marginBottom: 8 }}>
-                      <span style={{ fontSize: "2.4rem" }} aria-hidden="true">{c.world.emoji}</span>
-                    </div>
-                    <h3 className="l-h2" style={{ margin: "4px 0 6px 0" }}>{c.world.name}</h3>
-                    <p className="l-muted" style={{ fontWeight: 600, fontSize: "1rem" }}>{c.title}</p>
-                    {c.world.tagline && <p style={{ fontSize: "0.88rem", opacity: 0.85, marginTop: 6, lineHeight: 1.45 }}>{c.world.tagline}</p>}
-                  </div>
-                </Link>
-              );
-            })}
-          </div>
-        ) : (
-          siteConfig(site).levelGroups.map(({ key: level }) => {
-            const courses = bundle.catalog.courses.filter((c) => schoolLevel(c.grade) === level);
-            if (courses.length === 0) return null;
-            return (
-              <div key={level} className="l-stack">
-                <h3 className="l-h2">{t(`grade.group.${level}` as never)}</h3>
-                <div className="l-grid-courses">
-                  {courses.map((c) => {
-                    const isSpecial = c.id.includes("situational");
-                    const theme = site === "korean" ? getKoreanCourseTheme(c.id) : undefined;
-                    const koCourse = site === "korean" ? getKoreanCanonicalCourse(c.id) : undefined;
+        {siteConfig(site).levelGroups.map(({ key: level }) => {
+          const courses = bundle.catalog.courses.filter((c) => schoolLevel(c.grade) === level);
+          if (courses.length === 0) return null;
+          return (
+            <div key={level} className="l-stack">
+              <h3 className="l-h2">{t(`grade.group.${level}` as never)}</h3>
+              <div className="l-grid-courses">
+                {courses.map((c) => {
+                  const isSpecial = c.id.includes("situational");
+                  const theme = getCourseTheme(site, c.id, c.grade);
+                  const koCourse = site === "korean" ? getKoreanCanonicalCourse(c.id) : undefined;
 
-                    // When locale is Korean, guarantee Korean text
-                    const rawWorld = isSpecial ? (t("korean.situational.world" as never) || c.world.name) : c.world.name;
-                    const rawTitle = isSpecial ? (t("korean.situational.title" as never) || c.title) : c.title;
-                    const rawTagline = isSpecial ? (t("korean.situational.tagline" as never) || c.world.tagline) : c.world.tagline;
-                    const rawBadge = isSpecial ? (t("korean.situational.badge" as never) || theme?.koreanTag) : theme?.koreanTag;
+                  // When locale is Korean, guarantee Korean text
+                  const rawWorld = isSpecial ? (t("korean.situational.world" as never) || c.world.name) : c.world.name;
+                  const rawTitle = isSpecial ? (t("korean.situational.title" as never) || c.title) : c.title;
+                  const rawTagline = isSpecial ? (t("korean.situational.tagline" as never) || c.world.tagline) : c.world.tagline;
+                  const rawBadge = isSpecial ? (t("korean.situational.badge" as never) || theme?.badge) : theme?.badge;
 
-                    const primaryWorld = locale === "ko" && koCourse ? koCourse.world : rawWorld;
-                    const primaryTitle = locale === "ko" && koCourse ? koCourse.title : rawTitle;
-                    const primaryTagline = locale === "ko" && koCourse ? koCourse.tagline : rawTagline;
-                    const primaryBadge = locale === "ko" && koCourse ? koCourse.badge : rawBadge;
+                  const primaryWorld = locale === "ko" && koCourse ? koCourse.world : rawWorld;
+                  const primaryTitle = locale === "ko" && koCourse ? koCourse.title : rawTitle;
+                  const primaryTagline = locale === "ko" && koCourse ? koCourse.tagline : rawTagline;
+                  const primaryBadge = locale === "ko" && koCourse ? koCourse.badge : rawBadge;
 
-                    return (
-                      <Link
-                        key={c.id}
-                        href={`${base}/course/${c.id}`}
-                        className={`l-card ${isSpecial ? "l-card-accent" : ""}`}
-                        style={{
-                          textDecoration: "none",
-                          color: theme ? "#ffffff" : "inherit",
-                          display: "flex",
-                          flexDirection: "column",
-                          justifyContent: "space-between",
-                          cursor: "pointer",
-                          transition: "transform 0.15s ease, box-shadow 0.15s ease",
-                          background: theme ? theme.bg : undefined,
-                          borderColor: theme ? theme.borderColor : undefined,
-                          boxShadow: theme ? "0 4px 16px -2px rgba(0, 0, 0, 0.12)" : undefined,
-                          position: "relative",
-                          overflow: "hidden",
-                        }}
-                        data-testid={`world-card-${c.id}`}
-                      >
-                        {theme?.patternType && <KoreanTraditionalPattern type={theme.patternType} />}
-                        <div style={{ position: "relative", zIndex: 1 }}>
-                          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 8 }}>
-                            {site === "korean" && c.id === "korean-k1" ? (
-                              <span className="inline-flex items-center justify-center w-11 h-11 rounded-[12px_3px_12px_3px] bg-white/20 border border-white/30 backdrop-blur-xs shadow-xs" title="훈민정음 한글">
-                                <HangeulCalligraphyIcon size={30} className="w-7 h-7 object-contain drop-shadow" />
-                              </span>
-                            ) : (
-                              <span style={{ fontSize: "2.4rem" }} aria-hidden="true">{c.world.emoji}</span>
-                            )}
-                            {theme && (
-                              <span
-                                style={{
-                                  fontSize: "0.72rem",
-                                  fontWeight: 700,
-                                  padding: "3px 8px",
-                                  borderRadius: "10px 3px 10px 3px",
-                                  background: theme.badgeBg,
-                                  color: theme.badgeText,
-                                  backdropFilter: "blur(4px)",
-                                  letterSpacing: "0.02em",
-                                }}
-                              >
-                                {primaryBadge}
-                                {isBilingual && koCourse && koCourse.badge !== primaryBadge && (
-                                  <span style={{ opacity: 0.85, marginLeft: 6 }}>· {koCourse.badge}</span>
-                                )}
-                              </span>
-                            )}
-                          </div>
-                          <h3 className="l-h2" style={{ margin: "4px 0 6px 0", color: theme ? theme.titleColor : undefined }}>
-                            {primaryWorld}
-                            {isBilingual && koCourse && koCourse.world !== primaryWorld && (
-                              <span style={{ display: "block", fontSize: "0.82em", fontWeight: 700, opacity: 0.88, marginTop: 2 }}>
-                                {koCourse.world}
-                              </span>
-                            )}
-                          </h3>
-                          <p style={{ fontWeight: 600, fontSize: "1rem", color: theme ? theme.subColor : undefined, margin: 0 }}>
-                            {primaryTitle}
-                            {isBilingual && koCourse && koCourse.title !== primaryTitle && (
-                              <span style={{ display: "block", fontSize: "0.82em", fontWeight: 500, opacity: 0.88, marginTop: 2 }}>
-                                {koCourse.title}
-                              </span>
-                            )}
-                          </p>
-                          {primaryTagline && (
-                            <p style={{ fontSize: "0.88rem", opacity: 0.95, marginTop: 6, lineHeight: 1.45, color: theme ? theme.taglineColor : undefined }}>
-                              {primaryTagline}
-                              {isBilingual && koCourse && koCourse.tagline !== primaryTagline && (
-                                <span style={{ display: "block", fontSize: "0.85em", opacity: 0.82, marginTop: 3 }}>
-                                  {koCourse.tagline}
-                                </span>
-                              )}
-                            </p>
+                  return (
+                    <Link
+                      key={c.id}
+                      href={`${base}/course/${c.id}`}
+                      className={`l-card ${isSpecial ? "l-card-accent" : ""}`}
+                      style={{
+                        textDecoration: "none",
+                        color: theme ? "#ffffff" : "inherit",
+                        display: "flex",
+                        flexDirection: "column",
+                        justifyContent: "space-between",
+                        cursor: "pointer",
+                        transition: "transform 0.15s ease, box-shadow 0.15s ease",
+                        background: theme ? theme.bg : undefined,
+                        borderColor: theme ? theme.borderColor : undefined,
+                        boxShadow: theme ? "0 4px 16px -2px rgba(0, 0, 0, 0.12)" : undefined,
+                        borderRadius: "14px 3px 14px 3px",
+                        position: "relative",
+                        overflow: "hidden",
+                      }}
+                      data-testid={`world-card-${c.id}`}
+                    >
+                      {theme?.patternType && <KoreanTraditionalPattern type={theme.patternType} />}
+                      <div style={{ position: "relative", zIndex: 1 }}>
+                        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 8 }}>
+                          {site === "korean" && c.id === "korean-k1" ? (
+                            <span className="inline-flex items-center justify-center w-11 h-11 rounded-[12px_3px_12px_3px] bg-white/20 border border-white/30 backdrop-blur-xs shadow-xs" title="훈민정음 한글">
+                              <HangeulCalligraphyIcon size={30} className="w-7 h-7 object-contain drop-shadow" />
+                            </span>
+                          ) : (
+                            <span style={{ fontSize: "2.4rem" }} aria-hidden="true">{c.world.emoji}</span>
                           )}
-                        </div>
-                      </Link>
-                    );
-                  })}
-                  {site === "korean" && (() => {
-                    const koStd = getKoreanCanonicalCourse("standards");
-                    const rawStdWorld = t("korean.standards.world" as never) || "한국어 표준어 규정 전체";
-                    const rawStdTitle = t("korean.standards.title" as never) || "국립국어원 공식 어문 규범";
-                    const rawStdTagline = t("korean.standards.tagline" as never) || "제1부 표준어 사정 원칙(26항) 및 제2부 표준 발음법(30항) 전 56개 조항 다국어 병기 학습";
-                    const rawStdBadge = t("korean.standards.badge" as never) || "어문 규범 · 56개 전 조항";
-
-                    const stdWorld = locale === "ko" ? "한국어 표준어 규정 전체" : rawStdWorld;
-                    const stdTitle = locale === "ko" ? "국립국어원 공식 어문 규범" : rawStdTitle;
-                    const stdTagline = locale === "ko" ? "제1부 표준어 사정 원칙(26항) 및 제2부 표준 발음법(30항) 전 56개 조항 다국어 병기 학습" : rawStdTagline;
-                    const stdBadge = locale === "ko" ? "어문 규범 · 56개 전 조항" : rawStdBadge;
-
-                    return (
-                      <Link
-                        href={`${base}/standards`}
-                        className="l-card l-card-accent"
-                        style={{
-                          textDecoration: "none",
-                          color: "#ffffff",
-                          display: "flex",
-                          flexDirection: "column",
-                          justifyContent: "space-between",
-                          cursor: "pointer",
-                          transition: "transform 0.15s ease, box-shadow 0.15s ease",
-                          background: "linear-gradient(135deg, #4f46e5 0%, #312e81 100%)",
-                          boxShadow: "0 4px 16px -2px rgba(0, 0, 0, 0.16)",
-                          position: "relative",
-                          overflow: "hidden",
-                        }}
-                        data-testid="world-card-standards"
-                      >
-                        <KoreanTraditionalPattern type="hunminjeongeum" />
-                        <div style={{ position: "relative", zIndex: 1 }}>
-                          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 8 }}>
-                            <span style={{ fontSize: "2.4rem" }} aria-hidden="true">📜</span>
+                          {theme && (
                             <span
                               style={{
                                 fontSize: "0.72rem",
                                 fontWeight: 700,
                                 padding: "3px 8px",
                                 borderRadius: "10px 3px 10px 3px",
-                                background: "rgba(255, 255, 255, 0.2)",
-                                color: "#ffffff",
+                                background: theme.badgeBg,
+                                color: theme.badgeText,
                                 backdropFilter: "blur(4px)",
                                 letterSpacing: "0.02em",
                               }}
                             >
-                              {stdBadge}
-                              {isBilingual && koStd && koStd.badge !== stdBadge && (
-                                <span style={{ opacity: 0.85, marginLeft: 6 }}>· {koStd.badge}</span>
+                              {primaryBadge}
+                              {isBilingual && koCourse && koCourse.badge !== primaryBadge && (
+                                <span style={{ opacity: 0.85, marginLeft: 6 }}>· {koCourse.badge}</span>
                               )}
                             </span>
-                          </div>
-                          <h3 className="l-h2" style={{ margin: "4px 0 6px 0", color: "#ffffff" }}>
-                            {stdWorld}
-                            {isBilingual && koStd && koStd.world !== stdWorld && (
-                              <span style={{ display: "block", fontSize: "0.82em", fontWeight: 700, opacity: 0.88, marginTop: 2 }}>
-                                {koStd.world}
-                              </span>
-                            )}
-                          </h3>
-                          <p style={{ fontWeight: 600, fontSize: "1rem", color: "#e0e7ff", margin: 0 }}>
-                            {stdTitle}
-                            {isBilingual && koStd && koStd.title !== stdTitle && (
-                              <span style={{ display: "block", fontSize: "0.82em", fontWeight: 500, opacity: 0.88, marginTop: 2 }}>
-                                {koStd.title}
-                              </span>
-                            )}
-                          </p>
-                          <p style={{ fontSize: "0.88rem", opacity: 0.95, marginTop: 6, lineHeight: 1.45, color: "#c7d2fe" }}>
-                            {stdTagline}
-                            {isBilingual && koStd && koStd.tagline !== stdTagline && (
-                              <span style={{ display: "block", fontSize: "0.85em", opacity: 0.82, marginTop: 3 }}>
-                                {koStd.tagline}
-                              </span>
-                            )}
-                          </p>
+                          )}
                         </div>
-                      </Link>
-                    );
-                  })()}
-                </div>
+                        <h3 className="l-h2" style={{ margin: "4px 0 6px 0", color: theme ? theme.titleColor : undefined }}>
+                          {primaryWorld}
+                          {isBilingual && koCourse && koCourse.world !== primaryWorld && (
+                            <span style={{ display: "block", fontSize: "0.82em", fontWeight: 700, opacity: 0.88, marginTop: 2 }}>
+                              {koCourse.world}
+                            </span>
+                          )}
+                        </h3>
+                        <p style={{ fontWeight: 600, fontSize: "1rem", color: theme ? theme.subColor : undefined, margin: 0 }}>
+                          {primaryTitle}
+                          {isBilingual && koCourse && koCourse.title !== primaryTitle && (
+                            <span style={{ display: "block", fontSize: "0.82em", fontWeight: 500, opacity: 0.88, marginTop: 2 }}>
+                              {koCourse.title}
+                            </span>
+                          )}
+                        </p>
+                        {primaryTagline && (
+                          <p style={{ fontSize: "0.88rem", opacity: 0.95, marginTop: 6, lineHeight: 1.45, color: theme ? theme.taglineColor : undefined }}>
+                            {primaryTagline}
+                            {isBilingual && koCourse && koCourse.tagline !== primaryTagline && (
+                              <span style={{ display: "block", fontSize: "0.85em", opacity: 0.82, marginTop: 3 }}>
+                                {koCourse.tagline}
+                              </span>
+                            )}
+                          </p>
+                        )}
+                      </div>
+                    </Link>
+                  );
+                })}
+                {site === "korean" && level === "language" && (() => {
+                  const koStd = getKoreanCanonicalCourse("standards");
+                  const rawStdWorld = t("korean.standards.world" as never) || "한국어 표준어 규정 전체";
+                  const rawStdTitle = t("korean.standards.title" as never) || "국립국어원 공식 어문 규범";
+                  const rawStdTagline = t("korean.standards.tagline" as never) || "제1부 표준어 사정 원칙(26항) 및 제2부 표준 발음법(30항) 전 56개 조항 다국어 병기 학습";
+                  const rawStdBadge = t("korean.standards.badge" as never) || "어문 규범 · 56개 전 조항";
+
+                  const stdWorld = locale === "ko" ? "한국어 표준어 규정 전체" : rawStdWorld;
+                  const stdTitle = locale === "ko" ? "국립국어원 공식 어문 규범" : rawStdTitle;
+                  const stdTagline = locale === "ko" ? "제1부 표준어 사정 원칙(26항) 및 제2부 표준 발음법(30항) 전 56개 조항 다국어 병기 학습" : rawStdTagline;
+                  const stdBadge = locale === "ko" ? "어문 규범 · 56개 전 조항" : rawStdBadge;
+
+                  return (
+                    <Link
+                      href={`${base}/standards`}
+                      className="l-card l-card-accent"
+                      style={{
+                        textDecoration: "none",
+                        color: "#ffffff",
+                        display: "flex",
+                        flexDirection: "column",
+                        justifyContent: "space-between",
+                        cursor: "pointer",
+                        transition: "transform 0.15s ease, box-shadow 0.15s ease",
+                        background: "linear-gradient(135deg, #4f46e5 0%, #312e81 100%)",
+                        boxShadow: "0 4px 16px -2px rgba(0, 0, 0, 0.16)",
+                        borderRadius: "14px 3px 14px 3px",
+                        position: "relative",
+                        overflow: "hidden",
+                      }}
+                      data-testid="world-card-standards"
+                    >
+                      <KoreanTraditionalPattern type="hunminjeongeum" />
+                      <div style={{ position: "relative", zIndex: 1 }}>
+                        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 8 }}>
+                          <span style={{ fontSize: "2.4rem" }} aria-hidden="true">📜</span>
+                          <span
+                            style={{
+                              fontSize: "0.72rem",
+                              fontWeight: 700,
+                              padding: "3px 8px",
+                              borderRadius: "10px 3px 10px 3px",
+                              background: "rgba(255, 255, 255, 0.2)",
+                              color: "#ffffff",
+                              backdropFilter: "blur(4px)",
+                              letterSpacing: "0.02em",
+                            }}
+                          >
+                            {stdBadge}
+                            {isBilingual && koStd && koStd.badge !== stdBadge && (
+                              <span style={{ opacity: 0.85, marginLeft: 6 }}>· {koStd.badge}</span>
+                            )}
+                          </span>
+                        </div>
+                        <h3 className="l-h2" style={{ margin: "4px 0 6px 0", color: "#ffffff" }}>
+                          {stdWorld}
+                          {isBilingual && koStd && koStd.world !== stdWorld && (
+                            <span style={{ display: "block", fontSize: "0.82em", fontWeight: 700, opacity: 0.88, marginTop: 2 }}>
+                              {koStd.world}
+                            </span>
+                          )}
+                        </h3>
+                        <p style={{ fontWeight: 600, fontSize: "1rem", color: "#e0e7ff", margin: 0 }}>
+                          {stdTitle}
+                          {isBilingual && koStd && koStd.title !== stdTitle && (
+                            <span style={{ display: "block", fontSize: "0.82em", fontWeight: 500, opacity: 0.88, marginTop: 2 }}>
+                              {koStd.title}
+                            </span>
+                          )}
+                        </p>
+                        <p style={{ fontSize: "0.88rem", opacity: 0.95, marginTop: 6, lineHeight: 1.45, color: "#c7d2fe" }}>
+                          {stdTagline}
+                          {isBilingual && koStd && koStd.tagline !== stdTagline && (
+                            <span style={{ display: "block", fontSize: "0.85em", opacity: 0.82, marginTop: 3 }}>
+                              {koStd.tagline}
+                            </span>
+                          )}
+                        </p>
+                      </div>
+                    </Link>
+                  );
+                })()}
               </div>
-            );
-          })
-        )}
+            </div>
+          );
+        })}
       </section>
       </main>
       <span hidden data-base={base} />

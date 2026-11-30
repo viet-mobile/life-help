@@ -70,6 +70,14 @@ export const TARGET_PATTERNS_MAP: Record<string, KoreanPatternType> = {
   "english-h3": "ilwolo-bongdo", // 52. 수능 정상 - 일월오봉도문
   "english-elective": "samjitaegeuk", // 53. 선택과목 광장 - 삼지태극광장문
   "course-situational-english": "geumsa-danwon", // 54. Situational Dialogue Plaza - 금사단원문
+  // English course IDs aliases
+  "en-m1-basics": "chogajib-ulleung",
+  "en-m2-grammar-reading": "songjuk-maehwa",
+  "en-m3-grammar-reading": "daenamu-jukrim",
+  "en-h1-grammar-reading": "geukja-cheolmu",
+  "en-h2-advanced-grammar-logic": "dabotap-seoktap",
+  "en-h3-reading-summary": "ilwolo-bongdo",
+  "en-h3e-electives": "samjitaegeuk",
 
   // 55 ~ 72: Math courses
   "math-e1": "chodong-choji", // 55. 수의 초원 - 초원풀잎문
@@ -90,6 +98,19 @@ export const TARGET_PATTERNS_MAP: Record<string, KoreanPatternType> = {
   "math-culture": "samtaegeuk-madang", // 70. 문화 광장 - 삼태극민속마당문
   "math-stat": "jeonggyu-bunpo", // 71. 통계 연구실 - 정규분포종형문
   "math-lab": "gwancheuk-gwe", // 72. 탐구 실험실 - 측우기수우문
+  // Math course IDs aliases
+  "math-m1-algebra": "daeso-gilsang",
+  "math-m2-functions-probability": "gokseon-porabol",
+  "math-m3-roots-quadratics-trig": "eondeok-gungyul",
+  "math-h1-common-math-1": "gongtong-dancheong",
+  "math-h2-algebra-calculus-1": "mijeok-jeongsang",
+  "math-h3-calculus-statistics": "pyeongwon-bada",
+  "math-el-econ": "yeopjeon-gilsang",
+  "math-el-ai": "singyeong-hoero",
+  "math-el-job": "dure-nongsa",
+  "math-el-cul": "samtaegeuk-madang",
+  "math-el-sta": "jeonggyu-bunpo",
+  "math-el-res": "gwancheuk-gwe",
 
   // 73 ~ 84: Physics courses
   "physics-e1": "jaseok-nampan", // 73. 자석 정원 - 지남철나침문
