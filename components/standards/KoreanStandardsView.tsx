@@ -1,31 +1,30 @@
 "use client";
 
 const EXPLANATION_TITLE_MAP: Record<string, string> = {
-  ko: "💡 핵심 해설 및 규정 배경",
-  en: "💡 Core Commentary & Linguistic Context",
-  vi: "💡 Chú giải quy chuẩn & Bối cảnh quy định",
-  ja: "💡 重要解説および規定背景",
-  "zh-Hans": "💡 核心解说与规定背景",
-  "zh-Hant": "💡 核心解說與規定背景",
-  es: "💡 Comentario principal y contexto normativo",
-  fr: "💡 Commentaire essentiel et contexte réglementaire",
-  de: "💡 Kernkommentar und regulatorischer Hintergrund",
-  ru: "💡 Основной комментарий и контекст правил",
-  uz: "💡 Asosiy sharh va qoidalar foni",
-  mn: "💡 Гол тайлбар ба дүрмийн үндэс",
-  th: "💡 คำอธิบายหลักและบริบทของกฎระเบียบ",
-  id: "💡 Komentar inti & latar belakang aturan",
-  ne: "💡 मुख्य व्याख्या र नियम पृष्ठभूमि",
-  hi: "💡 मुख्य टिप्पणी और नियम पृष्ठभूमि",
-  tl: "💡 Pangunahing komentaryo at konteksto ng regulasyon",
-  my: "💡 အဓိကရှင်းလင်းချက်နှင့် စည်းမျဉ်းနောက်ခံ",
-  km: "💡 ការអត្ថាធិប្បាយសំខាន់ និងបរិបទបទប្បញ្ញត្តិ",
-  ar: "💡 الشرح الأساسي وخلفية القواعد"
+  ko: "핵심 해설 및 규정 배경",
+  en: "Core Commentary & Linguistic Context",
+  vi: "Chú giải quy chuẩn & Bối cảnh quy định",
+  ja: "重要解説および規定背景",
+  "zh-Hans": "核心解说与规定背景",
+  "zh-Hant": "核心解說與規定背景",
+  es: "Comentario principal y contexto normativo",
+  fr: "Commentaire essentiel et contexte réglementaire",
+  de: "Kernkommentar und regulatorischer Hintergrund",
+  ru: "Основной комментарий и контекст правил",
+  uz: "Asosiy sharh va qoidalar foni",
+  mn: "Гол тайлбар ба дүрмийн үндэс",
+  th: "คำอธิบายหลักและบริบทของกฎระเบียบ",
+  id: "Komentar inti & latar belakang aturan",
+  ne: "मुख्य व्याख्या र नियम पृष्ठभूमि",
+  hi: "मुख्य टिप्पणी और नियम पृष्ठभूमि",
+  tl: "Pangunahing komentaryo at konteksto ng regulasyon",
+  my: "အဓိကရှင်းလင်းချက်နှင့် စည်းမျဉ်းနောက်ခံ",
+  km: "ការអត្ថាធិប្បាយសំខាន់ និងបរិបទបទប្បញ្ញត្តិ",
+  ar: "الشرح الأساسي وخلفية القواعد"
 };
 
 function getExplanationTitle(lang: string | null | undefined): string {
-  if (!lang) return EXPLANATION_TITLE_MAP.ko;
-  return EXPLANATION_TITLE_MAP[lang] || `💡 ${EXPLANATION_TITLE_MAP.ko}`;
+  return EXPLANATION_TITLE_MAP[lang || "ko"] || EXPLANATION_TITLE_MAP.en;
 }
 
 /**
@@ -1793,17 +1792,16 @@ export function KoreanStandardsView() {
                       return (
                         <div className="space-y-3 pt-1">
                           <div className="text-xs sm:text-sm font-bold text-slate-800 dark:text-slate-200 flex items-center gap-2 flex-wrap">
-                            <span>{getExplanationTitle(primaryLang)}</span>
-                            {primaryLang !== "ko" && (
-                              <span className="text-xs font-normal text-slate-500 dark:text-slate-400">
-                                · {EXPLANATION_TITLE_MAP.ko}
-                              </span>
-                            )}
-                            {secondTransLang && secondTransLang !== "ko" && secondTransLang !== primaryLang && (
-                              <span className="text-xs font-normal text-indigo-600 dark:text-indigo-400">
-                                · {getExplanationTitle(secondTransLang)}
-                              </span>
-                            )}
+                            {[primaryLang, ...activeSecondaryLocales.slice(0, 2)]
+                              .filter((lang, index, langs) => langs.indexOf(lang) === index)
+                              .map((lang, index) => (
+                                <span
+                                  key={`explanation-title-${lang}`}
+                                  className={index === 0 ? "" : "text-xs font-normal text-slate-500 dark:text-slate-400"}
+                                >
+                                  {index > 0 && " · "}💡 {getExplanationTitle(lang)}
+                                </span>
+                              ))}
                           </div>
 
                           <div className="space-y-3.5">
