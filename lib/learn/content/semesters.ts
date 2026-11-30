@@ -23,8 +23,6 @@ const MATH: Record<string, 1 | 2> = {
   "math-e5-l1": 1, "math-e5-l2": 2, "math-e5-l3": 1, "math-e5-l4": 1, "math-e5-l5": 2, "math-e5-geo1": 1, "math-e5-geo2": 2, "math-e5-dat1": 2, "math-e5-dat2": 2,
   // E6
   "math-e6-l1": 1, "math-e6-l2": 2, "math-e6-l3": 1, "math-e6-l4": 2, "math-e6-l5": 1, "math-e6-geo1": 2, "math-e6-geo2": 1, "math-e6-dat1": 1, "math-e6-ari1": 1, "math-e6-ari2": 2,
-  // H3 electives
-  "en-h3e-l1": 1, "en-h3e-l2": 1, "en-h3e-l3": 1, "en-h3e-l4": 2, "en-h3e-l5": 2, "en-h3e-l6": 2, "en-h3e-l7": 2,
   // M1
   "math-l1": 1, "math-l2": 1, "math-l3": 1, "math-l4": 1, "math-m1-geo1": 2, "math-m1-geo2": 2, "math-m1-neg1": 1, "math-m1-fac1": 1, "math-m1-crd1": 1, "math-m1-prp1": 1, "math-m1-sta1": 2,
   // M2
@@ -64,6 +62,8 @@ const ENGLISH: Record<string, 1 | 2> = {
   "en-h3-l1": 1, "en-h3-l2": 1, "en-h3-l3": 2, "en-h3-l4": 2, "en-h3-l5": 2,
   // M1
   "en-l1": 1, "en-l2": 1, "en-l3": 2, "en-l4": 2,
+  // H3 electives (선택과목 광장)
+  "en-h3e-l1": 1, "en-h3e-l2": 1, "en-h3e-l3": 1, "en-h3e-l4": 2, "en-h3e-l5": 2, "en-h3e-l6": 2, "en-h3e-l7": 2,
 };
 
 export type Semester = 0 | 1 | 2;
