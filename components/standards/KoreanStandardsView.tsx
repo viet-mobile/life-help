@@ -164,8 +164,46 @@ let cachedMeanings: Record<string, Record<string, string>> | null = null;
 let cachedNotes: Record<string, Record<string, string>> | null = null;
 let cachedParagraphs: Record<string, Array<Record<string, string>>> | null = null;
 type StandardsLocaleFile = Record<string, StandardArticleTranslation>;
+type StandardsAuxLocaleFile = {
+  wordMeanings: Record<string, string>;
+  noteTranslations: Record<string, string>;
+  examples: Record<string, Record<string, Record<string, string>>>;
+};
 let cachedLocaleTranslations: Record<string, StandardsLocaleFile> = {};
 const localeTranslationRequests: Record<string, Promise<StandardsLocaleFile>> = {};
+const cachedAuxLocaleTranslations: Record<string, StandardsAuxLocaleFile> = {};
+const auxLocaleTranslationRequests: Record<string, Promise<StandardsAuxLocaleFile>> = {};
+
+async function loadStandardsAuxTranslation(locale: string): Promise<StandardsAuxLocaleFile> {
+  if (cachedAuxLocaleTranslations[locale]) return cachedAuxLocaleTranslations[locale];
+  if (!auxLocaleTranslationRequests[locale]) {
+    auxLocaleTranslationRequests[locale] = (async () => {
+      const response = await fetch(`/standards/aux/${encodeURIComponent(locale)}.json`);
+      if (!response.ok) throw new Error(`HTTP ${response.status} for standards auxiliary ${locale}`);
+      const raw = await response.json();
+      const normalized: StandardsAuxLocaleFile = { wordMeanings: {}, noteTranslations: {}, examples: {} };
+      if (raw.wordMeanings && raw.noteTranslations && raw.examples) {
+        cachedAuxLocaleTranslations[locale] = raw as StandardsAuxLocaleFile;
+        return cachedAuxLocaleTranslations[locale];
+      }
+      for (const [key, value] of Object.entries(raw as Record<string, string>)) {
+        if (key.startsWith("w:")) normalized.wordMeanings[key.slice(2)] = value;
+        else if (key.startsWith("n:")) normalized.noteTranslations[key.slice(2)] = value;
+        else {
+          const [, articleId, blockIndex, field] = key.split(":", 4);
+          if (!articleId || !blockIndex || !field) continue;
+          normalized.examples[articleId] ||= {};
+          normalized.examples[articleId][blockIndex] ||= {};
+          normalized.examples[articleId][blockIndex][field] = value;
+        }
+      }
+      cachedAuxLocaleTranslations[locale] = normalized;
+      return normalized;
+    })();
+  }
+  try { return await auxLocaleTranslationRequests[locale]; }
+  catch (error) { delete auxLocaleTranslationRequests[locale]; throw error; }
+}
 
 async function loadStandardsLocaleTranslation(locale: string): Promise<StandardsLocaleFile> {
   if (cachedLocaleTranslations[locale]) return cachedLocaleTranslations[locale];
@@ -621,20 +659,29 @@ function RenderExampleTable({
   const uiBase = UI_TEXTS.ko;
   const uiFirst = firstTransLang ? (UI_TEXTS[firstTransLang] || null) : null;
   const uiSecond = secondTransLang ? (UI_TEXTS[secondTransLang] || null) : null;
+  const noteHeaderIndex = table.headers.indexOf("비고");
+  const noteHeader = (locale: AnchorLanguage | null | undefined) => locale
+    ? table.auxTranslations?.[locale]?.[`h${noteHeaderIndex}`] || UI_TEXTS[locale]?.colNote || null
+    : null;
+  const noteHeaderLabels = [
+    primaryLang === "ko" ? uiBase.colNote : (noteHeader(primaryLang) || uiBase.colNote),
+    ...(primaryLang === "ko" ? [firstTransLang, secondTransLang] : [secondTransLang])
+      .map((locale) => noteHeader(locale))
+      .filter((label): label is string => !!label)
+  ].filter((label, index, all) => all.indexOf(label) === index);
 
   return (
     <div className="space-y-2">
       {table.caption && (() => {
         const cInfo = formatExampleCaption(table.caption, firstTransLang, secondTransLang, isDualMode, primaryLang);
+        const translations = table.auxTranslations || {};
+        const primaryCaption = primaryLang === "ko" ? (cInfo.base || cInfo.primary) : (translations[primaryLang]?.caption || cInfo.primary);
+        const secondaryLocales = primaryLang === "ko" ? [firstTransLang, secondTransLang] : [secondTransLang];
+        const captions = [primaryCaption, ...secondaryLocales.map((lang) => lang ? (translations[lang]?.caption || (lang === firstTransLang ? cInfo.secondary : undefined)) : undefined)]
+          .filter((value, index, all): value is string => !!value && all.indexOf(value) === index);
         return (
           <div className="text-xs font-bold text-slate-700 dark:text-slate-300 flex items-center gap-1.5 flex-wrap">
-            <span>{cInfo.primary}</span>
-            {cInfo.secondary && cInfo.secondary !== cInfo.primary && (
-              <span className="text-xs font-normal text-slate-400 dark:text-slate-500">· {cInfo.secondary}</span>
-            )}
-            {cInfo.base && cInfo.base !== cInfo.primary && (
-              <span className="text-xs font-normal text-slate-400 dark:text-slate-500">· {cInfo.base}</span>
-            )}
+            {captions.map((caption, index) => <span key={`${index}-${caption}`} className={index ? "text-xs font-normal text-slate-400 dark:text-slate-500" : ""}>{index ? `· ${caption}` : caption}</span>)}
           </div>
         );
       })()}
@@ -672,13 +719,7 @@ function RenderExampleTable({
                     )}
                   </th>
                   <th scope="col" className="px-3.5 py-2.5 font-bold text-slate-600 dark:text-slate-300">
-                    <span>{uiBase.colNote}</span>
-                    {isDualMode && uiFirst && uiFirst.colNote !== uiBase.colNote && (
-                      <span className="block text-[11px] font-normal text-slate-400">{uiFirst.colNote}</span>
-                    )}
-                    {secondTransLang && uiSecond && uiSecond.colNote !== uiBase.colNote && uiSecond.colNote !== uiFirst?.colNote && (
-                      <span className="block text-[10px] font-normal text-slate-400/80">{uiSecond.colNote}</span>
-                    )}
+                    {noteHeaderLabels.map((label, index) => <span key={`${index}-${label}`} className={index === 0 ? "" : index === 1 ? "block text-[11px] font-normal text-slate-400" : "block text-[10px] font-normal text-slate-400/80"}>{label}</span>)}
                   </th>
                 </>
               ) : isMultiStandard ? (
@@ -702,13 +743,7 @@ function RenderExampleTable({
                     )}
                   </th>
                   <th scope="col" className="px-3.5 py-2.5 font-bold text-slate-600 dark:text-slate-300">
-                    <span>{uiBase.colNote}</span>
-                    {isDualMode && uiFirst && uiFirst.colNote !== uiBase.colNote && (
-                      <span className="block text-[11px] font-normal text-slate-400">{uiFirst.colNote}</span>
-                    )}
-                    {secondTransLang && uiSecond && uiSecond.colNote !== uiBase.colNote && uiSecond.colNote !== uiFirst?.colNote && (
-                      <span className="block text-[10px] font-normal text-slate-400/80">{uiSecond.colNote}</span>
-                    )}
+                    {noteHeaderLabels.map((label, index) => <span key={`${index}-${label}`} className={index === 0 ? "" : index === 1 ? "block text-[11px] font-normal text-slate-400" : "block text-[10px] font-normal text-slate-400/80"}>{label}</span>)}
                   </th>
                 </>
               ) : (
@@ -996,37 +1031,35 @@ function RenderExampleText({
   firstTransLang,
   secondTransLang,
   isDualMode,
-  noteTranslations
+  noteTranslations,
+  primaryLang = "ko"
 }: {
   text: ExampleTextBlock;
   firstTransLang: AnchorLanguage | null;
   secondTransLang?: AnchorLanguage | null;
   isDualMode: boolean;
   noteTranslations?: Record<string, Record<string, string>>;
+  primaryLang?: AnchorLanguage;
 }) {
   const trimmed = text.content?.trim() || "";
   if (/^\(\d+\)$/.test(trimmed)) {
     return null;
   }
 
-  const fNoteTrans = (isDualMode && firstTransLang && noteTranslations) ? noteTranslations[trimmed]?.[firstTransLang] : null;
-  const sNoteTrans = (secondTransLang && noteTranslations) ? noteTranslations[trimmed]?.[secondTransLang] : null;
+  const exampleTranslations = (text as any).auxTranslations as Record<string, { content?: string }> | undefined;
+  const fNoteTrans = (isDualMode && firstTransLang) ? (exampleTranslations?.[firstTransLang]?.content || noteTranslations?.[trimmed]?.[firstTransLang] || null) : null;
+  const sNoteTrans = secondTransLang ? (exampleTranslations?.[secondTransLang]?.content || noteTranslations?.[trimmed]?.[secondTransLang] || null) : null;
+  const orderedText = primaryLang !== "ko"
+    ? [fNoteTrans, sNoteTrans, trimmed].filter((value, index, all): value is string => !!value && all.indexOf(value) === index)
+    : [trimmed, fNoteTrans, sNoteTrans].filter((value, index, all): value is string => !!value && all.indexOf(value) === index);
 
   return (
     <div className="p-3.5 rounded-xl bg-indigo-50/50 dark:bg-indigo-950/30 border border-indigo-100 dark:border-indigo-900/50 space-y-1.5 leading-relaxed">
-      <div className="text-xs sm:text-sm font-medium text-indigo-950 dark:text-indigo-200">
-        {formatPhoneticLengthMark(text.content)}
-      </div>
-      {fNoteTrans && fNoteTrans !== text.content && (
-        <div className="text-xs text-indigo-700 dark:text-indigo-300 font-normal pt-1 border-t border-indigo-100/70 dark:border-indigo-900/50">
-          {fNoteTrans}
+      {orderedText.map((value, index) => (
+        <div key={`${index}-${value}`} className={index === 0 ? "text-xs sm:text-sm font-medium text-indigo-950 dark:text-indigo-200" : "text-[11px] text-slate-600 dark:text-slate-400 pt-0.5"}>
+          {formatPhoneticLengthMark(value)}
         </div>
-      )}
-      {sNoteTrans && sNoteTrans !== text.content && sNoteTrans !== fNoteTrans && (
-        <div className="text-[11px] text-slate-600 dark:text-slate-400 font-normal pt-0.5">
-          {sNoteTrans}
-        </div>
-      )}
+      ))}
     </div>
   );
 }
@@ -1146,6 +1179,7 @@ export function KoreanStandardsView() {
   const [noteTranslations, setNoteTranslations] = useState<Record<string, Record<string, string>>>(() => cachedNotes || {});
   const [commentaryParagraphs, setCommentaryParagraphs] = useState<Record<string, Array<Record<string, string>>>>(() => cachedParagraphs || {});
   const [localeTranslations, setLocaleTranslations] = useState<Record<string, StandardsLocaleFile>>(() => cachedLocaleTranslations);
+  const [auxLocaleTranslations, setAuxLocaleTranslations] = useState<Record<string, StandardsAuxLocaleFile>>(() => cachedAuxLocaleTranslations);
   const [loading, setLoading] = useState<boolean>(!cachedArticles);
 
   useEffect(() => {
@@ -1308,19 +1342,35 @@ export function KoreanStandardsView() {
     let active = true;
     const requested = [...new Set([firstTransLang, secondTransLang].filter((code): code is AnchorLanguage => !!code && code !== "ko"))];
     const anchorCodes = new Set(ANCHOR_LANGUAGES.map(({ code }) => code));
-    const external = requested.filter((code) => !anchorCodes.has(code));
-    if (external.length) {
-      Promise.all(external.map(async (code) => [code, await loadStandardsLocaleTranslation(code)] as const))
-        .then((entries) => {
-          if (active) setLocaleTranslations((current) => ({ ...current, ...Object.fromEntries(entries) }));
-        })
-        .catch((error) => console.error("Failed to load standards locale translation:", error));
-    }
+    const articleLocalePromises = requested.filter((code) => !anchorCodes.has(code))
+      .map(async (code) => [code, await loadStandardsLocaleTranslation(code)] as const);
+    const auxLocalePromises = requested.filter((code) => !["ko", "vi", "en", "ja", "zh-Hans", "zh-Hant"].includes(code))
+      .map(async (code) => [code, await loadStandardsAuxTranslation(code)] as const);
+    Promise.all(articleLocalePromises)
+      .then((entries) => { if (active && entries.length) setLocaleTranslations((current) => ({ ...current, ...Object.fromEntries(entries) })); })
+      .catch((error) => console.error("Failed to load standards locale translation:", error));
+    Promise.all(auxLocalePromises)
+      .then((entries) => { if (active && entries.length) setAuxLocaleTranslations((current) => ({ ...current, ...Object.fromEntries(entries) })); })
+      .catch((error) => console.error("Failed to load standards auxiliary translation:", error));
     return () => { active = false; };
   }, [firstTransLang, secondTransLang]);
 
+  const mergedWordMeanings = useMemo(() => {
+    const merged = { ...wordMeanings };
+    for (const [locale, aux] of Object.entries(auxLocaleTranslations)) for (const [word, value] of Object.entries(aux.wordMeanings)) {
+      merged[word] = { ...(merged[word] || {}), [locale]: value };
+    }
+    return merged;
+  }, [wordMeanings, auxLocaleTranslations]);
+  const mergedNoteTranslations = useMemo(() => {
+    const merged = { ...noteTranslations };
+    for (const [locale, aux] of Object.entries(auxLocaleTranslations)) for (const [note, value] of Object.entries(aux.noteTranslations)) {
+      merged[note] = { ...(merged[note] || {}), [locale]: value };
+    }
+    return merged;
+  }, [noteTranslations, auxLocaleTranslations]);
+
   const articlesForDisplay = useMemo(() => {
-    if (!Object.keys(localeTranslations).length) return articles;
     return articles.map((article) => {
       let i18n = article.i18n;
       for (const [locale, file] of Object.entries(localeTranslations)) {
@@ -1329,9 +1379,19 @@ export function KoreanStandardsView() {
         if (i18n === article.i18n) i18n = { ...article.i18n };
         i18n[locale] = translation;
       }
-      return i18n === article.i18n ? article : { ...article, i18n };
+      let structuredExamples = article.structuredExamples;
+      for (const [locale, aux] of Object.entries(auxLocaleTranslations)) {
+        const articleExamples = aux.examples[article.id];
+        if (!articleExamples || !structuredExamples) continue;
+        structuredExamples = structuredExamples.map((block, index) => {
+          const fields = articleExamples[String(index)];
+          if (!fields) return block;
+          return { ...block, auxTranslations: { ...((block as any).auxTranslations || {}), [locale]: fields } } as typeof block;
+        });
+      }
+      return i18n === article.i18n && structuredExamples === article.structuredExamples ? article : { ...article, i18n, structuredExamples };
     });
-  }, [articles, localeTranslations]);
+  }, [articles, localeTranslations, auxLocaleTranslations]);
 
   // In-page secondary language switcher helper
   const setSecondaryLanguage = (lang: AnchorLanguage | "off") => {
@@ -1915,8 +1975,9 @@ export function KoreanStandardsView() {
                                   firstTransLang={firstTransLang}
                                   secondTransLang={secondTransLang}
                                   isDualMode={isDualMode}
-                                  wordMeanings={wordMeanings}
-                                  noteTranslations={noteTranslations}
+                                  primaryLang={primaryLang}
+                                  wordMeanings={mergedWordMeanings}
+                                  noteTranslations={mergedNoteTranslations}
                                 />
                               );
                             }
@@ -1928,7 +1989,7 @@ export function KoreanStandardsView() {
                                   firstTransLang={firstTransLang}
                                   secondTransLang={secondTransLang}
                                   isDualMode={isDualMode}
-                                  wordMeanings={wordMeanings}
+                                  wordMeanings={mergedWordMeanings}
                                 />
                               );
                             }
@@ -1940,7 +2001,8 @@ export function KoreanStandardsView() {
                                   firstTransLang={firstTransLang}
                                   secondTransLang={secondTransLang}
                                   isDualMode={isDualMode}
-                                  noteTranslations={noteTranslations}
+                                  noteTranslations={mergedNoteTranslations}
+                                  primaryLang={primaryLang}
                                 />
                               );
                             }

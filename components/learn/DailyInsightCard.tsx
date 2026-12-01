@@ -272,6 +272,9 @@ export function DailyInsightCard({
   let targetHref = "/services";
   if (domain === "life") {
     targetHref = activeLocale && activeLocale !== "ko" ? `/${activeLocale}/services` : "/services";
+  } else if (domain === "korean") {
+    // Korean study lives on its own canonical host; keep the selected UI locale in the path.
+    targetHref = `https://korean.life.help/${activeLocale || "ko"}`;
   } else {
     if (insight.relatedHref && insight.relatedHref !== "/services") {
       targetHref = activeLocale && activeLocale !== "ko" ? `/${activeLocale}${insight.relatedHref}` : insight.relatedHref;

@@ -14,17 +14,20 @@ export type ExampleTableBlock = {
   caption?: string;
   headers: string[];
   rows: string[][];
+  auxTranslations?: Record<string, Record<string, string>>;
 };
 
 export type ExampleListBlock = {
   type: 'list';
   title?: string;
   items: string[];
+  auxTranslations?: Record<string, Record<string, string>>;
 };
 
 export type ExampleTextBlock = {
   type: 'text';
   content: string;
+  auxTranslations?: Record<string, Record<string, string>>;
 };
 
 export type ExampleBlock = ExampleTableBlock | ExampleListBlock | ExampleTextBlock;
