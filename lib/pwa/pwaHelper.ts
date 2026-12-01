@@ -71,7 +71,10 @@ export function getOsInstallGuide(os: UserOS, locale: string = "ko"): OsInstallG
   const normalizedLocale = (locale || "ko").toLowerCase();
   const primaryLocale = normalizedLocale.split("-")[0];
 
+  // Dictionary keys keep their canonical case ("zh-Hant", "zh-Hans"); match case-insensitively so those locales do not fall through to Korean.
+  const exactKey = Object.keys(PWA_I18N).find((k) => k.toLowerCase() === normalizedLocale);
   const localizedSet =
+    (exactKey && PWA_I18N[exactKey]) ||
     PWA_I18N[normalizedLocale] ||
     PWA_I18N[primaryLocale] ||
     PWA_I18N["ko"];
