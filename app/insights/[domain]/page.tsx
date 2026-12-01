@@ -1,4 +1,8 @@
 import { Metadata } from "next";
+import { headers } from "next/headers";
+import { resolveLanguageFromHeaders } from "@/lib/i18n/siteMetadata";
+import { translate, type Locale } from "@/messages";
+import { getCatalogI18n } from "@/lib/learn/dailyInsights/catalogI18n";
 import { DailyInsightsCatalog } from "@/components/insights/DailyInsightsCatalog";
 import { DomainType } from "@/lib/learn/dailyInsights/types";
 
@@ -10,19 +14,15 @@ const VALID_DOMAINS: DomainType[] = ["korean", "english", "math", "physics", "ch
 
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
   const { domain } = await params;
-  const domainNames: Record<string, string> = {
-    korean: "한국어 (Korean)",
-    english: "영어 (English)",
-    math: "수학 (Math)",
-    physics: "물리 (Physics)",
-    chemistry: "화학 (Chemistry)",
-    life: "생활정보 (Life Info)",
-  };
-  const title = domainNames[domain] || domain;
-
+  // Title/description follow the visitor's language (same catalog dictionary the page body uses), never hard-coded Korean.
+  const lang = resolveLanguageFromHeaders(await headers()) || "ko";
+  const i18n = getCatalogI18n(lang);
+  const key = `customer.domain_${domain}`;
+  const translated = VALID_DOMAINS.includes(domain as DomainType) ? translate(lang as Locale, key) : "";
+  const domainLabel = translated && translated !== key ? translated : domain;
   return {
-    title: `${title} 인생 도움 366 실천 도감 · LIFE.HELP`,
-    description: `${title} 실생활 문제 해결과 지혜를 모은 366일 전체 실천 팁 도감.`,
+    title: `${domainLabel} · ${i18n.catalogTitle} · LIFE.HELP`,
+    description: i18n.catalogSubtitle,
   };
 }
 

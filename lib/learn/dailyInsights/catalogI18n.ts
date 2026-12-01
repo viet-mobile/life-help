@@ -914,6 +914,36 @@ export const CATALOG_UI_DICTIONARY: Record<string, CatalogI18nEntry> = {
   }
 };
 
+// "Day N" in the major store languages; other locales keep the internationally understood "Day N".
+const DAY_LABEL: Record<string, (n: number) => string> = {
+  ko: (n) => `${n}일차`,
+  "zh-Hant": (n) => `第 ${n} 天`,
+  "zh-Hans": (n) => `第 ${n} 天`,
+  yue: (n) => `第 ${n} 日`,
+  ja: (n) => `${n}日目`,
+  vi: (n) => `Ngày ${n}`,
+  th: (n) => `วันที่ ${n}`,
+  id: (n) => `Hari ${n}`,
+  ms: (n) => `Hari ${n}`,
+  tl: (n) => `Araw ${n}`,
+  es: (n) => `Día ${n}`,
+  pt: (n) => `Dia ${n}`,
+  fr: (n) => `Jour ${n}`,
+  de: (n) => `Tag ${n}`,
+  it: (n) => `Giorno ${n}`,
+  nl: (n) => `Dag ${n}`,
+  ru: (n) => `День ${n}`,
+  uk: (n) => `День ${n}`,
+  tr: (n) => `${n}. Gün`,
+  pl: (n) => `Dzień ${n}`,
+  ar: (n) => `اليوم ${n}`,
+  hi: (n) => `दिन ${n}`,
+  bn: (n) => `দিন ${n}`,
+};
+function formatDayLabel(locale: string, n: number): string {
+  return (DAY_LABEL[locale] || ((x: number) => `Day ${x}`))(n);
+}
+
 export function getCatalogI18n(locale: string = "ko") {
   const isKo = locale === "ko";
   const entry = CATALOG_UI_DICTIONARY[locale] || CATALOG_UI_DICTIONARY.en || CATALOG_UI_DICTIONARY.ko;
@@ -953,7 +983,7 @@ export function getCatalogI18n(locale: string = "ko") {
       const template = entry.resultsCount || "{count} tips found in {domain}";
       return template.replace("{count}", String(count)).replace("{domain}", domainLabel);
     },
-    dayLabel: (n: number) => `Day ${n}`,
+    dayLabel: (n: number) => formatDayLabel(locale, n),
     dayRange: "Day 1 ~ 366",
     noResults: entry.noResults || (isKo ? "검색 조건에 맞는 실천 팁이 없습니다." : "No tips match your search criteria."),
   };

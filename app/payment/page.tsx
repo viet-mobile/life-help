@@ -82,6 +82,34 @@ export default function PaymentPage() {
     }
   };
 
+  const handleSubscribe = async () => {
+    const plan = SUBSCRIPTION_PLANS[selectedPlan];
+    const cap = (window as unknown as {
+      Capacitor?: {
+        isNativePlatform?: () => boolean;
+        getPlatform?: () => string;
+        Plugins?: { Purchases?: { purchaseStoreProduct?: (o: { productIdentifier: string }) => Promise<unknown> } };
+      };
+    }).Capacitor;
+    const purchases = cap?.Plugins?.Purchases;
+    if (!cap?.isNativePlatform?.() || !purchases?.purchaseStoreProduct) {
+      setRestoreToast("앱스토어/구글 플레이 앱에서만 구독 결제가 가능합니다. 앱을 설치한 뒤 다시 시도해 주세요.");
+      setTimeout(() => setRestoreToast(""), 4500);
+      return;
+    }
+    const ios = cap.getPlatform?.() === "ios";
+    const productIdentifier = billingCycle === "annual"
+      ? (ios ? plan.appleAnnualProductId : plan.googleAnnualProductId)
+      : (ios ? plan.appleMonthlyProductId : plan.googleMonthlyProductId);
+    try {
+      await purchases.purchaseStoreProduct({ productIdentifier });
+      setRestoreToast("✓ 구독이 완료되었습니다. 권한 반영까지 잠시 걸릴 수 있습니다.");
+    } catch {
+      setRestoreToast("결제가 취소되었거나 완료되지 않았습니다.");
+    }
+    setTimeout(() => setRestoreToast(""), 4500);
+  };
+
   return (
     <main className="min-h-screen bg-slate-50 flex flex-col justify-between">
       {/* Header Navigation */}
@@ -180,7 +208,7 @@ export default function PaymentPage() {
                 </span>
               </div>
               <div>
-                <span className="text-2xl font-black text-slate-900">₩2,000</span>
+                <span className="text-2xl font-black text-slate-900">₩{SUBSCRIPTION_PLANS.basic.monthlyPriceKrw.toLocaleString()}</span>
                 <span className="text-xs font-bold text-slate-500"> / 월</span>
               </div>
               <ul className="text-xs text-slate-600 space-y-1.5 pt-1">
@@ -217,7 +245,7 @@ export default function PaymentPage() {
                 </span>
               </div>
               <div>
-                <span className="text-2xl font-black text-slate-900">₩20,000</span>
+                <span className="text-2xl font-black text-slate-900">₩{SUBSCRIPTION_PLANS.pro.monthlyPriceKrw.toLocaleString()}</span>
                 <span className="text-xs font-bold text-slate-500"> / 월</span>
               </div>
               <ul className="text-xs text-slate-600 space-y-1.5 pt-1">
@@ -346,6 +374,7 @@ export default function PaymentPage() {
           <div className="space-y-3 pt-2">
             <button
               type="button"
+              onClick={handleSubscribe}
               className={`w-full flex items-center justify-center gap-2 rounded-2xl py-4 text-sm font-black text-white shadow-md transition active:scale-[0.98] cursor-pointer ${
                 selectedPlan === "basic"
                   ? "bg-gradient-to-r from-blue-600 to-indigo-600 hover:brightness-105"
