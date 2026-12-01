@@ -2,6 +2,7 @@ import { Metadata } from "next";
 import { headers } from "next/headers";
 import { resolveLanguageFromHeaders } from "@/lib/i18n/siteMetadata";
 import { translate, type Locale } from "@/messages";
+import { getInsightLocaleData } from "@/lib/learn/dailyInsights/localesData";
 import { getCatalogI18n } from "@/lib/learn/dailyInsights/catalogI18n";
 import { DailyInsightsCatalog } from "@/components/insights/DailyInsightsCatalog";
 import { DomainType } from "@/lib/learn/dailyInsights/types";
@@ -18,7 +19,8 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   const lang = resolveLanguageFromHeaders(await headers()) || "ko";
   const i18n = getCatalogI18n(lang);
   const key = `customer.domain_${domain}`;
-  const translated = VALID_DOMAINS.includes(domain as DomainType) ? translate(lang as Locale, key) : "";
+  const fromDict = (getInsightLocaleData(lang)?.ui_labels?.domain_names ?? {})[domain] as string | undefined;
+  const translated = VALID_DOMAINS.includes(domain as DomainType) ? (fromDict || translate(lang as Locale, key)) : "";
   const domainLabel = translated && translated !== key ? translated : domain;
   return {
     title: `${domainLabel} · ${i18n.catalogTitle} · LIFE.HELP`,
