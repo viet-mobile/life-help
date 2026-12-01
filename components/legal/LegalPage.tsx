@@ -5,12 +5,13 @@ import Link from "next/link";
 import { languages, getSortedLanguages, formatLanguageName, type Locale } from "@/messages/registry";
 import { LegalDocument } from "./LegalDocument";
 import type { LegalKind } from "@/lib/legal/documents";
+import { useLocale } from "@/lib/i18n/LocaleContext";
 import "./legal.css";
 
 /** Standalone page shell: provides language selection across all 89 platform languages, with Korean as the governing legal original. */
 export function LegalPage({
   kind,
-  primary = "ko",
+  primary,
   home = "/",
   other,
 }: {
@@ -19,7 +20,9 @@ export function LegalPage({
   home?: string;
   other: { href: string; label: string };
 }) {
-  const currentLocale = primary || "ko";
+  // Default to the visitor's site language (not Korean) when the route does not name one explicitly.
+  const { locale: siteLocale } = useLocale();
+  const currentLocale = primary || siteLocale || "ko";
   const [selectedLang, setSelectedLang] = useState<string>(currentLocale);
 
   useEffect(() => {

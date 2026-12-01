@@ -1,8 +1,15 @@
 import type { Metadata } from "next";
+import { headers } from "next/headers";
 import { LegalPage } from "@/components/legal/LegalPage";
+import { getLegalDoc } from "@/lib/legal/documents";
+import { resolveLanguageFromHeaders } from "@/lib/i18n/siteMetadata";
 
-export const metadata: Metadata = { title: "이용약관 · Terms of Service | LIFE.HELP" };
+export async function generateMetadata(): Promise<Metadata> {
+  const lang = resolveLanguageFromHeaders(await headers()) || "ko";
+  return { title: `${getLegalDoc("terms", lang).title} | LIFE.HELP` };
+}
 
-export default function TermsPage() {
-  return <LegalPage kind="terms" other={{ href: "/privacy", label: "개인정보처리방침 · Privacy" }} />;
+export default async function TermsPage() {
+  const lang = resolveLanguageFromHeaders(await headers()) || "ko";
+  return <LegalPage kind="terms" primary={lang} other={{ href: "/privacy", label: getLegalDoc("privacy", lang).title }} />;
 }

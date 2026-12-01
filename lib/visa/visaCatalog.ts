@@ -334,6 +334,9 @@ export function resolveVisaDocText(
   return doc.text;
 }
 
+import LINK_TITLE_I18N from "./data/linkTitleI18n.json";
+const LINK_TITLES = LINK_TITLE_I18N as Record<string, Record<string, string>>;
+
 export function resolveVisaLinkTitle(
   link: { title: string; titleKo?: string; titles?: Record<string, string> },
   locale: string
@@ -342,6 +345,12 @@ export function resolveVisaLinkTitle(
   const langPrefix = locale.split("-")[0];
   if (link.titles?.[langPrefix]) return link.titles[langPrefix];
   if (locale === "ko" && link.titleKo) return link.titleKo;
+
+  const official = LINK_TITLES[link.title];
+  if (official) {
+    if (official[locale]) return official[locale];
+    if (official[langPrefix]) return official[langPrefix];
+  }
 
   const inCatalog = COMMON_LINK_TRANSLATIONS[link.title];
   if (inCatalog) {

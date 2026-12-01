@@ -5,6 +5,7 @@ import Link from "next/link";
 import { LanguageSwitcher } from "@/components/shared/LanguageSwitcher";
 import { BrandLogo } from "@/components/shared/BrandLogo";
 import { useLocale } from "@/lib/i18n/LocaleContext";
+import { translate, type Locale } from "@/messages";
 import { navigateToMainHome } from "@/lib/navigation";
 import {
   SUBSCRIPTION_PLANS,
@@ -16,7 +17,32 @@ import {
 import { ReferralCard } from "@/components/shared/ReferralCard";
 
 export default function PaymentPage() {
-  const { locale, setLocale, t, isBilingual } = useLocale();
+  const { locale, setLocale, t, isBilingual, secondaryLocales } = useLocale();
+  // All page copy lives in messages/*.json under payment.ui.* (89 languages); bilingual mode adds each secondary language below/after the primary text.
+  const tx = (k: string) => t(`payment.ui.${k}`);
+  const secLocales: Locale[] = isBilingual ? secondaryLocales.filter((l) => l !== locale) : [];
+  const richOf = (loc: Locale, k: string) => {
+    const raw = translate(loc, `payment.ui.${k}`);
+    return raw.split(/(<b>.*?<\/b>)/g).map((part, i) =>
+      part.startsWith("<b>") ? <strong key={i}>{part.slice(3, -4)}</strong> : <span key={i}>{part}</span>
+    );
+  };
+  /** Block text: primary language, then each secondary language as a muted line. */
+  const Bi = ({ k }: { k: string }) => (
+    <>
+      {richOf(locale, k)}
+      {secLocales.map((l) => {
+        const same = translate(l, `payment.ui.${k}`) === translate(locale, `payment.ui.${k}`);
+        return same ? null : <span key={l} className="mt-0.5 block text-[0.92em] font-medium opacity-70">{richOf(l, k)}</span>;
+      })}
+    </>
+  );
+  /** Short inline text: "primary · secondary". */
+  const bi = (k: string) => {
+    const primary = tx(k);
+    const extra = secLocales.map((l) => translate(l, `payment.ui.${k}`)).filter((x) => x && x !== primary);
+    return [primary, ...extra].join(" · ");
+  };
   const isKorean = locale === "ko";
   const [copied, setCopied] = useState(false);
   const [refCopied, setRefCopied] = useState(false);
@@ -54,7 +80,7 @@ export default function PaymentPage() {
   const handleApplyReferral = () => {
     if (!referralInput.trim()) return;
     setAppliedReferral(true);
-    setRestoreToast("✓ 추천인 코드가 적용되었습니다: 6개월간 10% 추가 할인이 적용됩니다.");
+    setRestoreToast(bi("refAppliedToast"));
     setTimeout(() => setRestoreToast(""), 3500);
   };
 
@@ -72,10 +98,10 @@ export default function PaymentPage() {
       } else {
         await new Promise((r) => setTimeout(r, 1000));
       }
-      setRestoreToast("✓ 앱스토어 / 구글 플레이 구매 내역 및 구독 권한이 정상 복원되었습니다.");
+      setRestoreToast(bi("restoreOk"));
       setTimeout(() => setRestoreToast(""), 3500);
     } catch {
-      setRestoreToast("구매 내역 확인 완료: 활성화된 이전 구독 내역이 없습니다.");
+      setRestoreToast(bi("restoreNone"));
       setTimeout(() => setRestoreToast(""), 3500);
     } finally {
       setRestoring(false);
@@ -93,7 +119,7 @@ export default function PaymentPage() {
     }).Capacitor;
     const purchases = cap?.Plugins?.Purchases;
     if (!cap?.isNativePlatform?.() || !purchases?.purchaseStoreProduct) {
-      setRestoreToast("앱스토어/구글 플레이 앱에서만 구독 결제가 가능합니다. 앱을 설치한 뒤 다시 시도해 주세요.");
+      setRestoreToast(bi("storeOnly"));
       setTimeout(() => setRestoreToast(""), 4500);
       return;
     }
@@ -103,9 +129,9 @@ export default function PaymentPage() {
       : (ios ? plan.appleMonthlyProductId : plan.googleMonthlyProductId);
     try {
       await purchases.purchaseStoreProduct({ productIdentifier });
-      setRestoreToast("✓ 구독이 완료되었습니다. 권한 반영까지 잠시 걸릴 수 있습니다.");
+      setRestoreToast(bi("purchaseOk"));
     } catch {
-      setRestoreToast("결제가 취소되었거나 완료되지 않았습니다.");
+      setRestoreToast(bi("purchaseFail"));
     }
     setTimeout(() => setRestoreToast(""), 4500);
   };
@@ -149,7 +175,7 @@ export default function PaymentPage() {
         {refCopied && (
           <div className="fixed top-16 right-6 z-50 rounded-2xl border border-indigo-500 bg-slate-900 px-4 py-3 text-xs font-bold text-indigo-300 shadow-2xl animate-fade-in flex items-center gap-2">
             <span>✓</span>
-            <span>추천인 코드가 클립보드에 복사되었습니다.</span>
+            <span>{bi("refCopiedToast")}</span>
           </div>
         )}
         {restoreToast && (
@@ -163,17 +189,17 @@ export default function PaymentPage() {
         <div className="rounded-3xl border border-emerald-300 bg-linear-to-br from-emerald-50 via-teal-50/50 to-white p-5 sm:p-6 shadow-md space-y-2">
           <div className="flex items-center gap-2">
             <span className="rounded-full bg-emerald-600 px-3 py-1 text-[11px] font-black text-white uppercase tracking-wider">
-              🎁 100% 무료 개방 혜택
+              {bi("freeBadge")}
             </span>
             <span className="text-xs font-bold text-emerald-800">
-              수학 24학기 · 영어 24학기 · 한국어 12학기 (총 60학기)
+              <Bi k="freeScope" />
             </span>
           </div>
           <h2 className="text-base sm:text-lg font-black text-slate-900">
-            매 학기마다 일반문제 90제 + 사고력 10제 = <span className="text-emerald-700">총 6,000문제 완전 무료!</span>
+            <Bi k="freeHeadline" />
           </h2>
           <p className="text-xs text-slate-600 leading-relaxed">
-            회원가입 없이도 모든 학기의 기초 100문제를 자유롭게 학습할 수 있습니다. 무료 분량 이후 심화 일일 학습은 아래 맞춤 구독 플랜으로 이어집니다.
+            <Bi k="freeBody" />
           </p>
         </div>
 
@@ -181,10 +207,10 @@ export default function PaymentPage() {
         <div className="rounded-3xl border border-slate-200/90 bg-white p-6 sm:p-8 shadow-xl space-y-6">
           <div className="text-center space-y-1.5">
             <h1 className="text-xl sm:text-2xl font-black text-slate-900">
-              LIFE.HELP 국·영·수 맞춤 구독 플랜
+              <Bi k="plansTitle" />
             </h1>
             <p className="text-xs sm:text-sm font-medium text-slate-500">
-              초·중·고 12개 학년 전과정(44,059문항)을 가장 스마트하게 학습하세요
+              <Bi k="plansSubtitle" />
             </p>
           </div>
 
@@ -201,28 +227,28 @@ export default function PaymentPage() {
             >
               <div className="flex justify-between items-start">
                 <span className="font-extrabold text-blue-900 text-sm">
-                  베이직 데일리
+                  {bi("basicName")}
                 </span>
                 <span className="text-xs font-bold text-blue-600 bg-blue-100 px-2.5 py-0.5 rounded-full">
-                  인기 플랜
+                  {bi("basicTag")}
                 </span>
               </div>
               <div>
                 <span className="text-2xl font-black text-slate-900">₩{SUBSCRIPTION_PLANS.basic.monthlyPriceKrw.toLocaleString()}</span>
-                <span className="text-xs font-bold text-slate-500"> / 월</span>
+                <span className="text-xs font-bold text-slate-500"> {tx("perMonth")}</span>
               </div>
               <ul className="text-xs text-slate-600 space-y-1.5 pt-1">
                 <li className="flex items-center gap-1.5">
                   <span className="text-emerald-600 font-bold">✓</span>
-                  <span>매일 <strong>일반 9제 + 사고력 1제</strong> (하루 10제)</span>
+                  <span><Bi k="basicF1" /></span>
                 </li>
                 <li className="flex items-center gap-1.5">
                   <span className="text-emerald-600 font-bold">✓</span>
-                  <span><strong>1일 1회</strong> 학년 및 학기 변경 가능</span>
+                  <span><Bi k="basicF2" /></span>
                 </li>
                 <li className="flex items-center gap-1.5">
                   <span className="text-emerald-600 font-bold">✓</span>
-                  <span>매일 꾸준한 기초 루틴 학습에 최적</span>
+                  <span><Bi k="basicF3" /></span>
                 </li>
               </ul>
             </div>
@@ -238,28 +264,28 @@ export default function PaymentPage() {
             >
               <div className="flex justify-between items-start">
                 <span className="font-extrabold text-purple-900 text-sm">
-                  프로 무제한
+                  {bi("proName")}
                 </span>
                 <span className="text-xs font-bold text-purple-600 bg-purple-100 px-2.5 py-0.5 rounded-full">
-                  완전 자유
+                  {bi("proTag")}
                 </span>
               </div>
               <div>
                 <span className="text-2xl font-black text-slate-900">₩{SUBSCRIPTION_PLANS.pro.monthlyPriceKrw.toLocaleString()}</span>
-                <span className="text-xs font-bold text-slate-500"> / 월</span>
+                <span className="text-xs font-bold text-slate-500"> {tx("perMonth")}</span>
               </div>
               <ul className="text-xs text-slate-600 space-y-1.5 pt-1">
                 <li className="flex items-center gap-1.5">
                   <span className="text-purple-600 font-bold">✓</span>
-                  <span><strong>1일 문제수 무제한</strong> (44,059제 전체)</span>
+                  <span><Bi k="proF1" /></span>
                 </li>
                 <li className="flex items-center gap-1.5">
                   <span className="text-purple-600 font-bold">✓</span>
-                  <span>학년/학기 <strong>자유 변경 무제한</strong></span>
+                  <span><Bi k="proF2" /></span>
                 </li>
                 <li className="flex items-center gap-1.5">
                   <span className="text-purple-600 font-bold">✓</span>
-                  <span>단기 집중 학습 및 선행/총복습에 최적</span>
+                  <span><Bi k="proF3" /></span>
                 </li>
               </ul>
             </div>
@@ -270,22 +296,22 @@ export default function PaymentPage() {
             <div className="flex items-center justify-between">
               <h3 className="font-extrabold text-slate-900 text-sm flex items-center gap-1.5">
                 <span>🤝</span>
-                <span>친구 초대 리퍼럴 & 6개월 10% 중복 할인</span>
+                <span>{bi("refTitle")}</span>
               </h3>
               <span className="text-[11px] font-bold text-indigo-700 bg-indigo-100 px-2.5 py-0.5 rounded-full">
-                중복 할인 가능
+                {bi("refBadge")}
               </span>
             </div>
 
             {/* Friend Referral Input (For New Students) */}
             <div className="space-y-1.5">
               <label className="text-xs font-bold text-slate-600">
-                추천인 코드 등록 (가입 학생 10% 추가 할인 / 6개월)
+                <Bi k="refInputLabel" />
               </label>
               <div className="flex gap-2">
                 <input
                   type="text"
-                  placeholder="예: LIFE-FRIEND-2026"
+                  placeholder={tx("refPlaceholder")}
                   value={referralInput}
                   onChange={(e) => setReferralInput(e.target.value)}
                   disabled={appliedReferral}
@@ -297,7 +323,7 @@ export default function PaymentPage() {
                   disabled={appliedReferral || !referralInput.trim()}
                   className="rounded-xl bg-indigo-600 px-4 py-2 text-xs font-bold text-white shadow-xs hover:bg-indigo-700 disabled:opacity-50 transition cursor-pointer"
                 >
-                  {appliedReferral ? "적용됨 ✓" : "적용하기"}
+                  {appliedReferral ? tx("refApplied") : tx("refApply")}
                 </button>
               </div>
             </div>
@@ -305,7 +331,7 @@ export default function PaymentPage() {
             {/* My Referral Code Sharing */}
             <div className="rounded-xl border border-dashed border-indigo-300 bg-white p-3.5 flex items-center justify-between gap-2">
               <div>
-                <p className="text-[11px] font-bold text-slate-500">나의 전용 추천인 코드</p>
+                <p className="text-[11px] font-bold text-slate-500">{bi("myCode")}</p>
                 <p className="font-mono text-sm font-black text-indigo-950 tracking-wider">
                   {myReferralCode}
                 </p>
@@ -315,14 +341,14 @@ export default function PaymentPage() {
                 onClick={handleCopyReferral}
                 className="rounded-lg bg-indigo-50 border border-indigo-200 px-3 py-1.5 text-xs font-black text-indigo-700 hover:bg-indigo-100 transition cursor-pointer"
               >
-                {refCopied ? "복사됨 ✓" : "코드 복사"}
+                {refCopied ? tx("copiedCode") : tx("copyCode")}
               </button>
             </div>
 
             {/* Interactive Referral Count Simulator */}
             <div className="rounded-xl bg-slate-50 border border-slate-200 p-3.5 space-y-2 text-xs">
               <div className="flex justify-between items-center">
-                <span className="font-bold text-slate-700">추천한 학생 수 (최대 10명):</span>
+                <span className="font-bold text-slate-700">{bi("refCountLabel")}</span>
                 <div className="flex items-center gap-2">
                   <button
                     type="button"
@@ -332,13 +358,13 @@ export default function PaymentPage() {
                     -
                   </button>
                   <span className="font-black text-indigo-900 font-mono text-sm w-8 text-center">
-                    {activeReferralCount}명
+                    {activeReferralCount}{tx("refCountUnit")}
                   </span>
                   <button
                     type="button"
-                    onClick={() => setActiveReferralCount((c) => Math.min(10, c + 1))}
+                    onClick={() => setActiveReferralCount((c) => Math.min(999, c + 1))}
                     className="h-6 w-6 rounded-md bg-white border border-slate-300 font-bold flex items-center justify-center hover:bg-slate-100 cursor-pointer disabled:opacity-40"
-                    disabled={activeReferralCount >= 10}
+                    disabled={activeReferralCount >= 999}
                   >
                     +
                   </button>
@@ -348,27 +374,29 @@ export default function PaymentPage() {
               {/* Discount Result */}
               <div className="pt-2 border-t border-slate-200 space-y-1">
                 <div className="flex justify-between text-slate-700">
-                  <span>적용 할인율:</span>
+                  <span>{bi("discountRate")}</span>
                   <strong className="text-indigo-600 font-black">
-                    {effectivePricing.referralSummary.discountPercent.toFixed(1)}% 할인
-                    {effectivePricing.referralSummary.isMaxDiscountReached && " (🎉 99.9% 최대 할인 달성!)"}
+                    {effectivePricing.referralSummary.discountPercent.toFixed(1)}% {tx("discountSuffix")}
+                    {effectivePricing.referralSummary.isMaxDiscountReached && ` ${tx("discountMax")}`}
                   </strong>
                 </div>
                 <div className="flex justify-between text-slate-700">
-                  <span>최종 납부액 ({billingCycle === "annual" ? "연간" : "월간"}):</span>
+                  <span>{bi(billingCycle === "annual" ? "finalAnnual" : "finalMonthly")}</span>
                   <strong className="text-slate-900 font-black text-sm">
-                    ₩{effectivePricing.finalPriceKrw.toLocaleString()} / {billingCycle === "annual" ? "년" : "월"}
+                    ₩{effectivePricing.finalPriceKrw.toLocaleString()} {tx(billingCycle === "annual" ? "perYear" : "perMonth")}
                   </strong>
                 </div>
 
                 {effectivePricing.referralSummary.isMaxDiscountReached && (
                   <div className="mt-2 p-2.5 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-950 text-[11px] font-bold text-center">
-                    ✨ 999명 추천 목표 달성으로 99.9% 최대 할인이 적용되었습니다! (바닥 요금 0.1% 결제)
+                    <Bi k="maxBanner" />
                   </div>
                 )}
               </div>
             </div>
           </div>
+
+          <p className="text-[11px] font-medium text-slate-500 leading-relaxed"><Bi k="refNote" /></p>
 
           {/* 4. In-App Purchase & Restore Purchases Action */}
           <div className="space-y-3 pt-2">
@@ -383,7 +411,7 @@ export default function PaymentPage() {
             >
               <span>💳</span>
               <span>
-                {selectedPlan === "basic" ? "베이직 플랜 구독 시작" : "프로 무제한 플랜 구독 시작"} (₩{effectivePricing.finalPriceKrw.toLocaleString()}/월)
+                {bi(selectedPlan === "basic" ? "subscribeBasic" : "subscribePro")} (₩{effectivePricing.finalPriceKrw.toLocaleString()} {tx("perMonth")})
               </span>
             </button>
 
@@ -394,11 +422,11 @@ export default function PaymentPage() {
               className="w-full flex items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white py-2.5 text-xs font-bold text-slate-700 hover:bg-slate-50 transition cursor-pointer"
             >
               <span>🔄</span>
-              <span>{restoring ? "구매 내역 동기화 중..." : "구매 내역 복원 (Restore Purchases)"}</span>
+              <span>{restoring ? bi("restoring") : bi("restore")}</span>
             </button>
 
             <p className="text-[11px] text-slate-400 text-center leading-normal">
-              구독은 언제든 앱스토어 또는 계정 설정에서 취소할 수 있으며, 결제 주기가 끝날 때까지 혜택이 유지됩니다.
+              <Bi k="cancelNote" />
             </p>
           </div>
         </div>
@@ -407,18 +435,18 @@ export default function PaymentPage() {
         <div className="rounded-2xl border border-slate-200 bg-white p-5 space-y-4">
           <div className="flex items-center justify-between">
             <span className="font-extrabold text-xs text-slate-500 uppercase tracking-wider">
-              계좌이체 직접 납부 안내
+              {bi("bankTitle")}
             </span>
-            <span className="text-xs font-bold text-slate-700">우리은행 1002-080-001919</span>
+            <span className="text-xs font-bold text-slate-700">{tx("bankLine")}</span>
           </div>
           <div className="flex justify-between items-center text-xs">
-            <span className="font-bold text-slate-500">예금주: {t("payment.accountHolder")}</span>
+            <span className="font-bold text-slate-500">{tx("holderPrefix")} {t("payment.accountHolder")}</span>
             <button
               type="button"
               onClick={handleCopyAccount}
               className="rounded-lg bg-slate-100 px-3 py-1 font-bold text-slate-700 hover:bg-slate-200 transition cursor-pointer"
             >
-              계좌번호 복사
+              {tx("copyAccount")}
             </button>
           </div>
         </div>
