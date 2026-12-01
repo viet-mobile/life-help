@@ -19,7 +19,6 @@ import { ResponsiveSubjectNav } from "@/components/learn/ResponsiveSubjectNav";
 import { KoreanTraditionalPattern } from "@/components/learn/KoreanTraditionalPattern";
 import { getPatternForTarget } from "@/lib/learn/traditionalPatterns";
 import { HangeulCalligraphyIcon } from "@/components/learn/HangeulCalligraphyIcon";
-import { getSituationalBadge } from "@/lib/learn/content/dialogues/i18n";
 
 function getCourseSortWeight(c: { id: string; grade?: string }): number {
   const id = c.id;
@@ -177,19 +176,16 @@ export default async function Landing({ params }: { params: Promise<{ site: stri
               const isSpecial = c.id.includes("situational");
               const theme = getCourseTheme(site, c.id, c.grade);
               const koCourse = site === "korean" ? getKoreanCanonicalCourse(c.id) : undefined;
-              const sitBadgePrimary = isSpecial ? getSituationalBadge(c.id, locale) : undefined;
-              const secBadge = isSpecial && secondaryLocales[0] ? getSituationalBadge(c.id, secondaryLocales[0]) : undefined;
               const secCourse = secondaryBundle?.catalog.courses.find((sc) => sc.id === c.id);
 
               const rawWorld = c.world.name;
               const rawTitle = c.title;
               const rawTagline = c.world.tagline;
-              const rawBadge = sitBadgePrimary || theme?.badge;
 
               const primaryWorld = locale === "ko" && koCourse ? koCourse.world : rawWorld;
               const primaryTitle = locale === "ko" && koCourse ? koCourse.title : rawTitle;
               const primaryTagline = locale === "ko" && koCourse ? koCourse.tagline : rawTagline;
-              const primaryBadge = locale === "ko" && koCourse ? koCourse.badge : rawBadge;
+              const primaryBadge = theme?.badge || (koCourse ? koCourse.badge : undefined);
 
               return (
                 <Link
@@ -237,13 +233,6 @@ export default async function Landing({ params }: { params: Promise<{ site: stri
                           }}
                         >
                           {primaryBadge}
-                          {isBilingual && (
-                            secBadge && secBadge !== primaryBadge ? (
-                              <span style={{ opacity: 0.85, marginLeft: 6 }}>· {secBadge}</span>
-                            ) : koCourse && koCourse.badge !== primaryBadge ? (
-                              <span style={{ opacity: 0.85, marginLeft: 6 }}>· {koCourse.badge}</span>
-                            ) : null
-                          )}
                         </span>
                       )}
                     </div>
@@ -305,7 +294,7 @@ export default async function Landing({ params }: { params: Promise<{ site: stri
             const stdWorld = locale === "ko" ? "한국어 표준어 규정 전체" : rawStdWorld;
             const stdTitle = locale === "ko" ? "국립국어원 공식 어문 규범" : rawStdTitle;
             const stdTagline = locale === "ko" ? "제1부 표준어 사정 원칙(26항) 및 제2부 표준 발음법(30항) 전 56개 조항 다국어 병기 학습" : rawStdTagline;
-            const stdBadge = locale === "ko" ? "어문 규범 · 56개 전 조항" : rawStdBadge;
+            const stdBadge = "어문 규범 · 56개 전 조항";
 
             return (
               <Link
@@ -344,9 +333,6 @@ export default async function Landing({ params }: { params: Promise<{ site: stri
                       }}
                     >
                       {stdBadge}
-                      {isBilingual && koStd && koStd.badge !== stdBadge && (
-                        <span style={{ opacity: 0.85, marginLeft: 6 }}>· {koStd.badge}</span>
-                      )}
                     </span>
                   </div>
                   <h3 className="l-h2" style={{ margin: "4px 0 6px 0", color: "#ffffff" }}>

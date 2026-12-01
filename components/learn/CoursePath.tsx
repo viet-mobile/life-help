@@ -15,7 +15,6 @@ import { getCourseTheme } from "@/lib/learn/courseThemes";
 import { getKoreanCanonicalCourse } from "@/lib/learn/korean-themes";
 import { KoreanTraditionalPattern } from "./KoreanTraditionalPattern";
 import { HangeulCalligraphyIcon } from "./HangeulCalligraphyIcon";
-import { getSituationalBadge } from "@/lib/learn/content/dialogues/i18n";
 
 const SEMESTER_KEY = "learn:semester";
 
@@ -58,19 +57,15 @@ export function CoursePath({ course }: { course: Course }) {
   const showTier = plan.courses.some((c) => c.premiumUnits > 0);
   const theme = getCourseTheme(site, currentCourse.id, currentCourse.grade);
   const koCourse = site === "korean" ? getKoreanCanonicalCourse(currentCourse.id) : undefined;
-  const isSituational = currentCourse.id.includes("situational");
-  const sitBadgePrimary = isSituational ? getSituationalBadge(currentCourse.id, locale) : undefined;
-  const sitBadgeSecondary = isSituational && secondaryLocale ? getSituationalBadge(currentCourse.id, secondaryLocale) : undefined;
 
   const rawWorld = currentCourse.world.name;
   const rawTitle = currentCourse.title;
   const rawTagline = currentCourse.world.tagline;
-  const rawBadge = sitBadgePrimary || theme?.badge;
 
   const primaryWorld = locale === "ko" && koCourse ? koCourse.world : rawWorld;
   const primaryTitle = locale === "ko" && koCourse ? koCourse.title : rawTitle;
   const primaryTagline = locale === "ko" && koCourse ? koCourse.tagline : rawTagline;
-  const primaryBadge = locale === "ko" && koCourse ? koCourse.badge : rawBadge;
+  const primaryBadge = theme?.badge || (koCourse ? koCourse.badge : undefined);
 
   return (
     <section className="l-stack" aria-labelledby={`c-${currentCourse.id}`}>
@@ -110,13 +105,6 @@ export function CoursePath({ course }: { course: Course }) {
                 }}
               >
                 {primaryBadge}
-                {isBilingual && (
-                  sitBadgeSecondary && sitBadgeSecondary !== primaryBadge ? (
-                    <span style={{ opacity: 0.85, marginLeft: 6 }}>· {sitBadgeSecondary}</span>
-                  ) : koCourse && koCourse.badge !== primaryBadge ? (
-                    <span style={{ opacity: 0.85, marginLeft: 6 }}>· {koCourse.badge}</span>
-                  ) : null
-                )}
               </span>
             )}
           </div>
