@@ -16,6 +16,7 @@ import { HangeulCalligraphyIcon } from "@/components/shared/HangeulCalligraphyIc
 import { useCountry } from "@/lib/country/CountryContext";
 import { KoreanTraditionalPattern } from "@/components/learn/KoreanTraditionalPattern";
 import { getPatternForTarget } from "@/lib/learn/traditionalPatterns";
+import { localizedRoute } from "@/lib/i18n/localizedRoute";
 
 export interface ServiceItem {
   id: string;
@@ -295,7 +296,7 @@ const benefits = [
 ] as const;
 
 /** Service cards link to the service page; the Study card is a button that opens the chooser (its destinations are other sub-domains, not routes of this site). */
-function CardShell({ svc, onStudy, className, children }: { svc: ServiceItem; onStudy: () => void; className: string; children: React.ReactNode }) {
+function CardShell({ svc, onStudy, href, className, children }: { svc: ServiceItem; onStudy: () => void; href: string; className: string; children: React.ReactNode }) {
   if (svc.kind === "study") {
     return (
       <button type="button" onClick={onStudy} aria-haspopup="dialog" data-testid="home-card-study" data-service-id={svc.id} className={`${className} w-full text-left`}>
@@ -305,7 +306,7 @@ function CardShell({ svc, onStudy, className, children }: { svc: ServiceItem; on
   }
   return (
     <Link
-      href={svc.href ?? `/services/${svc.slug}`}
+      href={href}
       prefetch={true}
       data-testid={`home-card-${svc.id}`}
       data-service-id={svc.id}
@@ -398,7 +399,7 @@ export function CustomerHome() {
 
             {/* Quick Emergency Droplet Pill */}
             <Link
-              href="/request"
+              href={localizedRoute("/request", locale, activeSecondaryLocales)}
               className="droplet-pill hidden md:inline-flex min-h-11 items-center gap-1 bg-slate-900 hover:bg-slate-800 px-3 py-1 text-xs font-bold text-white shadow-2xs transition shrink-0"
             >
               <span>🚨</span>
@@ -429,7 +430,7 @@ export function CustomerHome() {
 
             {/* One-Touch Instant Emergency Dispatch Droplet Button */}
             <Link
-              href="/request"
+              href={localizedRoute("/request", locale, activeSecondaryLocales)}
               prefetch={true}
               className="droplet-btn-lg min-h-11 shrink-0 flex items-center justify-center gap-1.5 bg-linear-to-r from-red-600 via-rose-600 to-red-600 hover:from-red-700 hover:to-red-700 px-4 py-2 sm:py-2.5 text-white font-black shadow-md shadow-red-600/20 active:scale-98 transition text-center cursor-pointer relative overflow-hidden"
             >
@@ -539,6 +540,13 @@ export function CustomerHome() {
                   →
                 </span>
               </Link>
+              <Link
+                href={localizedRoute("/rolemodels", locale, activeSecondaryLocales)}
+                className="ml-2 inline-flex items-center gap-1 rounded-full bg-amber-50 px-2 py-1 text-[11px] sm:text-xs font-black text-amber-900 hover:bg-amber-100"
+                title={locale === "ko" ? "190개국 롤모델 스토리" : "Role model stories from 190 countries"}
+              >
+                🌟 {locale === "ko" ? "롤모델 이야기" : "Role model stories"}
+              </Link>
               <span className="rounded-full bg-slate-900 px-2 py-0.5 text-[10px] font-bold text-white">
                 {t("customer.daily_pick") || (locale === "ko" ? "오늘의 추천" : "Daily Pick")}
               </span>
@@ -589,6 +597,7 @@ export function CustomerHome() {
                 key={svc.id}
                 svc={svc}
                 onStudy={() => setStudyOpen(true)}
+                href={localizedRoute(svc.href ?? `/services/${svc.slug}`, locale, activeSecondaryLocales)}
                 className={`droplet-card group relative border ${svc.cardBorder} ${svc.cardBg} ${svc.cardHover} p-3 sm:p-4 shadow-2xs hover:shadow-md hover:-translate-y-0.5 transition-all duration-200 flex flex-col justify-between cursor-pointer focus:outline-none overflow-hidden`}
               >
                 <KoreanTraditionalPattern

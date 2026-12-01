@@ -11,6 +11,7 @@ import { getRegionUIText, getLocalizedGunguList } from "@/lib/region/regionLocal
 import { dictionaries } from "@/messages";
 import { SUPPORT_CATEGORIES } from "@/lib/support/supportStore";
 import { getProblemOptionsForService, fetchProblemOptions } from "@/lib/request/problemChecklists";
+import { localizedRoute } from "@/lib/i18n/localizedRoute";
 import { getServiceBadge } from "@/lib/services";
 import { HelperAuthCard } from "@/components/tech/HelperAuthCard";
 import { normalizeServiceSlug } from "@/lib/service/catalog";
@@ -477,7 +478,7 @@ export function SupportServiceView({
               <p className="mt-2 text-sm text-amber-900 leading-relaxed">{t("support.notSentDesc")}</p>
               <div className="mt-6 flex flex-col sm:flex-row gap-3">
                 <Link
-                  href={`/request?service=${encodeURIComponent(slug)}`}
+                  href={localizedRoute(`/request?service=${encodeURIComponent(slug)}`, locale, activeSecondaryLocales)}
                   className={`rounded-xl ${theme.btnBg} px-5 py-3 text-sm font-black text-white text-center transition`}
                 >
                   {t("support.notSentCta")}

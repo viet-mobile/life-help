@@ -7,11 +7,20 @@ import { customerApi } from "@/lib/service/client";
 import type { SvcRequest } from "@/lib/service/clientTypes";
 import { usePoll } from "@/lib/service/usePoll";
 import { getService } from "@/lib/services";
+import { localizedRoute } from "@/lib/i18n/localizedRoute";
 import { StatusBadge } from "./RequestStatus";
 
 /** The requests this browser's credential owns, from the server. (Requests opened with a link on another device are not in this list.) */
 export function MyRequests() {
-  const { t } = useLocale();
+  const { locale, secondaryLocale, secondaryLocales, isBilingual, t } = useLocale();
+  const activeSecondaryLocales = isBilingual
+    ? secondaryLocales.filter((code) => code !== locale).length
+      ? secondaryLocales.filter((code) => code !== locale)
+      : secondaryLocale && secondaryLocale !== locale
+        ? [secondaryLocale]
+        : locale !== "ko" ? ["ko" as const] : []
+    : [];
+  const newRequestHref = localizedRoute("/request", locale, activeSecondaryLocales);
   const [list, setList] = useState<SvcRequest[] | null>(null);
   usePoll(async () => setList(await customerApi.list()), 5000, true, () => setList((cur) => cur ?? []));
   if (list === null) return <p className="p-6 text-center text-sm text-slate-500" role="status">{t("svc.req.loading")}</p>;
@@ -28,7 +37,7 @@ export function MyRequests() {
           </Link>
         );
       })}
-      <Link href="/request" className="block rounded-xl bg-blue-600 px-4 py-3 text-center text-sm font-black text-white">{t("svc.req.newRequest")}</Link>
+      <Link href={newRequestHref} className="block rounded-xl bg-blue-600 px-4 py-3 text-center text-sm font-black text-white">{t("svc.req.newRequest")}</Link>
     </div>
   );
 }

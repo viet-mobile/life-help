@@ -386,6 +386,13 @@ export default function AdminDashboardClient({
               <span className="hidden sm:inline"> {t("admin.mainHome")}</span>
             </Link>
             <Link
+              href="/admin/service-links"
+              className="rounded-xl border border-cyan-800/70 bg-cyan-950/50 px-2.5 py-1.5 sm:px-3.5 text-xs font-bold text-cyan-200 hover:bg-cyan-900 hover:text-white transition-all duration-200 shrink-0"
+              title="모든 언어·서비스 링크 검사"
+            >
+              🔗 <span className="hidden sm:inline">링크 검사</span>
+            </Link>
+            <Link
               href="/tech/workspace"
               className="rounded-xl border border-slate-700 bg-slate-800 px-3.5 py-1.5 text-xs font-bold text-slate-300 hover:bg-slate-700 hover:text-white transition-all duration-200 active:scale-[0.98] cursor-pointer hidden sm:inline-block"
               title={t("admin.helperWs")}

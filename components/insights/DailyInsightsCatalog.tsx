@@ -119,6 +119,14 @@ export function DailyInsightsCatalog({ initialDomain = "korean" }: DailyInsights
     });
   }, [selectedDomain, locale, effectiveSecondaryLocales]);
 
+  useEffect(() => {
+    const country = new URLSearchParams(window.location.search).get("country");
+    if (country) {
+      setSelectedDomain("life");
+      setSearchQuery(country.toUpperCase());
+    }
+  }, []);
+
   // Load all insights for the selected domain (366 for subjects, 569 for life including 190 countries)
   const domainItems: { index: number; insight: DailyInsight; secondaryInsights: { locale: Locale; insight: DailyInsight }[] }[] = useMemo(() => {
     const list = [];

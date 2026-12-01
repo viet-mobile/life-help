@@ -11,10 +11,19 @@ import { ServiceChat } from "./ServiceChat";
 import { StatusBadge, StatusSteps } from "./RequestStatus";
 import { ServicePaymentCard } from "./ServicePaymentCard";
 import { ReferralCard } from "@/components/shared/ReferralCard";
+import { localizedRoute } from "@/lib/i18n/localizedRoute";
 
 /** One request as the server knows it, refreshed every few seconds, with its chat. Everything shown here comes from the database. */
 export function CustomerRequest({ requestId, token }: { requestId: string; /** only in memory, from the link just opened or created: used to show the shareable link, never stored */ token: string | null }) {
-  const { t } = useLocale();
+  const { locale, secondaryLocale, secondaryLocales, isBilingual, t } = useLocale();
+  const activeSecondaryLocales = isBilingual
+    ? secondaryLocales.filter((code) => code !== locale).length
+      ? secondaryLocales.filter((code) => code !== locale)
+      : secondaryLocale && secondaryLocale !== locale
+        ? [secondaryLocale]
+        : locale !== "ko" ? ["ko" as const] : []
+    : [];
+  const newRequestHref = localizedRoute("/request", locale, activeSecondaryLocales);
   const [request, setRequest] = useState<SvcRequest | null>(null);
   const [events, setEvents] = useState<SvcEvent[]>([]);
   const [state, setState] = useState<"loading" | "ready" | "missing" | "offline">("loading");
@@ -35,7 +44,7 @@ export function CustomerRequest({ requestId, token }: { requestId: string; /** o
     return (
       <div className="droplet-card border border-slate-200 bg-white p-6 text-center" data-testid="request-missing">
         <p className="text-sm font-bold text-slate-800">{t("svc.req.missing")}</p>
-        <Link href="/request" className="mt-4 inline-block rounded-xl bg-blue-600 px-4 py-2 text-sm font-black text-white">{t("svc.req.newRequest")}</Link>
+        <Link href={newRequestHref} className="mt-4 inline-block rounded-xl bg-blue-600 px-4 py-2 text-sm font-black text-white">{t("svc.req.newRequest")}</Link>
       </div>
     );
   }

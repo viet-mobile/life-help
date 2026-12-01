@@ -7,6 +7,7 @@ import { LanguageSwitcher } from "@/components/shared/LanguageSwitcher";
 import { useLocale, translate, type Locale } from "@/lib/i18n/LocaleContext";
 import { services } from "@/lib/services";
 import { SERVICE_THEMES } from "@/components/support/SupportServiceView";
+import { localizedRoute } from "@/lib/i18n/localizedRoute";
 
 export default function ServicesPage() {
   const { locale, secondaryLocale, secondaryLocales, isBilingual, t } = useLocale();
@@ -118,8 +119,8 @@ export default function ServicesPage() {
       <section className="px-3 sm:px-4 max-w-6xl mx-auto">
         <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-3 sm:gap-4">
           {displayedServices.map((svc) => {
-            const serviceUrl = locale !== "ko" ? `/${locale}/services/${svc.slug}` : `/services/${svc.slug}`;
-            const requestUrl = locale !== "ko" ? `/${locale}/request?service=${svc.slug}` : `/request?service=${svc.slug}`;
+            const serviceUrl = localizedRoute(`/services/${svc.slug}`, locale, activeSecondaryLocales);
+            const requestUrl = localizedRoute(`/request?service=${encodeURIComponent(svc.slug)}`, locale, activeSecondaryLocales);
             const isRepairService = ["clog-clearing", "leak-plumbing", "boiler", "cleaning"].includes(svc.slug);
 
             return (
