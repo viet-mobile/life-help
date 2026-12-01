@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { useLocale } from "@/lib/i18n/LocaleContext";
+import roleModelLabels89 from "@/lib/region/roleModelLabels89.json";
 
 type Person = { name: string; role: string; story: string };
 type RoleModel = { code: string; country: string; country_en?: string; male: Person; female: Person };
@@ -38,7 +39,7 @@ export function RoleModelsCatalog() {
       <div className="mx-auto max-w-6xl space-y-6">
         <header className="space-y-2">
           <a href={locale === "ko" ? "/" : `/${locale}`} className="text-sm font-bold text-blue-700">← LIFE.HELP</a>
-          <h1 className="text-2xl font-black sm:text-3xl">🌟 {locale === "ko" ? "190개국 롤모델 이야기" : "Role model stories from 190 countries"}</h1>
+          <h1 className="text-2xl font-black sm:text-3xl">🌟 {(roleModelLabels89 as Record<string, { pill: string; title: string }>)[locale]?.title || "Role model stories from 190 countries"}</h1>
           {secondary.map((code) => <p key={code} className="text-sm text-slate-500">{code} · {locale === "ko" ? "각 나라의 인물과 이야기" : "Stories and profiles from each country"}</p>)}
           <p className="text-sm text-slate-600">{locale === "ko" ? `${items.length}개 국가의 인물 이야기를 확인할 수 있습니다.` : `Browse stories and profiles from ${items.length} countries.`}</p>
           {fallbackCount > 0 && <p className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">{locale === "ko" ? `일부 국가의 번역 자료가 없어 한국어 원문 ${fallbackCount}개국 자료를 함께 표시합니다.` : `Some country stories are not translated yet; showing the Korean source for ${fallbackCount} countries.`}</p>}

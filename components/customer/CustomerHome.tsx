@@ -17,6 +17,7 @@ import { useCountry } from "@/lib/country/CountryContext";
 import { KoreanTraditionalPattern } from "@/components/learn/KoreanTraditionalPattern";
 import { getPatternForTarget } from "@/lib/learn/traditionalPatterns";
 import { localizedRoute } from "@/lib/i18n/localizedRoute";
+import roleModelLabels89 from "@/lib/region/roleModelLabels89.json";
 
 export interface ServiceItem {
   id: string;
@@ -543,9 +544,9 @@ export function CustomerHome() {
               <Link
                 href={localizedRoute("/rolemodels", locale, activeSecondaryLocales)}
                 className="ml-2 inline-flex items-center gap-1 rounded-full bg-amber-50 px-2 py-1 text-[11px] sm:text-xs font-black text-amber-900 hover:bg-amber-100"
-                title={locale === "ko" ? "190개국 롤모델 스토리" : "Role model stories from 190 countries"}
+                title={(roleModelLabels89 as Record<string, { pill: string; title: string }>)[locale]?.title || "Role model stories from 190 countries"}
               >
-                🌟 {locale === "ko" ? "롤모델 이야기" : "Role model stories"}
+                🌟 {(roleModelLabels89 as Record<string, { pill: string; title: string }>)[locale]?.pill || "Role model stories"}
               </Link>
               <span className="rounded-full bg-slate-900 px-2 py-0.5 text-[10px] font-bold text-white">
                 {t("customer.daily_pick") || (locale === "ko" ? "오늘의 추천" : "Daily Pick")}
