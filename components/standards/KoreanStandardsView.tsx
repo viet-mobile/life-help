@@ -1128,7 +1128,7 @@ export function KoreanStandardsView() {
               {primaryLang !== "ko" && uiPrimary.title ? (
                 <>
                   <span>{uiPrimary.title}</span>
-                  {showBilingual && activeSecondaryLocales.filter(l => l !== primaryLang).map((secL) => {
+                  {showBilingual && activeSecondaryLocales.filter(l => l !== primaryLang && l !== "ko").map((secL) => {
                     const t = UI_TEXTS[secL];
                     if (!t?.title || t.title === uiPrimary.title) return null;
                     return (
@@ -1164,7 +1164,7 @@ export function KoreanStandardsView() {
               {primaryLang !== "ko" && uiPrimary.subtitle ? (
                 <>
                   <p>{uiPrimary.subtitle}</p>
-                  {showBilingual && activeSecondaryLocales.filter(l => l !== primaryLang).map((secL) => {
+                  {showBilingual && activeSecondaryLocales.filter(l => l !== primaryLang && l !== "ko").map((secL) => {
                     const t = UI_TEXTS[secL];
                     if (!t?.subtitle || t.subtitle === uiPrimary.subtitle) return null;
                     return (
@@ -1408,7 +1408,6 @@ export function KoreanStandardsView() {
                               {koTrans?.rule && showBilingual && activeSecondaryLocales.includes("ko") && (
                                 <div className="pt-2">
                                   <div className="text-xs sm:text-sm font-medium text-slate-700 dark:text-slate-300 bg-indigo-50/50 dark:bg-indigo-950/40 p-3 rounded-lg border border-indigo-100 dark:border-indigo-900/40 leading-relaxed">
-                                    <span className="font-bold text-indigo-700 dark:text-indigo-300 mr-1.5">{uiPrimary.koreanSourceLabel || "Korean Original:"}</span>
                                     {formatPhoneticLengthMark(koTrans.rule)}
                                   </div>
                                 </div>
@@ -1498,7 +1497,6 @@ export function KoreanStandardsView() {
 
                                         {showBilingual && activeSecondaryLocales.includes("ko") && koPara && (
                                           <div className="pt-2 border-t border-amber-200/40 dark:border-amber-900/30 text-xs sm:text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
-                                            <span className="font-bold text-slate-700 dark:text-slate-300 mr-1">{uiPrimary.koreanSourceLabel || "Korean Original:"}</span>
                                             <RenderFormattedCommentary text={koPara} isSecondary />
                                           </div>
                                         )}
