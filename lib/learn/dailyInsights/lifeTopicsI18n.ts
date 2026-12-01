@@ -1,5 +1,3 @@
-import raw89Data from "./lifeTopics89.json";
-
 /**
  * Master Multilingual Knowledge Base for All Practical Life Topics
  * Supports all 88 foreign languages with fallback to English.
@@ -13,7 +11,7 @@ export interface TopicI18nEntry {
   actionItem: Record<string, string>;
 }
 
-const LIFE_DATA_89: Record<string, TopicI18nEntry> = raw89Data as unknown as Record<string, TopicI18nEntry>;
+const LIFE_DATA_89: Record<string, TopicI18nEntry> = {};
 
 export const LIFE_TOPICS_I18N: Record<string, TopicI18nEntry> = {
   "연말정산 환급 극대화 ISA + IRP 세액공제": {

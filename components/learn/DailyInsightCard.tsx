@@ -2,7 +2,10 @@
 
 import { useState, useEffect, useMemo } from "react";
 import Link from "next/link";
-import { DailyInsight, DomainType, getInsightLocaleData, getDailyInsight, resolveActionLink } from "@/lib/learn/dailyInsights";
+import type { DailyInsight, DomainType } from "@/lib/learn/dailyInsights/types";
+import { getInsightLocaleData } from "@/lib/learn/dailyInsights/localesData";
+import { resolveActionLink } from "@/lib/learn/dailyInsights/actionLinkMap";
+import { INSIGHT_MAP } from "@/lib/learn/dailyInsights/data";
 import { buildLearnUrl } from "@/lib/learn/hosts";
 import { splitLocalePrefix } from "@/lib/learn/i18n/path";
 import { useOptionalSite } from "./LearnerProvider";
@@ -146,10 +149,6 @@ export function DailyInsightCard({
   const locData = getInsightLocaleData(activeLocale);
   const domainMeta = DOMAIN_SLOGANS[domain] || DOMAIN_SLOGANS.life;
 
-  const baseInsight = mounted && randomSeed !== null
-    ? getDailyInsight(domain, randomSeed, activeLocale)
-    : initialInsight;
-
   const getBaseId = (id?: string): string => {
     if (!id) return "";
     const dm = id.match(/^\d{8}-([a-z]+)-(g\d+|l\d+|all)-(\d+)$/);
@@ -160,8 +159,20 @@ export function DailyInsightCard({
     const baseNum = ((num - 1) % 36) + 1;
     return `${m[1]}-${String(baseNum).padStart(3, "0")}`;
   };
+
+  const domainItems = INSIGHT_MAP[domain] || INSIGHT_MAP.life;
+  const randomCandidate = mounted && randomSeed !== null ? domainItems[randomSeed % domainItems.length] : null;
+  const candKey = randomCandidate?.id ? getBaseId(randomCandidate.id) : "";
+  const candHasTranslation = !!(
+    randomCandidate &&
+    (isKo || tipOverlays[activeLocale]?.[randomCandidate.id] || (candKey && tipOverlays[activeLocale]?.[candKey]))
+  );
+  const baseInsight = candHasTranslation && randomCandidate ? randomCandidate : initialInsight;
+
   const baseKey = baseInsight.id ? getBaseId(baseInsight.id) : "";
-  const activeOverlay = (baseInsight.id ? tipOverlays[activeLocale]?.[baseInsight.id] : null) || (baseKey ? tipOverlays[activeLocale]?.[baseKey] : null) || null;
+  const activeOverlay = !isKo
+    ? ((baseInsight.id ? tipOverlays[activeLocale]?.[baseInsight.id] : null) || (baseKey ? tipOverlays[activeLocale]?.[baseKey] : null) || null)
+    : null;
   const insight = activeOverlay
     ? {
         ...baseInsight,
@@ -216,23 +227,24 @@ export function DailyInsightCard({
 
   const secondaryInsights: { locale: Locale; insight: DailyInsight }[] = useMemo(() => {
     if (!mounted || effectiveSecondaryLocales.length === 0) return [];
+    const koBase = (INSIGHT_MAP[domain] || INSIGHT_MAP.life).find((it) => it.id === baseInsight.id) || baseInsight;
     return effectiveSecondaryLocales.map((loc: Locale) => {
-      const rawSec = getDailyInsight(domain, baseInsight.id, loc);
-      const secKey = rawSec.id ? getBaseId(rawSec.id) : "";
-      const secOv = (rawSec.id ? tipOverlays[loc]?.[rawSec.id] : null) || (secKey ? tipOverlays[loc]?.[secKey] : null) || null;
+      if (loc === "ko") return { locale: loc, insight: koBase };
+      const secKey = koBase.id ? getBaseId(koBase.id) : "";
+      const secOv = (koBase.id ? tipOverlays[loc]?.[koBase.id] : null) || (secKey ? tipOverlays[loc]?.[secKey] : null) || null;
       const mergedSec = secOv
         ? {
-            ...rawSec,
-            title: secOv.title || rawSec.title,
-            summary: secOv.summary || rawSec.summary,
-            principle: secOv.principle || rawSec.principle,
-            example: secOv.example || rawSec.example,
-            actionItem: secOv.actionItem || rawSec.actionItem,
+            ...koBase,
+            title: secOv.title || koBase.title,
+            summary: secOv.summary || koBase.summary,
+            principle: secOv.principle || koBase.principle,
+            example: secOv.example || koBase.example,
+            actionItem: secOv.actionItem || koBase.actionItem,
           }
-        : rawSec;
+        : koBase;
       return { locale: loc, insight: mergedSec };
     });
-  }, [mounted, effectiveSecondaryLocales, domain, baseInsight.id, randomSeed, tipOverlays]);
+  }, [mounted, effectiveSecondaryLocales, domain, baseInsight, tipOverlays]);
 
   // Tagline from locale data (covers 89 languages) or fallback
   const domainTagline = locData?.brand_taglines?.[domain]?.tagline;

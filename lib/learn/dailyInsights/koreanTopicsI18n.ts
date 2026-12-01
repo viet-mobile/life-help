@@ -1,4 +1,3 @@
-import rawKoreanTopics from "./koreanTopics89.json";
 import type { DailyInsight } from "./types";
 
 export interface KoreanTopicEntry {
@@ -10,7 +9,7 @@ export interface KoreanTopicEntry {
   actionItem: Record<string, string>;
 }
 
-const KOREAN_TOPIC_DATA: Record<string, KoreanTopicEntry> = (rawKoreanTopics as unknown as Record<string, KoreanTopicEntry>);
+const KOREAN_TOPIC_DATA: Record<string, KoreanTopicEntry> = {};
 
 const CATEGORY_TRANSLATIONS: Record<string, Record<string, string>> = {
   wealth: {

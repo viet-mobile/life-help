@@ -10,7 +10,8 @@ import { learnHost, parseLearnHost, buildMainPortalUrl } from "@/lib/learn/hosts
 import { siteConfig } from "@/lib/learn/sites";
 import { SITES, isSite } from "@/lib/learn/types";
 import { hubLabels } from "@/components/think/hubLabels";
-import { getDailyInsight, DomainType } from "@/lib/learn/dailyInsights";
+import { DomainType } from "@/lib/learn/dailyInsights/types";
+import { getDailyInsightAsync } from "@/lib/learn/dailyInsights/server";
 import { DailyInsightCard } from "@/components/learn/DailyInsightCard";
 import { getCourseTheme } from "@/lib/learn/courseThemes";
 import { getKoreanCanonicalCourse } from "@/lib/learn/korean-themes";
@@ -84,7 +85,7 @@ export default async function Landing({ params }: { params: Promise<{ site: stri
   const secondaryBundle = isBilingual && secondaryLocales[0] ? (await loadContent(site, secondaryLocales[0])).bundle : null;
   const userId = await getUserId();
   const hasProfile = userId ? !!(await getLearnService().getState({ userId }, site)).profile : false;
-  const dailyInsight = getDailyInsight(site, new Date(), locale);
+  const dailyInsight = await getDailyInsightAsync(site, new Date(), locale);
   const secondaryWorldsTitles = await Promise.all(
     secondaryLocales.map(async (sec) => {
       const { t: secT } = await getServerT(sec);

@@ -388,9 +388,9 @@ export default function AdminDashboardClient({
             <Link
               href="/admin/service-links"
               className="rounded-xl border border-cyan-800/70 bg-cyan-950/50 px-2.5 py-1.5 sm:px-3.5 text-xs font-bold text-cyan-200 hover:bg-cyan-900 hover:text-white transition-all duration-200 shrink-0"
-              title="모든 언어·서비스 링크 검사"
+              title="Korea Portal Link Matrix · 다국어 검수 및 수정"
             >
-              🔗 <span className="hidden sm:inline">링크 검사</span>
+              🔗 <span className="hidden sm:inline">링크 매트릭스 · 번역수정</span>
             </Link>
             <Link
               href="/tech/workspace"

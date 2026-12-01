@@ -1,4 +1,3 @@
-import rawStudyTopics from "./studyTopics89.json";
 import type { DailyInsight } from "./types";
 
 export interface StudyTopicEntry {
@@ -10,7 +9,7 @@ export interface StudyTopicEntry {
   actionItem: Record<string, string>;
 }
 
-const STUDY_TOPIC_DATA: Record<string, StudyTopicEntry> = (rawStudyTopics as unknown as Record<string, StudyTopicEntry>);
+const STUDY_TOPIC_DATA: Record<string, StudyTopicEntry> = {};
 
 const CATEGORY_TRANSLATIONS: Record<string, Record<string, string>> = {
   wealth: {

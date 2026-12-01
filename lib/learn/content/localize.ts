@@ -59,6 +59,9 @@ export function localizeBundle(bundle: ContentBundle, ov: ContentOverlay | null,
       const cat = u.id.split("-").pop() as SituationCategory;
       const sitTitle = getSituationalUnitTitle(cat, locale);
       if (sitTitle) title = sitTitle;
+    } else if (locale && u.id.startsWith("unit-situational-")) {
+      const sitCourse = getSituationalCourseI18n(u.id, locale);
+      if (sitCourse?.world) title = `💬 ${sitCourse.world}`;
     }
     return { ...u, title, lessons: u.lessons.map(lesson) };
   };
