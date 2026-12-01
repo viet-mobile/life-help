@@ -2,53 +2,45 @@
 
 import Link from "next/link";
 import { useLearner } from "@/components/learn/LearnerProvider";
+import standardUiTranslations from "@/lib/standards/ui-translations.json";
 
-const LABELS: Record<string, { title: string; desc: string; cta: string; count?: string }> = {
-  ko: {
-    title: "📜 한국어 표준어 규정 전체 (56개 항)",
-    desc: "국립국어원 공식 표준어 사정 원칙(26항) 및 표준 발음법(30항) 전문과 6대 언어 병기 해설을 제공합니다.",
-    cta: "규정 학습하기 →",
-    count: "56개 항",
-  },
-  en: {
-    title: "📜 Standard Korean Norms (56 Articles)",
-    desc: "Explore all 56 official articles of Standard Korean determination & pronunciation with bilingual annotations.",
-    cta: "View Standards →",
-    count: "56 Articles",
-  },
-  vi: {
-    title: "📜 Quy chuẩn tiếng Hàn tiêu chuẩn (56 điều)",
-    desc: "Toàn bộ 26 điều nguyên tắc xác định và 30 điều quy tắc phát âm tiêu chuẩn với chú giải song ngữ.",
-    cta: "Xem quy chuẩn →",
-    count: "56 điều",
-  },
-  "zh-hant": {
-    title: "📜 韓語標準語規範全文 (共56條)",
-    desc: "國立國語院官方標準語審定原則(26條)及標準發音法(30條)全文與多語言對照釋義。",
-    cta: "查閱規範 →",
-    count: "共56條",
-  },
-  "zh-hans": {
-    title: "📜 韩语标准语规范全文 (共56条)",
-    desc: "国立国语院官方标准语审定原则(26条)及标准发音法(30条)全文与多语言对照释义。",
-    cta: "查阅规范 →",
-    count: "共56条",
-  },
-  ja: {
-    title: "📜 韓国語標準語規定全文 (全56項)",
-    desc: "国立国語院公式の標準語査定原則(26項)及び標準発音法(30項)の全文と多言語対訳解説。",
-    cta: "規定を見る →",
-    count: "全56項",
-  },
+type StdUiEntry = {
+  officialBadge?: string;
+  entryTitle?: string;
+  entryDesc?: string;
+  entryCta?: string;
+  entryCount?: string;
+  title?: string;
+  subtitle?: string;
 };
+const STD_UI = standardUiTranslations as Record<string, StdUiEntry>;
+
+function getEntryLabels(loc: string | null | undefined) {
+  const raw = (loc || "ko").trim();
+  const lower = raw.toLowerCase();
+  const resolved =
+    STD_UI[raw] ||
+    (lower === "zh-tw" || lower === "zt" ? STD_UI["zh-Hant"] : undefined) ||
+    (lower === "zh-cn" || lower === "zh" || lower === "zs" ? STD_UI["zh-Hans"] : undefined) ||
+    Object.entries(STD_UI).find(([k]) => k.toLowerCase() === lower)?.[1] ||
+    STD_UI.en ||
+    STD_UI.ko;
+  const fallback = STD_UI.en || STD_UI.ko;
+  return {
+    badge: resolved.officialBadge || fallback.officialBadge || "Official NIKL Regulations",
+    title: resolved.entryTitle || resolved.title || fallback.entryTitle || "",
+    desc: resolved.entryDesc || resolved.subtitle || fallback.entryDesc || "",
+    cta: resolved.entryCta || fallback.entryCta || "View Standards →",
+    count: resolved.entryCount || fallback.entryCount || "56 Articles",
+  };
+}
 
 export function KoreanStandardsEntry() {
   const { href, locale, isBilingual, secondaryLocales } = useLearner();
-  const langKey = locale.toLowerCase();
-  const label = LABELS[langKey] || LABELS.ko;
+  const label = getEntryLabels(locale);
 
-  const secLangKey = (secondaryLocales?.[0] || "").toLowerCase();
-  const secLabel = isBilingual && secLangKey ? LABELS[secLangKey] : null;
+  const secLoc = secondaryLocales?.[0] || "";
+  const secLabel = isBilingual && secLoc && secLoc !== locale ? getEntryLabels(secLoc) : null;
 
   return (
     <Link
@@ -57,11 +49,14 @@ export function KoreanStandardsEntry() {
       style={{ textDecoration: "none", color: "inherit" }}
     >
       <div className="flex items-center justify-between gap-2">
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 flex-wrap">
           <span className="text-xs font-bold px-2 py-0.5 rounded-full bg-indigo-100 dark:bg-indigo-900/60 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800">
-            국립국어원 공식 규정
+            {label.badge}
+            {secLabel && secLabel.badge !== label.badge && (
+              <span className="opacity-80 font-normal ml-1">· {secLabel.badge}</span>
+            )}
           </span>
-          <span className="text-xs text-slate-400 font-mono">{label.count || LABELS.ko.count}</span>
+          <span className="text-xs text-slate-400 font-mono">{label.count}</span>
         </div>
         <span className="text-xs font-bold text-indigo-600 dark:text-indigo-400 group-hover:translate-x-1 transition-transform">
           {label.cta}

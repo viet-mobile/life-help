@@ -1,30 +1,10 @@
 "use client";
 
-const EXPLANATION_TITLE_MAP: Record<string, string> = {
-  ko: "핵심 해설 및 규정 배경",
-  en: "Core Commentary & Linguistic Context",
-  vi: "Chú giải quy chuẩn & Bối cảnh quy định",
-  ja: "重要解説および規定背景",
-  "zh-Hans": "核心解说与规定背景",
-  "zh-Hant": "核心解說與規定背景",
-  es: "Comentario principal y contexto normativo",
-  fr: "Commentaire essentiel et contexte réglementaire",
-  de: "Kernkommentar und regulatorischer Hintergrund",
-  ru: "Основной комментарий и контекст правил",
-  uz: "Asosiy sharh va qoidalar foni",
-  mn: "Гол тайлбар ба дүрмийн үндэс",
-  th: "คำอธิบายหลักและบริบทของกฎระเบียบ",
-  id: "Komentar inti & latar belakang aturan",
-  ne: "मुख्य व्याख्या र नियम पृष्ठभूमि",
-  hi: "मुख्य टिप्पणी और नियम पृष्ठभूमि",
-  tl: "Pangunahing komentaryo at konteksto ng regulasyon",
-  my: "အဓိကရှင်းလင်းချက်နှင့် စည်းမျဉ်းနောက်ခံ",
-  km: "ការអត្ថាធិប្បាយសំខាន់ និងបរិបទបទប្បញ្ញត្តិ",
-  ar: "الشرح الأساسي وخلفية القواعد"
-};
+type StandardsUi = { [key: string]: any; chapters: Record<string, string> };
+const UI_TEXTS = standardUiTranslations as Record<string, StandardsUi>;
 
 function getExplanationTitle(lang: string | null | undefined): string {
-  return EXPLANATION_TITLE_MAP[lang || "ko"] || EXPLANATION_TITLE_MAP.en;
+  return UI_TEXTS[lang || "ko"]?.explanationTitle || UI_TEXTS.en.explanationTitle;
 }
 
 /**
@@ -115,6 +95,7 @@ function splitCommentaryParagraphs(text: string): string[] {
 import React, { useState, useMemo, useEffect } from "react";
 import type { StandardArticle, StandardArticleTranslation, AnchorLanguage, ExampleBlock, ExampleTableBlock, ExampleListBlock, ExampleTextBlock } from "@/lib/standards/types";
 import { ANCHOR_LANGUAGES } from "@/lib/standards/types";
+import standardUiTranslations from "@/lib/standards/ui-translations.json";
 import { useLearner } from "@/components/learn/LearnerProvider";
 import { splitLocalePrefix } from "@/lib/learn/i18n/path";
 import { KoreanTraditionalPattern } from "@/components/learn/KoreanTraditionalPattern";
@@ -168,6 +149,7 @@ type StandardsAuxLocaleFile = {
   wordMeanings: Record<string, string>;
   noteTranslations: Record<string, string>;
   examples: Record<string, Record<string, Record<string, string>>>;
+  commentary?: Record<string, string[]>;
 };
 let cachedLocaleTranslations: Record<string, StandardsLocaleFile> = {};
 const localeTranslationRequests: Record<string, Promise<StandardsLocaleFile>> = {};
@@ -178,12 +160,16 @@ async function loadStandardsAuxTranslation(locale: string): Promise<StandardsAux
   if (cachedAuxLocaleTranslations[locale]) return cachedAuxLocaleTranslations[locale];
   if (!auxLocaleTranslationRequests[locale]) {
     auxLocaleTranslationRequests[locale] = (async () => {
-      const response = await fetch(`/standards/aux/${encodeURIComponent(locale)}.json`);
+      const [response, commResponse] = await Promise.all([
+        fetch(`/standards/aux/${encodeURIComponent(locale)}.json`),
+        fetch(`/standards/commentary/${encodeURIComponent(locale)}.json`).catch(() => null),
+      ]);
       if (!response.ok) throw new Error(`HTTP ${response.status} for standards auxiliary ${locale}`);
       const raw = await response.json();
-      const normalized: StandardsAuxLocaleFile = { wordMeanings: {}, noteTranslations: {}, examples: {} };
+      const commentary = commResponse && commResponse.ok ? (await commResponse.json() as Record<string, string[]>) : undefined;
+      const normalized: StandardsAuxLocaleFile = { wordMeanings: {}, noteTranslations: {}, examples: {}, commentary };
       if (raw.wordMeanings && raw.noteTranslations && raw.examples) {
-        cachedAuxLocaleTranslations[locale] = raw as StandardsAuxLocaleFile;
+        cachedAuxLocaleTranslations[locale] = { ...(raw as StandardsAuxLocaleFile), commentary };
         return cachedAuxLocaleTranslations[locale];
       }
       for (const [key, value] of Object.entries(raw as Record<string, string>)) {
@@ -249,392 +235,6 @@ function toAnchorLang(loc: string | null | undefined, fallback: AnchorLanguage =
   return lower;
 }
 
-const UI_TEXTS: Record<AnchorLanguage, Record<string, string>> = {
-  ko: {
-    badge: "🏛️ 국립국어원 공식 표준어 규정 (56개 전 조항)",
-    title: "한국어 표준어 규정 전체",
-    subtitle: "제1부 표준어 사정 원칙(26개 항) 및 제2부 표준 발음법(30개 항)을 현대적인 맞춤형 UI로 학습하세요. 규정문과 상세 해설 전체가 상단 선택 언어로 번역 및 병기됩니다.",
-    expandAll: "🔽 세부 예시 모두 펼치기",
-    collapseAll: "🔼 세부 예시 모두 접기",
-    allArticles: "전체 (56)",
-    part1Tab: "제1부 사정원칙 (26)",
-    part2Tab: "제2부 표준발음 (30)",
-    allChapters: "모든 장(Chapter) 보기",
-    searchPlaceholder: "🔍 조항 번호, 규정문, 키워드 검색...",
-    showingCount: "총 {count}개 조항이 표시되고 있습니다.",
-    expandDetails: "▼ 세부 예시 표 및 단어 목록 보기",
-    collapseDetails: "▲ 세부 예시 및 규정 접기",
-    itemsCount: "({count}개 항목)",
-    examplesTitle: "📋 원문 세부 항목 및 단어별 예시 목록",
-    exampleBadge: "예시",
-    colStandard: "ㄱ (표준어)",
-    colMeaning: "의미",
-    colNonStandard: "ㄴ (비표준어 / 버림)",
-    colNote: "비고 (용례 및 참고)",
-    colMultiStandard: "복수 표준어",
-    explanationTitle: "💡 핵심 해설 및 규정 배경",
-    noMatchTitle: "일치하는 조항이 없습니다",
-    noMatchDesc: "검색어나 필터 조건을 변경해 보세요.",
-    resetFilter: "모든 필터 초기화"
-  },
-  vi: {
-    badge: "Quy định tiếng Hàn chuẩn chính thức của Viện Ngôn ngữ Quốc gia (56 điều)",
-    title: "Toàn văn Quy định Tiếng Hàn Chuẩn",
-    subtitle: "Học tập Phần 1 Nguyên tắc thẩm định từ chuẩn (26 điều) và Phần 2 Quy tắc phát âm chuẩn (30 điều) với giao diện trực quan hiện đại. Toàn bộ quy chuẩn và chú giải được dịch và song ngữ theo ngôn ngữ bạn chọn.",
-    expandAll: "🔽 Mở rộng tất cả ví dụ",
-    collapseAll: "🔼 Thu gọn tất cả ví dụ",
-    allArticles: "Tất cả (56)",
-    part1Tab: "Phần 1: Thẩm định từ (26)",
-    part2Tab: "Phần 2: Phát âm chuẩn (30)",
-    allChapters: "Xem tất cả các chương (Chapter)",
-    searchPlaceholder: "🔍 Tìm số điều, văn bản quy định, từ khóa...",
-    showingCount: "Đang hiển thị tổng cộng {count} điều khoản.",
-    expandDetails: "▼ Xem bảng ví dụ chi tiết & danh sách từ",
-    collapseDetails: "▲ Thu gọn ví dụ chi tiết & quy định",
-    itemsCount: "({count} mục)",
-    examplesTitle: "📋 Danh mục chi tiết các mục và từ vựng ví dụ",
-    exampleBadge: "Ví dụ",
-    colStandard: "ㄱ (Từ chuẩn)",
-    colMeaning: "Ý nghĩa",
-    colNonStandard: "ㄴ (Từ không chuẩn / Bỏ)",
-    colNote: "Ghi chú (Ví dụ & Tham khảo)",
-    colMultiStandard: "Từ chuẩn kép (song hành)",
-    explanationTitle: "💡 Chú giải quy chuẩn & Bối cảnh quy định",
-    noMatchTitle: "Không tìm thấy điều khoản phù hợp",
-    noMatchDesc: "Vui lòng thử thay đổi từ khóa hoặc điều kiện lọc.",
-    resetFilter: "Đặt lại toàn bộ bộ lọc"
-  },
-  en: {
-    badge: "🏛️ Official National Institute of Korean Language Standards (All 56 Articles)",
-    title: "Full Regulations of Standard Korean",
-    subtitle: "Study Part 1 Principles of Standard Language (26 Articles) and Part 2 Standard Pronunciation (30 Articles) with a modern responsive UI. All rules and detailed commentaries are translated and displayed in dual language mode.",
-    expandAll: "🔽 Expand All Examples",
-    collapseAll: "🔼 Collapse All Examples",
-    allArticles: "All (56)",
-    part1Tab: "Part 1: Determination (26)",
-    part2Tab: "Part 2: Pronunciation (30)",
-    allChapters: "View All Chapters",
-    searchPlaceholder: "🔍 Search article number, rule text, keyword...",
-    showingCount: "Displaying a total of {count} articles.",
-    expandDetails: "▼ View Detailed Examples Table & Words",
-    collapseDetails: "▲ Collapse Detailed Examples & Rules",
-    itemsCount: "({count} items)",
-    examplesTitle: "📋 Original Detailed Items & Vocabulary List",
-    exampleBadge: "Examples",
-    colStandard: "A (Standard)",
-    colMeaning: "Meaning",
-    colNonStandard: "B (Non-standard / Discarded)",
-    colNote: "Notes & Usage Reference",
-    colMultiStandard: "Multiple Standards",
-    explanationTitle: "💡 Core Commentary & Linguistic Context",
-    noMatchTitle: "No matching articles found",
-    noMatchDesc: "Try adjusting your search query or filter options.",
-    resetFilter: "Reset all filters"
-  },
-  ja: {
-    badge: "🏛️ 国立国語院 公式標準語規定（全56箇条）",
-    title: "韓国語 標準語規定 全文",
-    subtitle: "第1部 標準語査定原則（26条）および第2部 標準発音法（30条）を現代的で快適なUIで学習できます。規定文と詳細な解説のすべてが選択した言語で翻訳・併記表示されます。",
-    expandAll: "🔽 詳細な例をすべて展開",
-    collapseAll: "🔼 詳細な例をすべて折りたたむ",
-    allArticles: "全条項 (56)",
-    part1Tab: "第1部 査定原則 (26)",
-    part2Tab: "第2部 標準発音 (30)",
-    allChapters: "すべての章を表示",
-    searchPlaceholder: "🔍 条項番号、規定文、キーワード検索...",
-    showingCount: "合計 {count} 箇条を表示中。",
-    expandDetails: "▼ 詳細な用例表および単語一覧を見る",
-    collapseDetails: "▲ 詳細な用例および規定を折りたたむ",
-    itemsCount: "({count}項目)",
-    examplesTitle: "📋 原文詳細項目および単語別用例一覧",
-    exampleBadge: "用例",
-    colStandard: "ㄱ (標準語)",
-    colMeaning: "意味",
-    colNonStandard: "ㄴ (非標準語 / 廃止)",
-    colNote: "備考（用例および参考）",
-    colMultiStandard: "複数標準語",
-    explanationTitle: "💡 重要解説および規定背景",
-    noMatchTitle: "該当する条項がありません",
-    noMatchDesc: "検索語またはフィルター条件を変更してください。",
-    resetFilter: "すべてのフィルターを初期化"
-  },
-  "zh-Hans": {
-    badge: "🏛️ 韩国国立国语院 官方标准语规定（全56条）",
-    title: "韩语标准语规定 全文",
-    subtitle: "通过现代化的自适应UI学习第1部标准语审定原则（26条）及第2部标准发音法（30条）。规定原文与详细解说均支持所选语种的高清翻译与双语对照展示。",
-    expandAll: "🔽 展开所有详细范例",
-    collapseAll: "🔼 折叠所有详细范例",
-    allArticles: "全部 (56)",
-    part1Tab: "第1部 审定原则 (26)",
-    part2Tab: "第2部 标准发音 (30)",
-    allChapters: "查看所有章节",
-    searchPlaceholder: "🔍 搜索条款编号、规定原文、关键词...",
-    showingCount: "共显示 {count} 个条款。",
-    expandDetails: "▼ 查看详细范例表及词汇列表",
-    collapseDetails: "▲ 折叠详细范例及规定",
-    itemsCount: "({count}个项目)",
-    examplesTitle: "📋 原文细则及逐词范例列表",
-    exampleBadge: "范例",
-    colStandard: "甲（标准语）",
-    colMeaning: "词义",
-    colNonStandard: "乙（非标准语 / 废除）",
-    colNote: "备注（用法及参考）",
-    colMultiStandard: "并列标准语",
-    explanationTitle: "💡 核心解说与规定背景",
-    noMatchTitle: "未找到匹配条款",
-    noMatchDesc: "请尝试更改搜索词或筛选条件。",
-    resetFilter: "重置所有筛选"
-  },
-  "zh-Hant": {
-    badge: "🏛️ 韓國國立國語院 官方標準語規定（全56條）",
-    title: "韓語標準語規定 全文",
-    subtitle: "透過現代化的自適應UI研讀第1部標準語審定原則（26條）及第2部標準發音法（30條）。規定原文與詳細解說均支援所選語種的高清翻譯與雙語對照展示。",
-    expandAll: "🔽 展開所有詳細範例",
-    collapseAll: "🔼 折疊所有詳細範例",
-    allArticles: "全部 (56)",
-    part1Tab: "第1部 審定原則 (26)",
-    part2Tab: "第2部 標準發音 (30)",
-    allChapters: "檢視所有章節",
-    searchPlaceholder: "🔍 搜尋條款編號、規定原文、關鍵詞...",
-    showingCount: "共顯示 {count} 個條款。",
-    expandDetails: "▼ 檢視詳細範例表及詞彙列表",
-    collapseDetails: "▲ 折疊詳細範例及規定",
-    itemsCount: "({count}個項目)",
-    examplesTitle: "📋 原文細則及逐詞範例列表",
-    exampleBadge: "範例",
-    colStandard: "甲（標準語）",
-    colMeaning: "詞義",
-    colNonStandard: "乙（非標準語 / 廢除）",
-    colNote: "備註（用法及參考）",
-    colMultiStandard: "並列標準語",
-    explanationTitle: "💡 核心解說與規定背景",
-    noMatchTitle: "未找到相符條款",
-    noMatchDesc: "請嘗試變更搜尋字詞或篩選條件。",
-    resetFilter: "重設所有篩選"
-  },
-  mn: {
-    badge: "🏛️ БНСУ-ын Үндэсний солонгос хэлний хүрээлэнгийн албан ёсны стандарт дүрэм (Бүх 56 зүйл)",
-    title: "Солонгос хэлний стандарт дүрмийн бүрэн эх",
-    subtitle: "1-р хэсэг Стандарт үгийн шалгуур зарчим (26 зүйл) болон 2-р хэсэг Стандарт дуудлагын дүрэм (30 зүйл)-ийг орчин үеийн тааламжтай интерфэйсээр суралцаарай. Дүрэм болон нарийвчилсан тайлбарууд бүрэн сонгосон хэлээр орчуулагдан зэрэгцүүлэн харагдана.",
-    expandAll: "🔽 Бүх жишээг дэлгэх",
-    collapseAll: "🔼 Бүх жишээг хураах",
-    allArticles: "Бүх зүйл анги (56)",
-    part1Tab: "1-р хэсэг: Үгийн зарчим (26)",
-    part2Tab: "2-р хэсэг: Стандарт дуудлага (30)",
-    allChapters: "Бүх бүлгийг харах",
-    searchPlaceholder: "🔍 Зүйлийн дугаар, дүрэм, түлхүүр үгээр хайх...",
-    showingCount: "Нийт {count} зүйл заалт харагдаж байна.",
-    expandDetails: "▼ Дэлгэрэнгүй жишээ хүснэгт ба үгийн жагсаалт харах",
-    collapseDetails: "▲ Дэлгэрэнгүй жишээг хураах",
-    itemsCount: "({count} зүйл)",
-    examplesTitle: "📋 Эх бичвэрийн нарийвчилсан хэсэг ба жишээ үгийн жагсаалт",
-    exampleBadge: "Жишээ",
-    colStandard: "ㄱ (Стандарт үг)",
-    colMeaning: "Утга",
-    colNonStandard: "ㄴ (Стандарт бус / Орхигдсон)",
-    colNote: "Тэмдэглэл (Хэрэглээ ба лавлагаа)",
-    colMultiStandard: "Хос стандарт үг",
-    explanationTitle: "💡 Гол тайлбар ба дүрмийн үндэслэл",
-    noMatchTitle: "Тохирох зүйл олдсонгүй",
-    noMatchDesc: "Хайлтын үг эсвэл шүүлтүүрийн нөхцөлөө өөрчилнө үү.",
-    resetFilter: "Бүх шүүлтийг арилгах"
-  },
-  ru: {
-    badge: "🏛️ Официальные нормы стандартного корейского языка Национального института корейского языка (Все 56 статей)",
-    title: "Полный свод норм стандартного корейского языка",
-    subtitle: "Изучайте Часть 1 Принципы отбора стандартных слов (26 статей) и Часть 2 Правила стандартного произношения (30 статей) в удобном современном интерфейсе. Тексты правил и подробные комментарии переводятся и отображаются параллельно на выбранном языке.",
-    expandAll: "🔽 Развернуть все примеры",
-    collapseAll: "🔼 Свернуть все примеры",
-    allArticles: "Все статьи (56)",
-    part1Tab: "Часть 1: Отбор слов (26)",
-    part2Tab: "Часть 2: Произношение (30)",
-    allChapters: "Все главы",
-    searchPlaceholder: "🔍 Поиск по номеру статьи, правилу, ключевым словам...",
-    showingCount: "Всего отображается {count} статей.",
-    expandDetails: "▼ Показать таблицу подробных примеров и слов",
-    collapseDetails: "▲ Свернуть подробные примеры и правила",
-    itemsCount: "({count} элементов)",
-    examplesTitle: "📋 Подробные пункты оригинала и список примеров слов",
-    exampleBadge: "Пример",
-    colStandard: "А (Стандартное слово)",
-    colMeaning: "Значение",
-    colNonStandard: "Б (Нестандартное / Исключено)",
-    colNote: "Примечание (Употребление и справка)",
-    colMultiStandard: "Вариантные стандарты",
-    explanationTitle: "💡 Ключевые разъяснения и языковой контекст",
-    noMatchTitle: "Совпадений не найдено",
-    noMatchDesc: "Попробуйте изменить поисковый запрос или параметры фильтра.",
-    resetFilter: "Сбросить все фильтры"
-  },
-  uz: {
-    badge: "🏛️ Koreys tili milliy institutining rasmiy standart til qoidalari (Barcha 56 modda)",
-    title: "Standart Koreys Tili Qoidalarining To'liq Matni",
-    subtitle: "1-qism Standart so'zlarni belgilash tamoyillari (26 modda) va 2-qism Standart talaffuz qoidalari (30 modda)ni zamonaviy qulay interfeysda o'rganing. Qoidalar matni va batafsil sharhlar siz tanlagan tilda tarjima qilinib, parallel ko'rsatiladi.",
-    expandAll: "🔽 Barcha misollarni ochish",
-    collapseAll: "🔼 Barcha misollarni yopish",
-    allArticles: "Barchasi (56)",
-    part1Tab: "1-qism: So'z tamoyillari (26)",
-    part2Tab: "2-qism: Standart talaffuz (30)",
-    allChapters: "Barcha boblarni ko'rish",
-    searchPlaceholder: "🔍 Modda raqami, qoida matni, kalit so'z qidirish...",
-    showingCount: "Jami {count} ta modda ko'rsatilmoqda.",
-    expandDetails: "▼ Batafsil misollar jadvali va so'zlar ro'yxatini ko'rish",
-    collapseDetails: "▲ Batafsil misollar va qoidalarni yopish",
-    itemsCount: "({count} ta band)",
-    examplesTitle: "📋 Asl nusxa bandlari va so'zlar bo'yicha misollar ro'yxati",
-    exampleBadge: "Misol",
-    colStandard: "A (Standart so'z)",
-    colMeaning: "Ma'nosi",
-    colNonStandard: "B (Nostandart / Chiqarib tashlangan)",
-    colNote: "Izoh (Qo'llanishi va ma'lumot)",
-    colMultiStandard: "Qo'shaloq standart so'zlar",
-    explanationTitle: "💡 Asosiy sharh va qoida asosi",
-    noMatchTitle: "Mos modda topilmadi",
-    noMatchDesc: "Qidiruv so'zi yoki filtr shartlarini o'zgartirib ko'ring.",
-    resetFilter: "Filtrlarni tozalash"
-  },
-  ne: {
-    badge: "🏛️ राष्ट्रिय कोरियाली भाषा संस्थान आधिकारिक मानक नियमहरू (सबै ५६ धारा)",
-    title: "कोरियाली मानक भाषा नियमहरूको पूर्ण पाठ",
-    subtitle: "भाग १ मानक शब्द निर्धारण सिद्धान्तहरू (२६ धारा) र भाग २ मानक उच्चारण नियमहरू (३० धारा) आधुनिक इन्टरफेसमा सिक्नुहोस्। नियमको मूल पाठ र विस्तृत व्याख्या तपाईंले रोज्नुभएको भाषामा समानान्तर रूपमा अनुवाद गरी देखाइन्छ।",
-    expandAll: "🔽 सबै उदाहरणहरू विस्तार गर्नुहोस्",
-    collapseAll: "🔼 सबै उदाहरणहरू संकुचित गर्नुहोस्",
-    allArticles: "सबै (५६)",
-    part1Tab: "भाग १: शब्द सिद्धान्त (२६)",
-    part2Tab: "भाग २: मानक उच्चारण (३०)",
-    allChapters: "सबै अध्यायहरू हेर्नुहोस्",
-    searchPlaceholder: "🔍 धारा नम्बर, नियम पाठ, कुञ्जी शब्द खोज्नुहोस्...",
-    showingCount: "जम्मा {count} धाराहरू देखाइएको छ।",
-    expandDetails: "▼ विस्तृत उदाहरण तालिका र शब्द सूची हेर्नुहोस्",
-    collapseDetails: "▲ विस्तृत उदाहरणहरू संकुचित गर्नुहोस्",
-    itemsCount: "({count} वटा वस्तुहरू)",
-    examplesTitle: "📋 मूल विस्तृत बुँदाहरू र उदाहरण शब्दहरूको सूची",
-    exampleBadge: "उदाहरण",
-    colStandard: "क (मानक शब्द)",
-    colMeaning: "अर्थ",
-    colNonStandard: "ख (गैर-मानक / हटाइएको)",
-    colNote: "टिप्पणी (प्रयोग र सन्दर्भ)",
-    colMultiStandard: "बहु मानक शब्दहरू",
-    explanationTitle: "💡 मुख्य व्याख्या र नियमको पृष्ठभूमि",
-    noMatchTitle: "कुनै मिल्दो धारा भेटिएन",
-    noMatchDesc: "खोज शब्द वा फिल्टर विकल्पहरू परिवर्तन गर्नुहोस्।",
-    resetFilter: "सबै फिल्टर रिसेट गर्नुहोस्"
-  }
-};
-
-const CHAPTER_TRANSLATIONS: Record<AnchorLanguage, Record<string, string>> = {
-  ko: {
-    "제1장 총칙": "제1장 총칙",
-    "제2장 발음 변화에 따른 표준어 규정": "제2장 발음 변화에 따른 표준어 규정",
-    "제3장 어휘 선택의 변화에 따른 표준어 규정": "제3장 어휘 선택의 변화에 따른 표준어 규정",
-    "제2장 자음과 모음": "제2장 자음과 모음",
-    "제3장 음의 길이": "제3장 음의 길이",
-    "제4장 받침의 발음": "제4장 받침의 발음",
-    "제5장 음의 동화": "제5장 음의 동화",
-    "제6장 경음화": "제6장 경음화",
-    "제7장 음의 첨가": "제7장 음의 첨가"
-  },
-  vi: {
-    "제1장 총칙": "Chương 1: Quy tắc chung",
-    "제2장 발음 변화에 따른 표준어 규정": "Chương 2: Quy định chuẩn theo biến đổi ngữ âm",
-    "제3장 어휘 선택의 변화에 따른 표준어 규정": "Chương 3: Quy định chuẩn theo biến đổi từ vựng",
-    "제2장 자음과 모음": "Chương 2: Phụ âm và Nguyên âm",
-    "제3장 음의 길이": "Chương 3: Độ dài của âm",
-    "제4장 받침의 발음": "Chương 4: Phát âm phụ âm cuối (Batchim)",
-    "제5장 음의 동화": "Chương 5: Hiện tượng đồng hóa âm",
-    "제6장 경음화": "Chương 6: Hiện tượng căng âm (Gấp đôi phụ âm)",
-    "제7장 음의 첨가": "Chương 7: Hiện tượng thêm âm"
-  },
-  en: {
-    "제1장 총칙": "Chapter 1: General Principles",
-    "제2장 발음 변화에 따른 표준어 규정": "Chapter 2: Standard Rules by Pronunciation Shifts",
-    "제3장 어휘 선택의 변화에 따른 표준어 규정": "Chapter 3: Standard Rules by Vocabulary Shifts",
-    "제2장 자음과 모음": "Chapter 2: Consonants and Vowels",
-    "제3장 음의 길이": "Chapter 3: Vowel Length",
-    "제4장 받침의 발음": "Chapter 4: Pronunciation of Final Consonants",
-    "제5장 음의 동화": "Chapter 5: Phonological Assimilation",
-    "제6장 경음화": "Chapter 6: Tensification (Glottalization)",
-    "제7장 음의 첨가": "Chapter 7: Sound Insertion"
-  },
-  ja: {
-    "제1장 총칙": "第1章 総則",
-    "제2장 발음 변화에 따른 표준어 규정": "第2章 発音変化に伴う標準語規定",
-    "제3장 어휘 선택의 변화에 따른 표준어 규정": "第3章 語彙選択の変化に伴う標準語規定",
-    "제2장 자음과 모음": "第2章 子音と母音",
-    "제3장 음의 길이": "第3章 音の長さ",
-    "제4장 받침의 발음": "第4章 パッチムの発音",
-    "제5장 음의 동화": "第5章 音の同化",
-    "제6장 경음화": "第6章 濃音化",
-    "제7장 음의 첨가": "第7章 音の添加"
-  },
-  "zh-Hans": {
-    "제1장 총칙": "第1章 总则",
-    "제2장 발음 변화에 따른 표준어 규정": "第2章 基于发音变化的标准语规定",
-    "제3장 어휘 선택의 변화에 따른 표준어 규정": "第3章 基于词汇选择变化的标准语规定",
-    "제2장 자음과 모음": "第2章 辅音与元音",
-    "제3장 음의 길이": "第3章 音长",
-    "제4장 받침의 발음": "第4章 收音（韵尾）的发音",
-    "제5장 음의 동화": "第5章 语音同化",
-    "제6장 경음화": "第6章 紧音化",
-    "제7장 음의 첨가": "第7章 增音现象"
-  },
-  "zh-Hant": {
-    "제1장 총칙": "第1章 總則",
-    "제2장 발음 변화에 따른 표준어 규정": "第2章 基於發音變化的標準語規定",
-    "제3장 어휘 선택의 변화에 따른 표준어 규정": "第3章 基於詞彙選擇變化的標準語規定",
-    "제2장 자음과 모음": "第2章 輔音與元音",
-    "제3장 음의 길이": "第3章 音長",
-    "제4장 받침의 발음": "第4章 收音（韻尾）的發音",
-    "제5장 음의 동화": "第5章 語音同化",
-    "제6장 경음화": "第6章 緊音化",
-    "제7장 음의 첨가": "第7章 增音現象"
-  },
-  mn: {
-    "제1장 총칙": "1-р бүлэг: Ерөнхий дүрэм",
-    "제2장 발음 변화에 따른 표준어 규정": "2-р бүлэг: Дуудлагын өөрчлөлтөөс хамаарах дүрэм",
-    "제3장 어휘 선택의 변화에 따른 표준어 규정": "3-р бүлэг: Үгийн сонголтын өөрчлөлтөөс хамаарах дүрэм",
-    "제2장 자음과 모음": "2-р бүлэг: Гийгүүлэгч ба эгшиг",
-    "제3장 음의 길이": "3-р бүлэг: Эгшгийн урт",
-    "제4장 받침의 발음": "4-р бүлэг: Батчим дуудлага",
-    "제5장 음의 동화": "5-р бүлэг: Авиан ижилсэл",
-    "제6장 경음화": "6-р бүлэг: Чанга авиажих үзэгдэл",
-    "제7장 음의 첨가": "7-р бүлэг: Авиа нэмэгдэх үзэгдэл"
-  },
-  ru: {
-    "제1장 총칙": "Глава 1: Общие положения",
-    "제2장 발음 변화에 따른 표준어 규정": "Глава 2: Нормы стандартных слов при фонетических изменениях",
-    "제3장 어휘 선택의 변화에 따른 표준어 규정": "Глава 3: Нормы стандартных слов при изменении словарного состава",
-    "제2장 자음과 모음": "Глава 2: Согласные и гласные",
-    "제3장 음의 길이": "Глава 3: Длина гласных",
-    "제4장 받침의 발음": "Глава 4: Произношение конечных согласных (патчим)",
-    "제5장 음의 동화": "Глава 5: Фонетическая ассимиляция",
-    "제6장 경음화": "Глава 6: Напряжение согласных (глоттализация)",
-    "제7장 음의 첨가": "Глава 7: Вставка звуков"
-  },
-  uz: {
-    "제1장 총칙": "1-bob: Umumiy qoidalar",
-    "제2장 발음 변화에 따른 표준어 규정": "2-bob: Talaffuz o'zgarishiga ko'ra standart so'z qoidalari",
-    "제3장 어휘 선택의 변화에 따른 표준어 규정": "3-bob: Lug'at boyligi tanloviga ko'ra standart so'z qoidalari",
-    "제2장 자음과 모음": "2-bob: Undosh va unlilar",
-    "제3장 음의 길이": "3-bob: Tovush uzunligi",
-    "제4장 받침의 발음": "4-bob: Bo'g'in oxiridagi undoshlar (batchim) talaffuzi",
-    "제5장 음의 동화": "5-bob: Tovushlarning o'xshashishi (assimilyatsiya)",
-    "제6장 경음화": "6-bob: Kuchli undoshga aylanish",
-    "제7장 음의 첨가": "7-bob: Tovush qo'shilishi"
-  },
-  ne: {
-    "제1장 총칙": "अध्याय १: सामान्य नियमहरू",
-    "제2장 발음 변화에 따른 표준어 규정": "अध्याय २: उच्चारण परिवर्तन अनुसार मानक शब्द नियमहरू",
-    "제3장 어휘 선택의 변화에 따른 표준어 규정": "अध्याय ३: शब्दावली चयनको परिवर्तन अनुसार मानक नियमहरू",
-    "제2장 자음과 모음": "अध्याय २: व्यञ्जन र स्वरवर्ण",
-    "제3장 음의 길이": "अध्याय ३: ध्वनिको लम्बाइ",
-    "제4장 받침의 발음": "अध्याय ४: अन्तिम व्यञ्जन (पात्छिम) को उच्चारण",
-    "제5장 음의 동화": "अध्याय ५: ध्वनि समीकरण",
-    "제6장 경음화": "अध्याय ६: कडा उच्चारण (तनावयुक्त ध्वनि)",
-    "제7장 음의 첨가": "अध्याय ७: ध्वनि थप"
-  }
-};
-
 /** Render beautiful formatted table of standard vs non-standard examples with Meanings */
 function RenderExampleTable({
   table,
@@ -657,15 +257,20 @@ function RenderExampleTable({
   const isMultiStandard = table.headers.includes("복수 표준어");
 
   const uiBase = UI_TEXTS.ko;
-  const uiFirst = firstTransLang ? (UI_TEXTS[firstTransLang] || null) : null;
-  const uiSecond = secondTransLang ? (UI_TEXTS[secondTransLang] || null) : null;
+  const headerLocales = Array.from(new Set([
+    primaryLang,
+    ...(primaryLang === "ko" ? [firstTransLang, secondTransLang] : [secondTransLang]),
+  ].filter((locale): locale is AnchorLanguage => !!locale)));
+  const renderUiHeader = (key: string) => headerLocales
+    .map((locale) => UI_TEXTS[locale]?.[key] as string | undefined)
+    .filter((label, index, labels): label is string => !!label && labels.indexOf(label) === index)
+    .map((label, index) => <span key={`${key}-${index}`} className={index ? "block text-[11px] font-normal text-slate-400" : ""}>{label}</span>);
   const noteHeaderIndex = table.headers.indexOf("비고");
   const noteHeader = (locale: AnchorLanguage | null | undefined) => locale
     ? table.auxTranslations?.[locale]?.[`h${noteHeaderIndex}`] || UI_TEXTS[locale]?.colNote || null
     : null;
   const noteHeaderLabels = [
-    primaryLang === "ko" ? uiBase.colNote : (noteHeader(primaryLang) || uiBase.colNote),
-    ...(primaryLang === "ko" ? [firstTransLang, secondTransLang] : [secondTransLang])
+    ...headerLocales
       .map((locale) => noteHeader(locale))
       .filter((label): label is string => !!label)
   ].filter((label, index, all) => all.indexOf(label) === index);
@@ -692,31 +297,13 @@ function RenderExampleTable({
               {isComparison ? (
                 <>
                   <th scope="col" className="px-3.5 py-2.5 font-bold">
-                    <span>{uiBase.colStandard}</span>
-                    {isDualMode && uiFirst && uiFirst.colStandard !== uiBase.colStandard && (
-                      <span className="block text-[11px] font-normal text-slate-400">{uiFirst.colStandard}</span>
-                    )}
-                    {secondTransLang && uiSecond && uiSecond.colStandard !== uiBase.colStandard && uiSecond.colStandard !== uiFirst?.colStandard && (
-                      <span className="block text-[10px] font-normal text-slate-400/80">{uiSecond.colStandard}</span>
-                    )}
+                    {renderUiHeader("colStandard")}
                   </th>
                   <th scope="col" className="px-3.5 py-2.5 font-bold text-indigo-600 dark:text-indigo-400">
-                    <span>{uiBase.colMeaning}</span>
-                    {isDualMode && uiFirst && uiFirst.colMeaning !== uiBase.colMeaning && (
-                      <span className="block text-[11px] font-normal text-slate-400">{uiFirst.colMeaning}</span>
-                    )}
-                    {secondTransLang && uiSecond && uiSecond.colMeaning !== uiBase.colMeaning && uiSecond.colMeaning !== uiFirst?.colMeaning && (
-                      <span className="block text-[10px] font-normal text-slate-400/80">{uiSecond.colMeaning}</span>
-                    )}
+                    {renderUiHeader("colMeaning")}
                   </th>
                   <th scope="col" className="px-3.5 py-2.5 font-bold text-slate-500">
-                    <span>{uiBase.colNonStandard}</span>
-                    {isDualMode && uiFirst && uiFirst.colNonStandard !== uiBase.colNonStandard && (
-                      <span className="block text-[11px] font-normal text-slate-400">{uiFirst.colNonStandard}</span>
-                    )}
-                    {secondTransLang && uiSecond && uiSecond.colNonStandard !== uiBase.colNonStandard && uiSecond.colNonStandard !== uiFirst?.colNonStandard && (
-                      <span className="block text-[10px] font-normal text-slate-400/80">{uiSecond.colNonStandard}</span>
-                    )}
+                    {renderUiHeader("colNonStandard")}
                   </th>
                   <th scope="col" className="px-3.5 py-2.5 font-bold text-slate-600 dark:text-slate-300">
                     {noteHeaderLabels.map((label, index) => <span key={`${index}-${label}`} className={index === 0 ? "" : index === 1 ? "block text-[11px] font-normal text-slate-400" : "block text-[10px] font-normal text-slate-400/80"}>{label}</span>)}
@@ -725,22 +312,10 @@ function RenderExampleTable({
               ) : isMultiStandard ? (
                 <>
                   <th scope="col" className="px-3.5 py-2.5 font-bold text-indigo-700 dark:text-indigo-300">
-                    <span>{uiBase.colMultiStandard}</span>
-                    {isDualMode && uiFirst && uiFirst.colMultiStandard !== uiBase.colMultiStandard && (
-                      <span className="block text-[11px] font-normal text-slate-400">{uiFirst.colMultiStandard}</span>
-                    )}
-                    {secondTransLang && uiSecond && uiSecond.colMultiStandard !== uiBase.colMultiStandard && uiSecond.colMultiStandard !== uiFirst?.colMultiStandard && (
-                      <span className="block text-[10px] font-normal text-slate-400/80">{uiSecond.colMultiStandard}</span>
-                    )}
+                    {renderUiHeader("colMultiStandard")}
                   </th>
                   <th scope="col" className="px-3.5 py-2.5 font-bold text-indigo-600 dark:text-indigo-400">
-                    <span>{uiBase.colMeaning}</span>
-                    {isDualMode && uiFirst && uiFirst.colMeaning !== uiBase.colMeaning && (
-                      <span className="block text-[11px] font-normal text-slate-400">{uiFirst.colMeaning}</span>
-                    )}
-                    {secondTransLang && uiSecond && uiSecond.colMeaning !== uiBase.colMeaning && uiSecond.colMeaning !== uiFirst?.colMeaning && (
-                      <span className="block text-[10px] font-normal text-slate-400/80">{uiSecond.colMeaning}</span>
-                    )}
+                    {renderUiHeader("colMeaning")}
                   </th>
                   <th scope="col" className="px-3.5 py-2.5 font-bold text-slate-600 dark:text-slate-300">
                     {noteHeaderLabels.map((label, index) => <span key={`${index}-${label}`} className={index === 0 ? "" : index === 1 ? "block text-[11px] font-normal text-slate-400" : "block text-[10px] font-normal text-slate-400/80"}>{label}</span>)}
@@ -749,7 +324,12 @@ function RenderExampleTable({
               ) : (
                 table.headers.map((h, idx) => (
                   <th key={idx} scope="col" className="px-3.5 py-2.5 font-bold text-slate-700 dark:text-slate-200">
-                    {h}
+                    {headerLocales.map((locale) => {
+                      const label = table.auxTranslations?.[locale]?.[`h${idx}`]
+                        || (h === "비고" ? UI_TEXTS[locale]?.colNote : h === "의미" ? UI_TEXTS[locale]?.colMeaning : undefined)
+                        || (locale === "ko" ? h : undefined);
+                      return label ? <span key={locale} className={locale === primaryLang ? "" : "block text-[11px] font-normal text-slate-400"}>{label}</span> : null;
+                    })}
                   </th>
                 ))
               )}
@@ -1181,6 +761,9 @@ export function KoreanStandardsView() {
   const [localeTranslations, setLocaleTranslations] = useState<Record<string, StandardsLocaleFile>>(() => cachedLocaleTranslations);
   const [auxLocaleTranslations, setAuxLocaleTranslations] = useState<Record<string, StandardsAuxLocaleFile>>(() => cachedAuxLocaleTranslations);
   const [loading, setLoading] = useState<boolean>(!cachedArticles);
+  const [localeAssetsLoading, setLocaleAssetsLoading] = useState<boolean>(() =>
+    locale !== "ko" || (secondaryLocales ?? []).some((code) => code !== "ko"),
+  );
 
   useEffect(() => {
     let active = true;
@@ -1346,12 +929,15 @@ export function KoreanStandardsView() {
       .map(async (code) => [code, await loadStandardsLocaleTranslation(code)] as const);
     const auxLocalePromises = requested.filter((code) => !["ko", "vi", "en", "ja", "zh-Hans", "zh-Hant"].includes(code))
       .map(async (code) => [code, await loadStandardsAuxTranslation(code)] as const);
-    Promise.all(articleLocalePromises)
-      .then((entries) => { if (active && entries.length) setLocaleTranslations((current) => ({ ...current, ...Object.fromEntries(entries) })); })
-      .catch((error) => console.error("Failed to load standards locale translation:", error));
-    Promise.all(auxLocalePromises)
-      .then((entries) => { if (active && entries.length) setAuxLocaleTranslations((current) => ({ ...current, ...Object.fromEntries(entries) })); })
-      .catch((error) => console.error("Failed to load standards auxiliary translation:", error));
+    setLocaleAssetsLoading(requested.length > 0);
+    Promise.all([Promise.all(articleLocalePromises), Promise.all(auxLocalePromises)])
+      .then(([articleEntries, auxEntries]) => {
+        if (!active) return;
+        if (articleEntries.length) setLocaleTranslations((current) => ({ ...current, ...Object.fromEntries(articleEntries) }));
+        if (auxEntries.length) setAuxLocaleTranslations((current) => ({ ...current, ...Object.fromEntries(auxEntries) }));
+      })
+      .catch((error) => console.error("Failed to load selected standards translations:", error))
+      .finally(() => { if (active) setLocaleAssetsLoading(false); });
     return () => { active = false; };
   }, [firstTransLang, secondTransLang]);
 
@@ -1369,6 +955,23 @@ export function KoreanStandardsView() {
     }
     return merged;
   }, [noteTranslations, auxLocaleTranslations]);
+
+  const mergedCommentaryParagraphs = useMemo(() => {
+    const merged: Record<string, Array<Record<string, string>>> = {};
+    for (const [artId, list] of Object.entries(commentaryParagraphs)) {
+      merged[artId] = list.map((p) => ({ ...p }));
+    }
+    for (const [locale, aux] of Object.entries(auxLocaleTranslations)) {
+      if (!aux.commentary) continue;
+      for (const [artId, paras] of Object.entries(aux.commentary)) {
+        if (!merged[artId]) continue;
+        paras.forEach((txt, idx) => {
+          if (merged[artId][idx] && txt) merged[artId][idx][locale] = txt;
+        });
+      }
+    }
+    return merged;
+  }, [commentaryParagraphs, auxLocaleTranslations]);
 
   const articlesForDisplay = useMemo(() => {
     return articles.map((article) => {
@@ -1430,7 +1033,7 @@ export function KoreanStandardsView() {
 
   // Always keep Korean base text prominent, with target language translation underneath
   const uiBase = UI_TEXTS.ko;
-  const uiPrimary = UI_TEXTS[primaryLang] || uiBase;
+  const uiPrimary = UI_TEXTS[primaryLang] || UI_TEXTS.en || uiBase;
   const uiFirst = firstTransLang ? (UI_TEXTS[firstTransLang] || null) : null;
   const uiSecond = secondTransLang ? (UI_TEXTS[secondTransLang] || null) : null;
   const uiTarget = uiFirst;
@@ -1450,14 +1053,15 @@ export function KoreanStandardsView() {
 
   // Available chapters for filter dropdown
   const availableChapters = useMemo(() => {
-    const chapters = new Set<string>();
+    const chapters = new Map<string, string>();
     for (const art of articles) {
       if (selectedPart === "all" || art.partNum === selectedPart) {
         const ch = art.i18n.ko.chapter;
-        if (ch) chapters.add(ch);
+        const number = ch.match(/^제(\d+)장/)?.[1];
+        if (ch && number) chapters.set(`p${art.partNum}c${number}`, ch);
       }
     }
-    return Array.from(chapters);
+    return Array.from(chapters, ([key, source]) => ({ key, source }));
   }, [selectedPart, articles]);
 
   // Filtered articles
@@ -1466,7 +1070,8 @@ export function KoreanStandardsView() {
       if (selectedPart !== "all" && art.partNum !== selectedPart) {
         return false;
       }
-      if (selectedChapter !== "all" && art.i18n.ko.chapter !== selectedChapter) {
+      const chapterNumber = art.i18n.ko.chapter.match(/^제(\d+)장/)?.[1];
+      if (selectedChapter !== "all" && `p${art.partNum}c${chapterNumber}` !== selectedChapter) {
         return false;
       }
       if (!searchQuery.trim()) {
@@ -1498,11 +1103,11 @@ export function KoreanStandardsView() {
 
 
 
-  if (loading) {
+  if (loading || localeAssetsLoading) {
     return (
       <div className="max-w-[1040px] mx-auto px-3 sm:px-4 py-12 flex flex-col items-center justify-center space-y-4">
         <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-indigo-600"></div>
-        <p className="text-sm text-slate-500 font-medium">표준어 규정 데이터 및 다국어 병기 사전을 불러오는 중입니다...</p>
+        <p className="text-sm text-slate-500 font-medium">{UI_TEXTS[primaryLang]?.loading || UI_TEXTS.en.loading}</p>
       </div>
     );
   }
@@ -1516,7 +1121,7 @@ export function KoreanStandardsView() {
           <div className="space-y-2">
             <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-indigo-50 dark:bg-indigo-950/70 text-indigo-700 dark:text-indigo-300 text-xs font-bold border border-indigo-200 dark:border-indigo-800 shadow-2xs">
               <span>📜</span>
-              <span>{primaryLang === "ko" ? "대한민국 국립국어원 공식 어문 규정" : (uiPrimary.badge || "National Institute of Korean Language Official Norms")}</span>
+              <span>{UI_TEXTS[primaryLang]?.badge || UI_TEXTS.en.badge}</span>
             </div>
             {/* Title: Primary on Top, Bilingual Underneath, Korean Reference */}
             <h1 className="text-2xl sm:text-3xl lg:text-4xl font-black text-slate-900 dark:text-slate-50 tracking-tight leading-snug">
@@ -1532,9 +1137,11 @@ export function KoreanStandardsView() {
                       </span>
                     );
                   })}
-                  <span className="block mt-1 text-sm sm:text-base font-semibold text-slate-500 dark:text-slate-400">
-                    {uiBase.title}
-                  </span>
+                  {showBilingual && activeSecondaryLocales.includes("ko") && (
+                    <span className="block mt-1 text-sm sm:text-base font-semibold text-slate-500 dark:text-slate-400">
+                      {uiBase.title}
+                    </span>
+                  )}
                 </>
               ) : (
                 <>
@@ -1566,9 +1173,9 @@ export function KoreanStandardsView() {
                       </p>
                     );
                   })}
-                  <p className="text-slate-500 dark:text-slate-400 text-xs">
-                    {uiBase.subtitle}
-                  </p>
+                  {showBilingual && activeSecondaryLocales.includes("ko") && (
+                    <p className="text-slate-500 dark:text-slate-400 text-xs">{uiBase.subtitle}</p>
+                  )}
                 </>
               ) : (
                 <>
@@ -1640,12 +1247,13 @@ export function KoreanStandardsView() {
                 {primaryLang === "ko" ? uiBase.allChapters : (uiPrimary.allChapters || uiBase.allChapters)}
                 {isDualMode && uiTarget && uiTarget.allChapters !== (uiPrimary.allChapters || uiBase.allChapters) ? ` (${uiTarget.allChapters})` : ""}
               </option>
-              {availableChapters.map((ch) => {
-                const trPrimary = primaryLang !== "ko" ? (CHAPTER_TRANSLATIONS[primaryLang]?.[ch] || ch) : ch;
-                const trTarget = targetLang ? (CHAPTER_TRANSLATIONS[targetLang]?.[ch] || ch) : null;
+              {availableChapters.map(({ key, source }) => {
+                const trPrimary = primaryLang !== "ko" ? (UI_TEXTS[primaryLang]?.chapters?.[key] || source) : (showBilingual && activeSecondaryLocales.includes("ko") ? source : UI_TEXTS.ko.chapters[key] || source);
+                const secondaryChapterLang = primaryLang === "ko" ? firstTransLang : secondTransLang;
+                const trTarget = secondaryChapterLang ? (UI_TEXTS[secondaryChapterLang]?.chapters?.[key] || null) : null;
                 const label = isDualMode && trTarget && trTarget !== trPrimary ? `${trPrimary} (${trTarget})` : trPrimary;
                 return (
-                  <option key={ch} value={ch}>
+                  <option key={key} value={key}>
                     {label}
                   </option>
                 );
@@ -1676,17 +1284,17 @@ export function KoreanStandardsView() {
             <div className="text-center py-12 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-8 space-y-3">
               <div className="text-3xl">🔍</div>
               <h3 className="text-base font-bold text-slate-800 dark:text-slate-200">
-                {uiBase.noMatchTitle}
+                {uiPrimary.noMatchTitle}
               </h3>
               <p className="text-xs text-slate-500 dark:text-slate-400">
-                {uiBase.noMatchDesc}
+                {uiPrimary.noMatchDesc}
               </p>
               <button
                 type="button"
                 onClick={() => { setSelectedPart("all"); setSelectedChapter("all"); setSearchQuery(""); }}
                 className="mt-2 px-4 py-1.5 text-xs font-semibold text-indigo-600 bg-indigo-50 dark:bg-indigo-950/50 hover:bg-indigo-100 dark:hover:bg-indigo-900/50 rounded-lg transition"
               >
-                {uiBase.resetFilter}
+                {uiPrimary.resetFilter}
               </button>
             </div>
           ) : (
@@ -1730,7 +1338,7 @@ export function KoreanStandardsView() {
                           {secondTransLang && secondTrans?.part && (
                             <span className="opacity-80 font-medium text-[11px]">· {secondTrans.part}</span>
                           )}
-                          {primaryLang !== "ko" && secondTransLang !== "ko" && koTrans?.part && (
+                          {primaryLang !== "ko" && showBilingual && activeSecondaryLocales.includes("ko") && koTrans?.part && (
                             <span className="opacity-60 font-normal text-[10px]">· {koTrans.part}</span>
                           )}
                         </div>
@@ -1742,7 +1350,7 @@ export function KoreanStandardsView() {
                             {secondTransLang && secondTrans?.chapter && (
                               <span className="opacity-80 font-medium text-[11px] text-slate-500">· {secondTrans.chapter}</span>
                             )}
-                            {primaryLang !== "ko" && secondTransLang !== "ko" && koTrans?.chapter && (
+                            {primaryLang !== "ko" && showBilingual && activeSecondaryLocales.includes("ko") && koTrans?.chapter && (
                               <span className="opacity-60 font-normal text-[10px] text-slate-400">· {koTrans.chapter}</span>
                             )}
                           </div>
@@ -1755,7 +1363,7 @@ export function KoreanStandardsView() {
                             {secondTransLang && secondTrans?.section && (
                               <span className="opacity-80 font-medium text-[11px] text-slate-400">· {secondTrans.section}</span>
                             )}
-                            {primaryLang !== "ko" && secondTransLang !== "ko" && koTrans?.section && (
+                            {primaryLang !== "ko" && showBilingual && activeSecondaryLocales.includes("ko") && koTrans?.section && (
                               <span className="opacity-60 font-normal text-[10px] text-slate-400">· {koTrans.section}</span>
                             )}
                           </div>
@@ -1765,7 +1373,7 @@ export function KoreanStandardsView() {
                       {/* Article ID & Accordion Indicator */}
                       <div className="flex items-center gap-2 flex-wrap">
                         <span className={`text-xs px-2 py-0.5 rounded-full font-bold transition ${isArticleExpanded ? "bg-indigo-600 text-white" : "bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300"}`}>
-                          {isArticleExpanded ? "▲ 접기" : "▼ 펼치기"}
+                          {isArticleExpanded ? (uiPrimary.collapseArticle || "Collapse") : (uiPrimary.expandArticle || "Expand")}
                         </span>
                         <span className="text-xs font-mono font-bold text-indigo-600 dark:text-indigo-400 bg-indigo-50 dark:bg-indigo-950/50 px-2 py-0.5 rounded">
                           {primaryLang !== "ko" ? (firstTrans?.title || `Article ${art.articleNum}`) : (koTrans?.title || `제${art.articleNum}항`)}
@@ -1775,7 +1383,7 @@ export function KoreanStandardsView() {
                             {secondTrans.title}
                           </span>
                         )}
-                        {primaryLang !== "ko" && secondTransLang !== "ko" && koTrans?.title && (
+                        {primaryLang !== "ko" && showBilingual && activeSecondaryLocales.includes("ko") && koTrans?.title && (
                           <span className="text-[10px] font-mono text-slate-500 dark:text-slate-400 bg-slate-50 dark:bg-slate-800 px-1.5 py-0.5 rounded border border-slate-200 dark:border-slate-700">
                             {koTrans.title}
                           </span>
@@ -1797,10 +1405,10 @@ export function KoreanStandardsView() {
                                 {formatPhoneticLengthMark(firstTrans?.rule || koTrans?.rule || "")}
                               </div>
                               {/* Layer 2: Korean ALWAYS directly underneath */}
-                              {koTrans?.rule && (
+                              {koTrans?.rule && showBilingual && activeSecondaryLocales.includes("ko") && (
                                 <div className="pt-2">
                                   <div className="text-xs sm:text-sm font-medium text-slate-700 dark:text-slate-300 bg-indigo-50/50 dark:bg-indigo-950/40 p-3 rounded-lg border border-indigo-100 dark:border-indigo-900/40 leading-relaxed">
-                                    <span className="font-bold text-indigo-700 dark:text-indigo-300 mr-1.5">한국어 원문:</span>
+                                    <span className="font-bold text-indigo-700 dark:text-indigo-300 mr-1.5">{uiPrimary.koreanSourceLabel || "Korean Original:"}</span>
                                     {formatPhoneticLengthMark(koTrans.rule)}
                                   </div>
                                 </div>
@@ -1846,8 +1454,10 @@ export function KoreanStandardsView() {
                     <div className="border-t border-slate-100 dark:border-slate-800 p-5 sm:p-6 space-y-6 bg-slate-50/40 dark:bg-slate-900/40">
                     {/* Explanation Section */}
                     {(koTrans?.explanation || (targetTrans && targetTrans.explanation)) && (() => {
-                      const parasList = commentaryParagraphs[art.id] || [];
+                      const parasList = mergedCommentaryParagraphs[art.id] || [];
                       const hasStructuredParas = parasList.length > 0;
+                      const hasCompleteFirstParas = !!firstTransLang && hasStructuredParas && parasList.every((paragraph) => !!paragraph[firstTransLang]?.trim());
+                      const hasCompleteSecondParas = !!secondTransLang && hasStructuredParas && parasList.every((paragraph) => !!paragraph[secondTransLang]?.trim());
 
                       return (
                         <div className="space-y-3 pt-1">
@@ -1868,8 +1478,13 @@ export function KoreanStandardsView() {
                             {hasStructuredParas ? (
                               parasList.map((pObj, pIdx) => {
                                 const koPara = pObj.ko;
-                                const fPara = firstTransLang ? (pObj[firstTransLang] || "") : "";
-                                const sPara = secondTransLang ? (pObj[secondTransLang] || "") : "";
+                                const fPara = firstTransLang
+                                  ? (hasCompleteFirstParas ? pObj[firstTransLang] : (pIdx === 0 ? firstTrans?.explanation || "" : ""))
+                                  : "";
+                                const sPara = secondTransLang
+                                  ? (hasCompleteSecondParas ? pObj[secondTransLang] : (pIdx === 0 ? secondTrans?.explanation || "" : ""))
+                                  : "";
+                                if (primaryLang !== "ko" && !fPara && !(showBilingual && activeSecondaryLocales.includes("ko") && koPara) && !sPara) return null;
 
                                 return (
                                   <div
@@ -1879,12 +1494,11 @@ export function KoreanStandardsView() {
                                     {primaryLang !== "ko" ? (
                                       <>
                                         {/* Main Language Paragraph ON TOP */}
-                                        <RenderFormattedCommentary text={fPara || koPara} />
+                                        {fPara && <RenderFormattedCommentary text={fPara} />}
 
-                                        {/* Korean Reference Paragraph ALWAYS NEXT */}
-                                        {koPara && (
+                                        {showBilingual && activeSecondaryLocales.includes("ko") && koPara && (
                                           <div className="pt-2 border-t border-amber-200/40 dark:border-amber-900/30 text-xs sm:text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
-                                            <span className="font-bold text-slate-700 dark:text-slate-300 mr-1">한국어 원문:</span>
+                                            <span className="font-bold text-slate-700 dark:text-slate-300 mr-1">{uiPrimary.koreanSourceLabel || "Korean Original:"}</span>
                                             <RenderFormattedCommentary text={koPara} isSecondary />
                                           </div>
                                         )}
@@ -1903,7 +1517,8 @@ export function KoreanStandardsView() {
 
                                         {/* Secondary Language Paragraphs UNDERNEATH */}
                                         {showBilingual && activeSecondaryLocales.map((secCode) => {
-                                          const secPara = pObj[secCode] || (pIdx === 0 ? art.i18n[secCode]?.explanation : "");
+                                          const completeSecondaryParagraphs = parasList.length > 0 && parasList.every((paragraph) => !!paragraph[secCode]?.trim());
+                                          const secPara = completeSecondaryParagraphs ? pObj[secCode] : (pIdx === 0 ? art.i18n[secCode]?.explanation : "");
                                           if (!secPara || secPara === koPara) return null;
                                           const langMeta = ANCHOR_LANGUAGES.find(a => a.code === secCode);
                                           return (
@@ -2033,8 +1648,8 @@ export function KoreanStandardsView() {
       </main>
       {/* Footer Info */}
       <footer className="text-center py-6 text-xs text-slate-400 dark:text-slate-500 space-y-1">
-        <p>대한민국 국립국어원 표준어 규정 (문체부 고시 제2017-13호 등 공인 규범 완비)</p>
-        <p className="font-mono text-[11px]">LIFE.HELP Standard Korean Learning Portal · 88-Language Dual Display</p>
+        <p>{UI_TEXTS[primaryLang]?.badge || UI_TEXTS.en.badge}</p>
+        <p className="font-mono text-[11px]">LIFE.HELP · 89</p>
       </footer>
     </div>
   );
