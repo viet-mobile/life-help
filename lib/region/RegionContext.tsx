@@ -1,5 +1,6 @@
 "use client";
 
+import { HOSTED_COUNTRY_SLUGS } from "./hostedCountries";
 import React, {
   createContext,
   useCallback,
@@ -75,6 +76,7 @@ export function getDomainCountryCode(initialCountry?: string | null): CountryCod
 export function buildCountryPortalUrl(targetCountry: CountryCode): string | null {
   if (typeof window === "undefined") return null;
   const targetSlug = getCountrySlugByCode(targetCountry);
+  if (!HOSTED_COUNTRY_SLUGS.has(targetSlug)) return null; // region-data-only country: stay on the current host
   const { hostname, pathname, search, hash } = window.location;
   const lowerHost = hostname.toLowerCase();
 
@@ -109,8 +111,13 @@ function readCookieRegion(domainCountry?: CountryCode): RegionItem | null {
   return null;
 }
 
+// A saved region is usable on this domain if it belongs to it, or to a region-data-only country (no host of its own to switch to).
+function regionFitsDomain(c: string | undefined, domainCountry?: CountryCode): boolean {
+  return !domainCountry || !c || c === domainCountry || !HOSTED_COUNTRY_SLUGS.has(getCountrySlugByCode(c));
+}
+
 function getClientRegionSnapshot(domainCountry?: CountryCode): RegionItem {
-  if (cachedRegion && (!domainCountry || !cachedRegion.country || cachedRegion.country === domainCountry)) {
+  if (cachedRegion && regionFitsDomain(cachedRegion.country, domainCountry)) {
     return cachedRegion;
   }
   try {
@@ -132,7 +139,7 @@ function getClientRegionSnapshot(domainCountry?: CountryCode): RegionItem {
     const saved = localStorage.getItem(REGION_STORAGE_KEY);
     if (saved) {
       const parsed = JSON.parse(saved);
-      if (parsed && parsed.sido && (!domainCountry || !parsed.country || parsed.country === domainCountry)) {
+      if (parsed && parsed.sido && regionFitsDomain(parsed.country, domainCountry)) {
         cachedRegion = parsed;
         return parsed;
       }
@@ -453,7 +460,7 @@ function RegionSelectorModal({
             </span>
           </div>
           <div className="flex items-center gap-2 shrink-0 ml-2">
-            {country !== domainCountryCode && (
+            {country !== domainCountryCode && HOSTED_COUNTRY_SLUGS.has(getCountrySlugByCode(country)) && (
               <span className="rounded-full bg-blue-700 px-2.5 py-0.5 text-[11px] font-bold text-white shadow-2xs">
                 🌐 {getCountrySlugByCode(country)}.life.help ↗
               </span>

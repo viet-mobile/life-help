@@ -16,12 +16,26 @@ import { KoreanTraditionalPattern } from "./KoreanTraditionalPattern";
 import { getPatternForTarget } from "@/lib/learn/traditionalPatterns";
 import { RichText } from "./RichText";
 import { getOfficialWebsiteBadge } from "@/lib/learn/dailyInsights/officialWebsiteI18n";
+import { resolveCountryFromHost } from "@/lib/country/CountryContext";
+
+const COUNTRY_LIFE_366_SLUGS = new Set([
+  "japan",
+  "taiwan",
+  "vietnam",
+  "philippines",
+  "thailand",
+  "indonesia",
+  "russia",
+  "china",
+  "us",
+]);
 
 interface DailyInsightCardProps {
   domain: DomainType;
   insight: DailyInsight;
   locale?: string;
   secondaryLocales?: string[];
+  country?: string;
   className?: string;
 }
 
@@ -110,6 +124,7 @@ export function DailyInsightCard({
   insight: initialInsight,
   locale: propLocale = "ko",
   secondaryLocales: propSecondaryLocales,
+  country: propCountry,
   className = "",
 }: DailyInsightCardProps) {
   const optionalSite = useOptionalSite();
@@ -119,6 +134,13 @@ export function DailyInsightCard({
   const [overlayFailed, setOverlayFailed] = useState<Record<string, boolean>>({});
   const [randomSeed, setRandomSeed] = useState<number | null>(null);
   const [tipOverlays, setTipOverlays] = useState<Record<string, Record<string, { title?: string; summary?: string; principle?: string; example?: string; actionItem?: string }>>>({});
+  const [countryLifeItems, setCountryLifeItems] = useState<DailyInsight[] | null>(null);
+  const [countryTipOverlays, setCountryTipOverlays] = useState<Record<string, Record<string, { title?: string; summary?: string; principle?: string; example?: string; actionItem?: string }>>>({});
+
+  const activeCountry = useMemo(() => {
+    const raw = (propCountry || (mounted && typeof window !== "undefined" ? resolveCountryFromHost(window.location.hostname) : "") || "").toLowerCase();
+    return COUNTRY_LIFE_366_SLUGS.has(raw) ? raw : "";
+  }, [propCountry, mounted]);
 
   useEffect(() => {
     setMounted(true);
@@ -162,17 +184,20 @@ export function DailyInsightCard({
   };
 
   const domainItems = INSIGHT_MAP[domain] || INSIGHT_MAP.life;
-  const randomCandidate = mounted && randomSeed !== null ? domainItems[randomSeed % domainItems.length] : null;
+  const useCountryLife = domain === "life" && !!activeCountry && !!countryLifeItems && countryLifeItems.length > 0;
+  const activePool = useCountryLife ? countryLifeItems! : domainItems;
+  const randomCandidate = mounted && randomSeed !== null ? activePool[randomSeed % activePool.length] : null;
   const candKey = randomCandidate?.id ? getBaseId(randomCandidate.id) : "";
+  const activeOverlaySource = useCountryLife ? countryTipOverlays : tipOverlays;
   const candHasTranslation = !!(
     randomCandidate &&
-    (isKo || tipOverlays[activeLocale]?.[randomCandidate.id] || (candKey && tipOverlays[activeLocale]?.[candKey]))
+    (useCountryLife || isKo || activeOverlaySource[activeLocale]?.[randomCandidate.id] || (candKey && activeOverlaySource[activeLocale]?.[candKey]))
   );
   const baseInsight = candHasTranslation && randomCandidate ? randomCandidate : initialInsight;
 
   const baseKey = baseInsight.id ? getBaseId(baseInsight.id) : "";
   const activeOverlay = !isKo
-    ? ((baseInsight.id ? tipOverlays[activeLocale]?.[baseInsight.id] : null) || (baseKey ? tipOverlays[activeLocale]?.[baseKey] : null) || null)
+    ? ((baseInsight.id ? activeOverlaySource[activeLocale]?.[baseInsight.id] : null) || (baseKey ? activeOverlaySource[activeLocale]?.[baseKey] : null) || null)
     : null;
   const insight = activeOverlay
     ? {
@@ -207,6 +232,39 @@ export function DailyInsightCard({
     return [];
   }, [propSecondaryLocales, optionalSite, clientSec, activeLocale, isKo]);
 
+  // Dynamically load country-specific 366 living info + localized overlays when on a country portal
+  useEffect(() => {
+    if (!mounted || domain !== "life" || !activeCountry) {
+      setCountryLifeItems(null);
+      return;
+    }
+    let cancelled = false;
+    fetch(`/daily-tips/countries/${activeCountry}/ko.json`)
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (!cancelled && Array.isArray(data) && data.length > 0) {
+          setCountryLifeItems(data as DailyInsight[]);
+        }
+      })
+      .catch(() => undefined);
+
+    const neededLocales = [activeLocale, ...effectiveSecondaryLocales].filter((l) => l && l !== "ko");
+    neededLocales.forEach((loc) => {
+      if (countryTipOverlays[loc]) return;
+      fetch(`/daily-tips/countries/${activeCountry}/${loc}.json`)
+        .then((res) => (res.ok ? res.json() : null))
+        .then((data) => {
+          if (!cancelled && data && typeof data === "object" && !Array.isArray(data)) {
+            setCountryTipOverlays((prev) => ({ ...prev, [loc]: data }));
+          }
+        })
+        .catch(() => undefined);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [mounted, domain, activeCountry, activeLocale, effectiveSecondaryLocales, countryTipOverlays]);
+
   // Dynamically load static 88-language daily tips overlay for physics and chemistry
   useEffect(() => {
     if (!mounted) return;
@@ -234,11 +292,11 @@ export function DailyInsightCard({
 
   const secondaryInsights: { locale: Locale; insight: DailyInsight }[] = useMemo(() => {
     if (!mounted || effectiveSecondaryLocales.length === 0) return [];
-    const koBase = (INSIGHT_MAP[domain] || INSIGHT_MAP.life).find((it) => it.id === baseInsight.id) || baseInsight;
+    const koBase = (activePool.find((it) => it.id === baseInsight.id)) || baseInsight;
     return effectiveSecondaryLocales.map((loc: Locale) => {
       if (loc === "ko") return { locale: loc, insight: koBase };
       const secKey = koBase.id ? getBaseId(koBase.id) : "";
-      const secOv = (koBase.id ? tipOverlays[loc]?.[koBase.id] : null) || (secKey ? tipOverlays[loc]?.[secKey] : null) || null;
+      const secOv = (koBase.id ? activeOverlaySource[loc]?.[koBase.id] : null) || (secKey ? activeOverlaySource[loc]?.[secKey] : null) || null;
       const mergedSec = secOv
         ? {
             ...koBase,
@@ -251,7 +309,7 @@ export function DailyInsightCard({
         : koBase;
       return { locale: loc, insight: mergedSec };
     });
-  }, [mounted, effectiveSecondaryLocales, domain, baseInsight, tipOverlays]);
+  }, [mounted, effectiveSecondaryLocales, activePool, baseInsight, activeOverlaySource]);
 
   // Tagline from locale data (covers 89 languages) or fallback
   const domainTagline = locData?.brand_taglines?.[domain]?.tagline;
