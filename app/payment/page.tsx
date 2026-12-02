@@ -1,5 +1,6 @@
 "use client";
 
+import { purchasePlan, restoreStorePurchases } from "@/lib/billing/purchases";
 import { useState } from "react";
 import Link from "next/link";
 import { LanguageSwitcher } from "@/components/shared/LanguageSwitcher";
@@ -84,56 +85,25 @@ export default function PaymentPage() {
     setTimeout(() => setRestoreToast(""), 3500);
   };
 
+  const flash = (key: string, ms = 4500) => {
+    setRestoreToast(bi(key));
+    setTimeout(() => setRestoreToast(""), ms);
+  };
+
   const handleRestorePurchases = async () => {
     setRestoring(true);
     try {
-      const cap = (window as unknown as {
-        Capacitor?: {
-          isNativePlatform?: () => boolean;
-          Plugins?: { Purchases?: { restorePurchases: () => Promise<void> } };
-        };
-      }).Capacitor;
-      if (cap?.isNativePlatform?.() && cap.Plugins?.Purchases) {
-        await cap.Plugins.Purchases.restorePurchases();
-      } else {
-        await new Promise((r) => setTimeout(r, 1000));
-      }
-      setRestoreToast(bi("restoreOk"));
-      setTimeout(() => setRestoreToast(""), 3500);
-    } catch {
-      setRestoreToast(bi("restoreNone"));
-      setTimeout(() => setRestoreToast(""), 3500);
+      const r = await restoreStorePurchases();
+      flash(r === "ok" ? "restoreOk" : r === "unavailable" ? "storeOnly" : r === "signin" ? "signInFirst" : "restoreNone", 3500);
     } finally {
       setRestoring(false);
     }
   };
 
   const handleSubscribe = async () => {
-    const plan = SUBSCRIPTION_PLANS[selectedPlan];
-    const cap = (window as unknown as {
-      Capacitor?: {
-        isNativePlatform?: () => boolean;
-        getPlatform?: () => string;
-        Plugins?: { Purchases?: { purchaseStoreProduct?: (o: { productIdentifier: string }) => Promise<unknown> } };
-      };
-    }).Capacitor;
-    const purchases = cap?.Plugins?.Purchases;
-    if (!cap?.isNativePlatform?.() || !purchases?.purchaseStoreProduct) {
-      setRestoreToast(bi("storeOnly"));
-      setTimeout(() => setRestoreToast(""), 4500);
-      return;
-    }
-    const ios = cap.getPlatform?.() === "ios";
-    const productIdentifier = billingCycle === "annual"
-      ? (ios ? plan.appleAnnualProductId : plan.googleAnnualProductId)
-      : (ios ? plan.appleMonthlyProductId : plan.googleMonthlyProductId);
-    try {
-      await purchases.purchaseStoreProduct({ productIdentifier });
-      setRestoreToast(bi("purchaseOk"));
-    } catch {
-      setRestoreToast(bi("purchaseFail"));
-    }
-    setTimeout(() => setRestoreToast(""), 4500);
+    const r = await purchasePlan(selectedPlan, billingCycle);
+    if (r === "cancelled") return;
+    flash(r === "ok" ? "purchaseOk" : r === "unavailable" ? "storeOnly" : r === "signin" ? "signInFirst" : "purchaseFail");
   };
 
   return (
