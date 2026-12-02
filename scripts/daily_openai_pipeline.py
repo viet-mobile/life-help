@@ -1,8 +1,12 @@
 #!/usr/bin/env python3
 """
 daily_openai_pipeline.py
-Overnight automated 55-question authoring + 89-language OpenAI translation pipeline.
-Uses OPENAI_API_KEY from .env.local (zero dependency on Anthropic or Gemini credits).
+Overnight automated 55-question authoring + 89-language dual-provider translation pipeline.
+Budget-aware workload split (5:1 ratio):
+  - Anthropic (claude-haiku-5-5): ~83% (73/88 non-ko locales) — $200 budget
+  - OpenAI (gpt-4o-mini): ~17% (15/88 non-ko locales) — $40 budget
+Includes automatic cross-provider fallback if either provider errors or hits quota.
+Uses ANTHROPIC_API_KEY and OPENAI_API_KEY from .env.local (zero dependency on Gemini credits).
 Usage:
   /usr/bin/python3 scripts/daily_openai_pipeline.py [YYYYMMDD ...]
 If no dates are given, runs for today (KST) — generating source_55/110 if missing,
@@ -24,14 +28,23 @@ QUESTIONS_DIR = BASE_DIR / "questions" / "daily"
 LEARN_DIR = BASE_DIR / "lib" / "learn" / "content" / "daily"
 ENV_FILE = BASE_DIR / ".env.local"
 
-def load_openai_key() -> str:
-    if os.environ.get("OPENAI_API_KEY"):
-        return os.environ["OPENAI_API_KEY"]
+# 15 languages (~17% of 88 non-ko) assigned to OpenAI ($40 budget);
+# remaining 73 languages (~83%) assigned to Anthropic ($200 budget) -> 5:1 ratio.
+OPENAI_LOCALES = {
+    "en", "es", "fr", "de", "pt", "it", "nl", "pl", "tr", "ru", "uk", "id", "ms", "tl", "sv"
+}
+
+def load_env_keys() -> dict[str, str]:
+    keys = {}
     if ENV_FILE.exists():
         for line in ENV_FILE.read_text(encoding="utf-8").splitlines():
-            if line.startswith("OPENAI_API_KEY="):
-                return line.split("=", 1)[1].strip().strip('"').strip("'")
-    raise RuntimeError("OPENAI_API_KEY not found in environment or .env.local")
+            if "=" in line and not line.strip().startswith("#"):
+                k, v = line.strip().split("=", 1)
+                keys[k] = v.strip().strip('"').strip("'")
+    for k in ("OPENAI_API_KEY", "ANTHROPIC_API_KEY"):
+        if os.environ.get(k):
+            keys[k] = os.environ[k]
+    return keys
 
 def load_locales() -> tuple[list[str], dict[str, str]]:
     reg = (BASE_DIR / "messages" / "registry.ts").read_text(encoding="utf-8")
@@ -42,8 +55,8 @@ def load_locales() -> tuple[list[str], dict[str, str]]:
         names[m2.group(1)] = f"{m2.group(3)} / {m2.group(2)}"
     return locales, names
 
-def call_openai(api_key: str, lang: str, lang_name: str, items_payload: dict) -> dict:
-    prompt = (
+def build_translation_prompt(lang: str, lang_name: str, items_payload: dict) -> str:
+    return (
         f"Translate these educational daily thinking questions from Korean into '{lang_name}' (locale: {lang}).\n"
         "Rules:\n"
         "- Translate 'title', 'concept', 'question', 'options' (array of strings, exact same length), "
@@ -53,6 +66,18 @@ def call_openai(api_key: str, lang: str, lang_name: str, items_payload: dict) ->
         "- Return ONLY a valid JSON object mapping each item id to its translated object.\n\n"
         + json.dumps(items_payload, ensure_ascii=False)
     )
+
+def parse_json_object(text: str) -> dict:
+    cleaned = text.strip()
+    if cleaned.startswith("```"):
+        cleaned = re.sub(r"^```(?:json)?\s*", "", cleaned)
+        cleaned = re.sub(r"\s*```$", "", cleaned)
+    return json.loads(cleaned)
+
+def call_openai(api_key: str, lang: str, lang_name: str, items_payload: dict) -> dict:
+    if not api_key:
+        return {}
+    prompt = build_translation_prompt(lang, lang_name, items_payload)
     for attempt in range(4):
         try:
             req = urllib.request.Request(
@@ -67,20 +92,63 @@ def call_openai(api_key: str, lang: str, lang_name: str, items_payload: dict) ->
             )
             with urllib.request.urlopen(req, timeout=75) as r:
                 data = json.load(r)
-            return json.loads(data["choices"][0]["message"]["content"])
+            return parse_json_object(data["choices"][0]["message"]["content"])
         except Exception:
             if attempt == 3:
                 return {}
     return {}
 
-def translate_date(date_str: str, api_key: str, locales: list[str], lang_names: dict[str, str], workers: int = 20):
+def call_anthropic(api_key: str, lang: str, lang_name: str, items_payload: dict) -> dict:
+    if not api_key:
+        return {}
+    prompt = build_translation_prompt(lang, lang_name, items_payload)
+    for attempt in range(4):
+        try:
+            req = urllib.request.Request(
+                "https://api.anthropic.com/v1/messages",
+                data=json.dumps({
+                    "model": "claude-haiku-5-5",
+                    "max_tokens": 8192,
+                    "temperature": 0.2,
+                    "messages": [{"role": "user", "content": prompt}],
+                }).encode("utf-8"),
+                headers={
+                    "x-api-key": api_key,
+                    "anthropic-version": "2023-06-01",
+                    "content-type": "application/json",
+                },
+            )
+            with urllib.request.urlopen(req, timeout=75) as r:
+                data = json.load(r)
+            text = "".join(b.get("text", "") for b in data.get("content", []) if b.get("type") == "text")
+            return parse_json_object(text)
+        except Exception:
+            if attempt == 3:
+                return {}
+    return {}
+
+def translate_chunk(keys: dict[str, str], lang: str, lang_name: str, items_payload: dict) -> dict:
+    use_openai_first = lang in OPENAI_LOCALES
+    if use_openai_first:
+        res = call_openai(keys.get("OPENAI_API_KEY", ""), lang, lang_name, items_payload)
+        if not res:
+            res = call_anthropic(keys.get("ANTHROPIC_API_KEY", ""), lang, lang_name, items_payload)
+        return res
+    res = call_anthropic(keys.get("ANTHROPIC_API_KEY", ""), lang, lang_name, items_payload)
+    if not res:
+        res = call_openai(keys.get("OPENAI_API_KEY", ""), lang, lang_name, items_payload)
+    return res
+
+def translate_date(date_str: str, keys: dict[str, str], locales: list[str], lang_names: dict[str, str], workers: int = 20):
     date_dir = QUESTIONS_DIR / date_str
     src_file = date_dir / "source_110.json"
     if not src_file.exists():
         src_file = date_dir / "source_55.json"
     if not src_file.exists():
         print(f"[{date_str}] Generating source questions via daily_thinking_author.py...")
-        subprocess.run(["/usr/bin/python3", str(BASE_DIR / "scripts" / "daily_thinking_author.py"), date_str], check=True)
+        sub_env = dict(os.environ)
+        sub_env.update({k: v for k, v in keys.items() if v})
+        subprocess.run(["/usr/bin/python3", str(BASE_DIR / "scripts" / "daily_thinking_author.py"), date_str], check=True, env=sub_env)
         src_file = date_dir / "source_110.json" if (date_dir / "source_110.json").exists() else (date_dir / "source_55.json")
 
     source_items = json.loads(src_file.read_text(encoding="utf-8"))
@@ -108,7 +176,9 @@ def translate_date(date_str: str, api_key: str, locales: list[str], lang_names: 
                 pass
         todo_langs.append(lang)
 
-    print(f"[{date_str}] Source items: {len(source_items)}, todo_langs: {len(todo_langs)}")
+    openai_count = sum(1 for l in todo_langs if l in OPENAI_LOCALES)
+    anthropic_count = len(todo_langs) - openai_count
+    print(f"[{date_str}] Source items: {len(source_items)}, todo_langs: {len(todo_langs)} (Anthropic: {anthropic_count}, OpenAI: {openai_count})")
     if not todo_langs:
         return
 
@@ -132,7 +202,7 @@ def translate_date(date_str: str, api_key: str, locales: list[str], lang_names: 
             tasks.append((lang, payload))
 
     with ThreadPoolExecutor(max_workers=workers) as ex:
-        futs = {ex.submit(call_openai, api_key, lang, lang_names.get(lang, lang), payload): (lang, payload) for lang, payload in tasks}
+        futs = {ex.submit(translate_chunk, keys, lang, lang_names.get(lang, lang), payload): (lang, payload) for lang, payload in tasks}
         done = 0
         for fut in as_completed(futs):
             lang, payload = futs[fut]
@@ -166,11 +236,13 @@ def translate_date(date_str: str, api_key: str, locales: list[str], lang_names: 
     print(f"[{date_str}] Completed {len(todo_langs)} languages!")
 
 def main():
-    api_key = load_openai_key()
+    keys = load_env_keys()
+    if not keys.get("OPENAI_API_KEY") and not keys.get("ANTHROPIC_API_KEY"):
+        raise RuntimeError("Neither OPENAI_API_KEY nor ANTHROPIC_API_KEY found in environment or .env.local")
     locales, lang_names = load_locales()
     dates = sys.argv[1:] if len(sys.argv) > 1 else [datetime.now().strftime("%Y%m%d")]
     for d in dates:
-        translate_date(d, api_key, locales, lang_names)
+        translate_date(d, keys, locales, lang_names)
 
 if __name__ == "__main__":
     main()
