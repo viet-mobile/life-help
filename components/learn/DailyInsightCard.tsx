@@ -18,18 +18,6 @@ import { RichText } from "./RichText";
 import { getOfficialWebsiteBadge } from "@/lib/learn/dailyInsights/officialWebsiteI18n";
 import { resolveCountryFromHost } from "@/lib/country/CountryContext";
 
-const COUNTRY_LIFE_366_SLUGS = new Set([
-  "japan",
-  "taiwan",
-  "vietnam",
-  "philippines",
-  "thailand",
-  "indonesia",
-  "russia",
-  "china",
-  "us",
-]);
-
 interface DailyInsightCardProps {
   domain: DomainType;
   insight: DailyInsight;
@@ -139,7 +127,7 @@ export function DailyInsightCard({
 
   const activeCountry = useMemo(() => {
     const raw = (propCountry || (mounted && typeof window !== "undefined" ? resolveCountryFromHost(window.location.hostname) : "") || "").toLowerCase();
-    return COUNTRY_LIFE_366_SLUGS.has(raw) ? raw : "";
+    return raw && raw !== "korea" && raw !== "default" ? raw : "";
   }, [propCountry, mounted]);
 
   useEffect(() => {
@@ -210,7 +198,8 @@ export function DailyInsightCard({
       }
     : baseInsight;
 
-  const officialLink = resolveActionLink(insight);
+  const isCountryLifeTip = domain === "life" && !!activeCountry && insight.id.startsWith(`${activeCountry}-l-`);
+  const officialLink = (isCountryLifeTip ? insight.relatedHref : null) || resolveActionLink(insight);
 
   const effectiveSecondaryLocales: Locale[] = useMemo(() => {
     const list = propSecondaryLocales && propSecondaryLocales.length > 0

@@ -585,6 +585,7 @@ export function CustomerHome() {
             insight={getDailyInsight(insightDomain, new Date(), locale, country)}
             locale={locale}
             secondaryLocales={secondaryLocales}
+            country={country}
           />
         </div>
       </section>

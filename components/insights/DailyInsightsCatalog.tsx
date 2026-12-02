@@ -7,6 +7,7 @@ import { RichText } from "@/components/learn/RichText";
 import { LanguageSwitcher } from "@/components/shared/LanguageSwitcher";
 import { HangeulCalligraphyIcon } from "@/components/shared/HangeulCalligraphyIcon";
 import { useLocale } from "@/lib/i18n/LocaleContext";
+import { useCountry } from "@/lib/country/CountryContext";
 import { DomainType, DailyInsight } from "@/lib/learn/dailyInsights/types";
 import { getDailyInsight } from "@/lib/learn/dailyInsights/engine";
 import { INSIGHT_MAP } from "@/lib/learn/dailyInsights/data";
@@ -80,11 +81,16 @@ const DOMAIN_CONFIG: {
 
 export function DailyInsightsCatalog({ initialDomain = "korean" }: DailyInsightsCatalogProps) {
   const { locale, t, isBilingual, secondaryLocale, secondaryLocales } = useLocale();
+  const { country: hostCountry } = useCountry();
   const [selectedDomain, setSelectedDomain] = useState<DomainType>(initialDomain);
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedCategory, setSelectedCategory] = useState<string>("all");
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [tipOverlays, setTipOverlays] = useState<Record<string, Record<string, { title?: string; summary?: string; principle?: string; example?: string; actionItem?: string }>>>({});
+  const [countryLifeItems, setCountryLifeItems] = useState<DailyInsight[] | null>(null);
+  const [countryTipOverlays, setCountryTipOverlays] = useState<Record<string, Record<string, { title?: string; summary?: string; principle?: string; example?: string; actionItem?: string }>>>({});
+  const rawCountry = (hostCountry || "").toLowerCase();
+  const activeCountry = rawCountry && rawCountry !== "korea" && rawCountry !== "default" ? rawCountry : "";
 
   const isKo = locale === "ko";
   const locData = getInsightLocaleData(locale);
@@ -103,6 +109,38 @@ export function DailyInsightsCatalog({ initialDomain = "korean" }: DailyInsights
     }
     return [];
   }, [isBilingual, secondaryLocales, secondaryLocale, locale, isKo]);
+
+  useEffect(() => {
+    if (selectedDomain !== "life" || !activeCountry) {
+      setCountryLifeItems(null);
+      return;
+    }
+    let cancelled = false;
+    fetch(`/daily-tips/countries/${activeCountry}/ko.json`)
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (!cancelled && Array.isArray(data) && data.length > 0) {
+          setCountryLifeItems(data as DailyInsight[]);
+        }
+      })
+      .catch(() => {});
+
+    const neededLocales = [locale, ...effectiveSecondaryLocales].filter((l) => l && l !== "ko");
+    neededLocales.forEach((loc) => {
+      if (countryTipOverlays[loc]) return;
+      fetch(`/daily-tips/countries/${activeCountry}/${loc}.json`)
+        .then((res) => (res.ok ? res.json() : null))
+        .then((data) => {
+          if (!cancelled && data && typeof data === "object" && !Array.isArray(data)) {
+            setCountryTipOverlays((prev) => ({ ...prev, [loc]: data }));
+          }
+        })
+        .catch(() => {});
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [selectedDomain, activeCountry, locale, effectiveSecondaryLocales, countryTipOverlays]);
 
   useEffect(() => {
     const neededLocales = [locale, ...effectiveSecondaryLocales].filter(Boolean);
@@ -127,8 +165,39 @@ export function DailyInsightsCatalog({ initialDomain = "korean" }: DailyInsights
     }
   }, []);
 
-  // Load all insights for the selected domain (366 for subjects, 569 for life including 190 countries)
+  // Load all insights for the selected domain (366 for subjects, or country-specific 366 for life)
   const domainItems: { index: number; insight: DailyInsight; secondaryInsights: { locale: Locale; insight: DailyInsight }[] }[] = useMemo(() => {
+    if (selectedDomain === "life" && activeCountry && countryLifeItems && countryLifeItems.length > 0) {
+      return countryLifeItems.map((koItem, i) => {
+        const ov = locale !== "ko" ? countryTipOverlays[locale]?.[koItem.id] : undefined;
+        const insight: DailyInsight = ov
+          ? {
+              ...koItem,
+              title: ov.title || koItem.title,
+              summary: ov.summary || koItem.summary,
+              principle: ov.principle || koItem.principle,
+              example: ov.example || koItem.example,
+              actionItem: ov.actionItem || koItem.actionItem,
+            }
+          : koItem;
+        const secList = effectiveSecondaryLocales.map((secLoc) => {
+          if (secLoc === "ko") return { locale: secLoc, insight: koItem };
+          const secOv = countryTipOverlays[secLoc]?.[koItem.id];
+          const secInsight: DailyInsight = secOv
+            ? {
+                ...koItem,
+                title: secOv.title || koItem.title,
+                summary: secOv.summary || koItem.summary,
+                principle: secOv.principle || koItem.principle,
+                example: secOv.example || koItem.example,
+                actionItem: secOv.actionItem || koItem.actionItem,
+              }
+            : koItem;
+          return { locale: secLoc, insight: secInsight };
+        });
+        return { index: i, insight, secondaryInsights: secList };
+      });
+    }
     const list = [];
     const totalCount = INSIGHT_MAP[selectedDomain]?.length || 366;
     for (let i = 0; i < totalCount; i++) {
@@ -172,7 +241,7 @@ export function DailyInsightsCatalog({ initialDomain = "korean" }: DailyInsights
       list.push({ index: i, insight, secondaryInsights: secList });
     }
     return list;
-  }, [selectedDomain, locale, effectiveSecondaryLocales, tipOverlays]);
+  }, [selectedDomain, activeCountry, countryLifeItems, countryTipOverlays, locale, effectiveSecondaryLocales, tipOverlays]);
 
   // Extract unique categories
   const categories = useMemo(() => {
