@@ -137,9 +137,10 @@ def main():
         print("All 190 countries already have 366 living info items!")
         return
 
-    codex_batch = [s for s, _, _ in targets[:3]]
-    claude_batch = [s for s, _, _ in targets[3:]]
-    print(f"Tonight's {len(targets)} countries -> Codex (3): {codex_batch} | Claude (7): {claude_batch}")
+    # Until Dec 9 Claude quota reset, route all 10 nightly countries to Codex (85% remaining quota).
+    codex_batch = [s for s, _, _ in targets]
+    claude_batch: list[str] = []
+    print(f"Tonight's {len(targets)} countries -> Codex ({len(codex_batch)}): {codex_batch} | Claude (0): {claude_batch}")
     if dry_run:
         return
 

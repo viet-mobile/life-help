@@ -3,9 +3,7 @@ ROOT = "/Users/juboklee/life-project/life-help"
 WORK = f"{ROOT}/scratch/country-tips"
 PUB = f"{ROOT}/public/daily-tips/countries"
 BASE_COUNTRIES = [
-    "japan", "taiwan", "vietnam", "philippines", "thailand",
-    "indonesia", "russia", "china", "us",
-    "poland", "turkiye", "czechia", "hungary", "ireland",
+    "japan", "taiwan", "vietnam", "us",
 ]
 
 def _load_countries():
