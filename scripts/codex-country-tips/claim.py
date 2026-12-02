@@ -66,7 +66,9 @@ def main():
                 except FileExistsError:
                     continue
                 os.makedirs(os.path.dirname(out_path(c, l, n)), exist_ok=True)
-                print(f"{c} {l} {n:02d} {src_path(c, n)} {out_path(c, l, n)}")
+                sp = src_path(c, n)
+                print(f"{c} {l} {n:02d} {sp} {out_path(c, l, n)}")
+                print(open(sp, encoding="utf-8").read().strip())
                 return
     print("NONE")
 

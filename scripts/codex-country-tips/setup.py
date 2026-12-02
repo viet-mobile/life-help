@@ -16,7 +16,7 @@ def main():
         for n in range(NCHUNKS):
             chunk_items = items[n * CHUNK : (n + 1) * CHUNK]
             with open(src_path(c, n), "w", encoding="utf-8") as f:
-                json.dump(chunk_items, f, ensure_ascii=False, indent=2)
+                json.dump(chunk_items, f, ensure_ascii=False, separators=(",", ":"))
     print(f"Setup complete: {len(COUNTRIES)} countries x {NCHUNKS} chunks ({CHUNK} items/chunk)")
 
 

@@ -15,7 +15,7 @@ import re
 import subprocess
 import sys
 import time
-from datetime import datetime
+from datetime import datetime, timedelta
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -155,6 +155,19 @@ def mini_bar(done: int, total: int, width: int = 10) -> str:
     return c_text("█" * filled + "░" * (width - filled), color)
 
 
+def format_eta(remaining_chunks: int, chunks_per_10m: int) -> str:
+    if remaining_chunks <= 0:
+        return c_text("완료", "32")
+    if chunks_per_10m <= 0:
+        return c_text("계산 중", "90")
+    hours = (remaining_chunks / chunks_per_10m) / 6.0
+    eta_dt = datetime.now() + timedelta(hours=hours)
+    if hours >= 24:
+        days = hours / 24.0
+        return c_text(f"약 {hours:.1f}시간 ({days:.1f}일 · {eta_dt.strftime('%m-%d %H:%M')})", "33")
+    return c_text(f"약 {hours:.1f}시간 ({eta_dt.strftime('%m-%d %H:%M')})", "32")
+
+
 def render():
     now = time.time()
     cutoff_10m = now - 600
@@ -186,8 +199,9 @@ def render():
     )
     c_badge = c_text(f"● 가동 {claude_procs}/4", "32") if claude_procs > 0 else c_text("○ 중지 0/4", "31")
     c_rate = c_text(f"최근 10분: +{c_chunks_10m}청크 (+{c_files_10m}파일)", "36" if c_chunks_10m > 0 else "90")
+    c_eta = format_eta(c_chunks_total - c_chunks, c_chunks_10m)
     print(f"  {c_text('클 (Claude)', '1;36')} · 아시아·미·러 9개국   {c_badge}   {c_rate}")
-    print(f"    청크  {bar(c_chunks, c_chunks_total)}  ({c_chunks:,}/{c_chunks_total:,})")
+    print(f"    청크  {bar(c_chunks, c_chunks_total)}  ({c_chunks:,}/{c_chunks_total:,})   완료 예상: {c_eta}")
     print(f"    파일  {bar(c_files_done, c_files_total)}  ({c_files_done}/{c_files_total})")
     for c, st in c_rows:
         print(f"      {c:<12} {mini_bar(st['done'], st['total'])}  {st['done']:>2}/{st['total']}  {c_text(st['latest'], '90')}")
@@ -212,8 +226,9 @@ def render():
     )
     d_badge = c_text(f"● 가동 {codex_procs}/3", "32") if codex_procs > 0 else c_text("○ 대기/중지 0/3", "33")
     d_rate = c_text(f"최근 10분: +{d_chunks_10m}청크 (+{d_files_10m}파일)", "35" if d_chunks_10m > 0 else "90")
+    d_eta = format_eta(d_chunks_total - d_chunks, d_chunks_10m)
     print(f"  {c_text('덱 (Codex)', '1;35')} · 영국 + 유럽 9개국   {d_badge}   {d_rate}")
-    print(f"    청크  {bar(d_chunks, d_chunks_total)}  ({d_chunks:,}/{d_chunks_total:,})")
+    print(f"    청크  {bar(d_chunks, d_chunks_total)}  ({d_chunks:,}/{d_chunks_total:,})   완료 예상: {d_eta}")
     print(f"    파일  {bar(d_files_done, d_files_total)}  ({d_files_done}/{d_files_total})")
     for c, st in d_rows:
         extra = ""
@@ -226,10 +241,22 @@ def render():
     all_total = c_files_total + d_files_total
     all_10m_chunks = c_chunks_10m + d_chunks_10m
     all_10m_files = c_files_10m + d_files_10m
+    all_eta_hours = max(
+        ((c_chunks_total - c_chunks) / c_chunks_10m / 6.0) if c_chunks_10m > 0 else 0.0,
+        ((d_chunks_total - d_chunks) / d_chunks_10m / 6.0) if d_chunks_10m > 0 else 0.0,
+    )
+    if (c_chunks_total - c_chunks > 0 and c_chunks_10m <= 0) or (d_chunks_total - d_chunks > 0 and d_chunks_10m <= 0):
+        all_eta_str = c_text("계산 중", "90")
+    elif all_eta_hours <= 0:
+        all_eta_str = c_text("완료", "32")
+    else:
+        eta_dt = datetime.now() + timedelta(hours=all_eta_hours)
+        all_eta_str = c_text(f"약 {all_eta_hours:.1f}시간 ({all_eta_hours / 24:.1f}일 · {eta_dt.strftime('%m-%d %H:%M')})", "1;33")
     print()
     print(
         f"  {c_text('전체 합계', '1;37')}  {bar(all_done, all_total)}  ({all_done}/{all_total} 파일)  "
         + c_text(f"10분당 +{all_10m_chunks}청크 (+{all_10m_files}파일)", "1;32" if all_10m_chunks > 0 else "90")
+        + f"  완료 예상: {all_eta_str}"
     )
     print()
 
