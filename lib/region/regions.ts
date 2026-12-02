@@ -135,6 +135,14 @@ export const COUNTRY_SLUG_TO_CODE: Record<string, CountryCode> = {
   papuanewguinea: "PG",
 };
 
+export const COUNTRY_CODE_TO_SLUG: Record<string, string> = Object.fromEntries(
+  Object.entries(COUNTRY_SLUG_TO_CODE).map(([slug, code]) => [code, slug])
+);
+
+export function getCountrySlugByCode(code: CountryCode | string): string {
+  return COUNTRY_CODE_TO_SLUG[code] || "korea";
+}
+
 export const MANUAL_REGION_COUNTRIES = new Set<string>();
 
 export const DEFAULT_COUNTRY_REGIONS: Record<string, RegionItem> = {

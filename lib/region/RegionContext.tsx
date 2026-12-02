@@ -14,6 +14,7 @@ import {
   defaultRegion,
   defaultRegionFor,
   COUNTRY_SLUG_TO_CODE,
+  getCountrySlugByCode,
 } from "./regions";
 import { resolveCountryFromHost } from "@/lib/country/CountryContext";
 import {
@@ -71,25 +72,69 @@ export function getDomainCountryCode(initialCountry?: string | null): CountryCod
   return "KR";
 }
 
-function getClientRegionSnapshot(domainCountry?: CountryCode): RegionItem {
-  if (cachedRegion) return cachedRegion;
+export function buildCountryPortalUrl(targetCountry: CountryCode): string | null {
+  if (typeof window === "undefined") return null;
+  const targetSlug = getCountrySlugByCode(targetCountry);
+  const { hostname, pathname, search, hash } = window.location;
+  const lowerHost = hostname.toLowerCase();
+
+  // Production *.life.help or bare life.help
+  if (lowerHost === "life.help" || lowerHost.endsWith(".life.help")) {
+    const portalMatch = lowerHost.match(/^(tech|chat|sys)\.[a-z0-9-]+\.life\.help$/);
+    const portalPrefix = portalMatch ? `${portalMatch[1]}.` : "";
+    const params = new URLSearchParams(search);
+    params.delete("country");
+    const cleanSearch = params.toString() ? `?${params.toString()}` : "";
+    return `https://${portalPrefix}${targetSlug}.life.help${pathname}${cleanSearch}${hash}`;
+  }
+
+  // Localhost / preview (*.workers.dev): switch via ?country=<slug>
+  const url = new URL(window.location.href);
+  url.searchParams.set("country", targetSlug);
+  return url.toString();
+}
+
+function readCookieRegion(domainCountry?: CountryCode): RegionItem | null {
+  if (typeof document === "undefined") return null;
   try {
-    const saved = localStorage.getItem(REGION_STORAGE_KEY);
-    if (saved) {
-      const parsed = JSON.parse(saved);
-      if (parsed && parsed.sido) {
-        cachedRegion = parsed;
-        return parsed;
-      }
+    const match = document.cookie.match(/(?:^|;\s*)user-region=([^;]+)/);
+    if (!match) return null;
+    const parsed = JSON.parse(decodeURIComponent(match[1]));
+    if (parsed && parsed.sido && (!domainCountry || parsed.country === domainCountry)) {
+      return parsed;
     }
+  } catch {
+    // ignore
+  }
+  return null;
+}
+
+function getClientRegionSnapshot(domainCountry?: CountryCode): RegionItem {
+  if (cachedRegion && (!domainCountry || !cachedRegion.country || cachedRegion.country === domainCountry)) {
+    return cachedRegion;
+  }
+  try {
     if (domainCountry) {
       const countrySaved = localStorage.getItem(`${REGION_STORAGE_KEY}_${domainCountry}`);
       if (countrySaved) {
         const parsed = JSON.parse(countrySaved);
-        if (parsed && parsed.sido) {
+        if (parsed && parsed.sido && (!parsed.country || parsed.country === domainCountry)) {
           cachedRegion = parsed;
           return parsed;
         }
+      }
+      const cookieRegion = readCookieRegion(domainCountry);
+      if (cookieRegion) {
+        cachedRegion = cookieRegion;
+        return cookieRegion;
+      }
+    }
+    const saved = localStorage.getItem(REGION_STORAGE_KEY);
+    if (saved) {
+      const parsed = JSON.parse(saved);
+      if (parsed && parsed.sido && (!domainCountry || !parsed.country || parsed.country === domainCountry)) {
+        cachedRegion = parsed;
+        return parsed;
       }
     }
   } catch {
@@ -152,7 +197,9 @@ export function RegionProvider({
         localStorage.setItem(`${REGION_STORAGE_KEY}_${newRegion.country}`, JSON.stringify(newRegion));
       }
       if (typeof document !== "undefined") {
-        document.cookie = `user-region=${encodeURIComponent(JSON.stringify(newRegion))}; path=/; max-age=31536000; SameSite=Lax`;
+        const host = window.location.hostname.toLowerCase();
+        const domainAttr = host === "life.help" || host.endsWith(".life.help") ? "; domain=.life.help" : "";
+        document.cookie = `user-region=${encodeURIComponent(JSON.stringify(newRegion))}; path=/; max-age=31536000; SameSite=Lax${domainAttr}`;
       }
       window.dispatchEvent(new Event(REGION_CHANGE_EVENT));
     } catch {
@@ -341,6 +388,12 @@ function RegionSelectorModal({
       gungu: gungu || "",
       dong: finalDong,
     });
+    if (country !== domainCountryCode) {
+      const targetUrl = buildCountryPortalUrl(country);
+      if (targetUrl) {
+        window.location.assign(targetUrl);
+      }
+    }
   };
 
   const selectedSidoObj = sidoList.find((s) => s.key === sido);
@@ -399,9 +452,16 @@ function RegionSelectorModal({
               {countryInfo.flag} {countryDisplayName} {previewSido ? `> ${previewSido}` : ""} {previewGungu ? `> ${previewGungu}` : ""} {previewDong ? `> ${previewDong}` : ""}
             </span>
           </div>
-          <span className="text-xs text-blue-700 font-semibold shrink-0 ml-2">
-            {getRegionUIText("selecting", locale, isBilingual)}
-          </span>
+          <div className="flex items-center gap-2 shrink-0 ml-2">
+            {country !== domainCountryCode && (
+              <span className="rounded-full bg-blue-700 px-2.5 py-0.5 text-[11px] font-bold text-white shadow-2xs">
+                🌐 {getCountrySlugByCode(country)}.life.help ↗
+              </span>
+            )}
+            <span className="text-xs text-blue-700 font-semibold">
+              {getRegionUIText("selecting", locale, isBilingual)}
+            </span>
+          </div>
         </div>
 
         {/* 4-Column Selector Body with horizontal scroll support on narrow screens */}
