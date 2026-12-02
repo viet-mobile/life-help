@@ -197,7 +197,7 @@ def render():
     c_chunks, c_chunks_total, c_chunks_10m = queue_chunk_stats(
         CLAUDE_SCRATCH, CLAUDE_COUNTRIES, target_locales, CLAUDE_CHUNKS_PER_FILE, c_done_map, cutoff_10m
     )
-    c_badge = c_text(f"● 가동 {claude_procs}/4", "32") if claude_procs > 0 else c_text("○ 중지 0/4", "31")
+    c_badge = c_text(f"● 가동 {claude_procs}/5", "32") if claude_procs > 0 else c_text("○ 중지 0/5", "31")
     c_rate = c_text(f"최근 10분: +{c_chunks_10m}청크 (+{c_files_10m}파일)", "36" if c_chunks_10m > 0 else "90")
     c_eta = format_eta(c_chunks_total - c_chunks, c_chunks_10m)
     print(f"  {c_text('클 (Claude)', '1;36')} · 13개국 (아·미·러 9 + 동유럽·튀르키예 4)   {c_badge}   {c_rate}")
