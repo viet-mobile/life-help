@@ -94,10 +94,12 @@ def queue_chunk_stats(
     chunks_per_file: int,
     done_langs_by_country: dict[str, set[str]],
     cutoff_10m: float,
-) -> tuple[int, int, int]:
+    cutoff_30m: float,
+) -> tuple[int, int, int, int]:
     total_chunks = len(countries) * len(target_locales) * chunks_per_file
     done_chunks = 0
     recent_10m_chunks = 0
+    recent_30m_chunks = 0
 
     for c in countries:
         done_set = done_langs_by_country.get(c, set())
@@ -111,20 +113,31 @@ def queue_chunk_stats(
                 continue
             for p in ok_dir.glob("c*.ok"):
                 done_chunks += 1
-                if p.stat().st_mtime >= cutoff_10m:
+                mt = p.stat().st_mtime
+                if mt >= cutoff_10m:
                     recent_10m_chunks += 1
-        # Also count chunks from files finalized within the last 10m (if .ok exists or via file mtime)
+                if mt >= cutoff_30m:
+                    recent_30m_chunks += 1
+        # Also count chunks from files finalized within the last 10m/30m
         for l in done_set:
             ok_dir = scratch_dir / "out" / c / l
             if ok_dir.exists():
-                recent_ok = sum(1 for p in ok_dir.glob("c*.ok") if p.stat().st_mtime >= cutoff_10m)
-                recent_10m_chunks += recent_ok
+                for p in ok_dir.glob("c*.ok"):
+                    mt = p.stat().st_mtime
+                    if mt >= cutoff_10m:
+                        recent_10m_chunks += 1
+                    if mt >= cutoff_30m:
+                        recent_30m_chunks += 1
             else:
                 fp = PUB / c / f"{l}.json"
-                if fp.exists() and fp.stat().st_mtime >= cutoff_10m:
-                    recent_10m_chunks += chunks_per_file
+                if fp.exists():
+                    mt = fp.stat().st_mtime
+                    if mt >= cutoff_10m:
+                        recent_10m_chunks += chunks_per_file
+                    if mt >= cutoff_30m:
+                        recent_30m_chunks += chunks_per_file
 
-    return done_chunks, total_chunks, recent_10m_chunks
+    return done_chunks, total_chunks, recent_10m_chunks, recent_30m_chunks
 
 
 def running_processes(cutoff_30m: float) -> tuple[int, int]:
@@ -169,12 +182,12 @@ def mini_bar(done: int, total: int, width: int = 10) -> str:
     return c_text("█" * filled + "░" * (width - filled), color)
 
 
-def format_eta(remaining_chunks: int, chunks_per_10m: int) -> str:
+def format_eta(remaining_chunks: int, chunks_per_30m: int) -> str:
     if remaining_chunks <= 0:
         return c_text("완료", "32")
-    if chunks_per_10m <= 0:
+    if chunks_per_30m <= 0:
         return c_text("계산 중", "90")
-    hours = (remaining_chunks / chunks_per_10m) / 6.0
+    hours = (remaining_chunks / chunks_per_30m) / 2.0
     eta_dt = datetime.now() + timedelta(hours=hours)
     if hours >= 24:
         days = hours / 24.0
@@ -208,12 +221,12 @@ def render():
         c_done_map[c] = st["done_langs"]
         c_rows.append((c, st))
 
-    c_chunks, c_chunks_total, c_chunks_10m = queue_chunk_stats(
-        CLAUDE_SCRATCH, CLAUDE_COUNTRIES, target_locales, CLAUDE_CHUNKS_PER_FILE, c_done_map, cutoff_10m
+    c_chunks, c_chunks_total, c_chunks_10m, c_chunks_30m = queue_chunk_stats(
+        CLAUDE_SCRATCH, CLAUDE_COUNTRIES, target_locales, CLAUDE_CHUNKS_PER_FILE, c_done_map, cutoff_10m, cutoff_30m
     )
     c_badge = c_text(f"● 가동 {claude_procs}/5", "32") if claude_procs > 0 else c_text("○ 중지 0/5", "31")
     c_rate = c_text(f"최근 10분: +{c_chunks_10m}청크 (+{c_files_10m}파일)", "36" if c_chunks_10m > 0 else "90")
-    c_eta = format_eta(c_chunks_total - c_chunks, c_chunks_10m)
+    c_eta = format_eta(c_chunks_total - c_chunks, c_chunks_30m)
     print(f"  {c_text('클 (Claude)', '1;36')} · 14개국 (아·미·러 9 + 유럽·튀르키예 5)   {c_badge}   {c_rate}")
     print(f"    청크  {bar(c_chunks, c_chunks_total)}  ({c_chunks:,}/{c_chunks_total:,})   완료 예상: {c_eta}")
     print(f"    파일  {bar(c_files_done, c_files_total)}  ({c_files_done}/{c_files_total})")
@@ -235,12 +248,12 @@ def render():
         d_done_map[c] = st["done_langs"]
         d_rows.append((c, st))
 
-    d_chunks, d_chunks_total, d_chunks_10m = queue_chunk_stats(
-        CODEX_SCRATCH, CODEX_COUNTRIES, target_locales, CODEX_CHUNKS_PER_FILE, d_done_map, cutoff_10m
+    d_chunks, d_chunks_total, d_chunks_10m, d_chunks_30m = queue_chunk_stats(
+        CODEX_SCRATCH, CODEX_COUNTRIES, target_locales, CODEX_CHUNKS_PER_FILE, d_done_map, cutoff_10m, cutoff_30m
     )
     d_badge = c_text(f"● 가동 {codex_procs}/3", "32") if codex_procs > 0 else c_text("○ 대기/중지 0/3", "33")
     d_rate = c_text(f"최근 10분: +{d_chunks_10m}청크 (+{d_files_10m}파일)", "35" if d_chunks_10m > 0 else "90")
-    d_eta = format_eta(d_chunks_total - d_chunks, d_chunks_10m)
+    d_eta = format_eta(d_chunks_total - d_chunks, d_chunks_30m)
     print(f"  {c_text('덱 (Codex)', '1;35')} · 서유럽 5개국 (영·독·프·스·이)   {d_badge}   {d_rate}")
     print(f"    청크  {bar(d_chunks, d_chunks_total)}  ({d_chunks:,}/{d_chunks_total:,})   완료 예상: {d_eta}")
     print(f"    파일  {bar(d_files_done, d_files_total)}  ({d_files_done}/{d_files_total})")
@@ -256,10 +269,10 @@ def render():
     all_10m_chunks = c_chunks_10m + d_chunks_10m
     all_10m_files = c_files_10m + d_files_10m
     all_eta_hours = max(
-        ((c_chunks_total - c_chunks) / c_chunks_10m / 6.0) if c_chunks_10m > 0 else 0.0,
-        ((d_chunks_total - d_chunks) / d_chunks_10m / 6.0) if d_chunks_10m > 0 else 0.0,
+        ((c_chunks_total - c_chunks) / c_chunks_30m / 2.0) if c_chunks_30m > 0 else 0.0,
+        ((d_chunks_total - d_chunks) / d_chunks_30m / 2.0) if d_chunks_30m > 0 else 0.0,
     )
-    if (c_chunks_total - c_chunks > 0 and c_chunks_10m <= 0) or (d_chunks_total - d_chunks > 0 and d_chunks_10m <= 0):
+    if (c_chunks_total - c_chunks > 0 and c_chunks_30m <= 0) or (d_chunks_total - d_chunks > 0 and d_chunks_30m <= 0):
         all_eta_str = c_text("계산 중", "90")
     elif all_eta_hours <= 0:
         all_eta_str = c_text("완료", "32")
