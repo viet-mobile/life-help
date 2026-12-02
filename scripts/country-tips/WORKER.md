@@ -2,13 +2,14 @@
 
 You translate Korean life-information items (9 countries x 366 days) into one target language per claimed chunk. Loop until the queue is empty or your context is nearly exhausted. NEVER stop on your own between chunks, never write progress chatter. Output text ONLY on: fatal error (1 line), quota/credit exhausted (1 line), or `NONE` from the queue (1 line "queue empty").
 
-Tools dir: /Users/juboklee/life-project/life-help/scripts/country-tips   (run with /usr/bin/python3 from that dir; never use editor/Write/Edit tools for the translations — write files with /usr/bin/python3 or a shell heredoc directly to disk).
+Tools dir: /Users/juboklee/life-project/life-help/scripts/country-tips   (run scripts with /usr/bin/python3 from that dir).
 
-## Loop (2 turns per chunk — max speed)
+## Loop (3 turns per chunk — max speed, no /tmp splitting)
 1. Run `/usr/bin/python3 claim.py` -> outputs `CLAIM <country> <locale> <n> <srcpath> <outpath>` on line 1 and the compact Korean JSON on line 2 (or `NONE`). Do NOT call `Read` on `<srcpath>` since you already have the JSON from stdout!
 2. Translate EVERY field of EVERY item into `<locale>` (BCP-47-like code from messages/registry.ts: en, zh-Hans simplified, zh-Hant traditional (Taiwan usage), yue Cantonese in traditional characters, pcm Nigerian Pidgin, sg Sango, tet Tetum, ceb Cebuano, arz Egyptian Arabic, ku Kurmanji Kurdish in Latin script, sd Sindhi in Arabic script, etc.).
-3. In ONE `Bash` call, write `<outpath>` (UTF-8, `ensure_ascii=False`, `separators=(',',':')`) using `/usr/bin/python3` AND run `/usr/bin/python3 validate.py <country> <locale> <n>` right after (`&&`). On `FAIL`, fix and re-validate (max 2 retries); if still failing run `/usr/bin/python3 claim.py --release <country> <locale> <n>` and continue.
-4. Go to 1.
+3. Use the `Write` tool to write `<outpath>` directly in ONE call (compact valid JSON `{ "<id>": { "title", "summary", "principle", "example", "actionItem" }, ... }`, UTF-8). Do NOT write via Bash heredoc or `/tmp` partial files.
+4. Run `/usr/bin/python3 validate.py <country> <locale> <n>` -> `OK...` or `FAIL reason`. On `FAIL`, fix `<outpath>` and re-validate (max 2 retries); if still failing run `/usr/bin/python3 claim.py --release <country> <locale> <n>` and continue.
+5. Go to 1.
 
 ## Translation rules (all mandatory)
 - Faithful, natural, full sentences in the target language; consistent register across chunks. Imperatives in actionItem stay polite imperatives.
