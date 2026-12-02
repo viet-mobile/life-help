@@ -10,11 +10,7 @@ COUNTRIES = [
     "france",
     "espania",
     "italia",
-    "poland",
     "ireland",
-    "turkiye",
-    "czechia",
-    "hungary",
 ]
 CHUNK = 15          # 366 items -> 25 chunks (24 x 15 + 6)
 NCHUNKS = 25
