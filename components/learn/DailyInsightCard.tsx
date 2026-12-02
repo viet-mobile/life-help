@@ -116,6 +116,7 @@ export function DailyInsightCard({
   const [mounted, setMounted] = useState(false);
   const [clientSec, setClientSec] = useState(() => getClientSecondaryLocales());
   const [copied, setCopied] = useState(false);
+  const [overlayFailed, setOverlayFailed] = useState<Record<string, boolean>>({});
   const [randomSeed, setRandomSeed] = useState<number | null>(null);
   const [tipOverlays, setTipOverlays] = useState<Record<string, Record<string, { title?: string; summary?: string; principle?: string; example?: string; actionItem?: string }>>>({});
 
@@ -219,9 +220,15 @@ export function DailyInsightCard({
             setTipOverlays((prev) => ({ ...prev, [loc]: data }));
           }
         })
-        .catch(() => {});
+        .then(() => undefined, () => undefined)
+        .finally(() => {
+          setOverlayFailed((prev) => (prev[loc] ? prev : { ...prev, [loc]: true }));
+        });
     });
   }, [mounted, activeLocale, effectiveSecondaryLocales]);
+
+  // Hide Korean source text until the translated overlay arrives (or has definitively failed to load).
+  const overlayPending = activeLocale !== "ko" && !tipOverlays[activeLocale] && !overlayFailed[activeLocale];
 
   const isBilingual = clientSec.isBilingual || effectiveSecondaryLocales.length > 0;
 
@@ -321,7 +328,7 @@ export function DailyInsightCard({
         type={getPatternForTarget(`daily-${domain}`)}
         className="opacity-15 text-slate-800"
       />
-      <div className="relative z-10">
+      <div className={`relative z-10 transition-opacity duration-150 ${overlayPending ? "opacity-0" : "opacity-100"}`} aria-busy={overlayPending}>
       {/* Header Badge & Date */}
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200/60 pb-3">
         <Link
