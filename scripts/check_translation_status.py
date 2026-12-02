@@ -26,10 +26,10 @@ CODEX_SCRATCH = ROOT / "scratch" / "codex-country-tips"
 CLAUDE_COUNTRIES = [
     "japan", "taiwan", "vietnam", "philippines", "thailand",
     "indonesia", "russia", "china", "us",
-    "poland", "turkiye", "czechia", "hungary",
+    "poland", "turkiye", "czechia", "hungary", "ireland",
 ]
 CODEX_COUNTRIES = [
-    "uk", "deutsch", "france", "espania", "italia", "ireland",
+    "uk", "deutsch", "france", "espania", "italia",
 ]
 
 CLAUDE_CHUNKS_PER_FILE = 12
@@ -200,7 +200,7 @@ def render():
     c_badge = c_text(f"● 가동 {claude_procs}/5", "32") if claude_procs > 0 else c_text("○ 중지 0/5", "31")
     c_rate = c_text(f"최근 10분: +{c_chunks_10m}청크 (+{c_files_10m}파일)", "36" if c_chunks_10m > 0 else "90")
     c_eta = format_eta(c_chunks_total - c_chunks, c_chunks_10m)
-    print(f"  {c_text('클 (Claude)', '1;36')} · 13개국 (아·미·러 9 + 동유럽·튀르키예 4)   {c_badge}   {c_rate}")
+    print(f"  {c_text('클 (Claude)', '1;36')} · 14개국 (아·미·러 9 + 유럽·튀르키예 5)   {c_badge}   {c_rate}")
     print(f"    청크  {bar(c_chunks, c_chunks_total)}  ({c_chunks:,}/{c_chunks_total:,})   완료 예상: {c_eta}")
     print(f"    파일  {bar(c_files_done, c_files_total)}  ({c_files_done}/{c_files_total})")
     for c, st in c_rows:
@@ -227,7 +227,7 @@ def render():
     d_badge = c_text(f"● 가동 {codex_procs}/3", "32") if codex_procs > 0 else c_text("○ 대기/중지 0/3", "33")
     d_rate = c_text(f"최근 10분: +{d_chunks_10m}청크 (+{d_files_10m}파일)", "35" if d_chunks_10m > 0 else "90")
     d_eta = format_eta(d_chunks_total - d_chunks, d_chunks_10m)
-    print(f"  {c_text('덱 (Codex)', '1;35')} · 서유럽 6개국 (영·독·프·스·이·아일랜드)   {d_badge}   {d_rate}")
+    print(f"  {c_text('덱 (Codex)', '1;35')} · 서유럽 5개국 (영·독·프·스·이)   {d_badge}   {d_rate}")
     print(f"    청크  {bar(d_chunks, d_chunks_total)}  ({d_chunks:,}/{d_chunks_total:,})   완료 예상: {d_eta}")
     print(f"    파일  {bar(d_files_done, d_files_total)}  ({d_files_done}/{d_files_total})")
     for c, st in d_rows:

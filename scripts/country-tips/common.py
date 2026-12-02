@@ -5,7 +5,7 @@ PUB = f"{ROOT}/public/daily-tips/countries"
 COUNTRIES = [
     "japan", "taiwan", "vietnam", "philippines", "thailand",
     "indonesia", "russia", "china", "us",
-    "poland", "turkiye", "czechia", "hungary",
+    "poland", "turkiye", "czechia", "hungary", "ireland",
 ]
 CHUNK = 31          # 366 items -> 12 chunks (11 x 31 + 25)
 NCHUNKS = 12
