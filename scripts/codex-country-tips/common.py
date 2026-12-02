@@ -1,0 +1,50 @@
+import os
+import re
+
+ROOT = "/Users/juboklee/life-project/life-help"
+WORK = f"{ROOT}/scratch/codex-country-tips"
+PUB = f"{ROOT}/public/daily-tips/countries"
+COUNTRIES = [
+    "uk",
+    "deutsch",
+    "france",
+    "espania",
+    "italia",
+    "poland",
+    "ireland",
+    "turkiye",
+    "czechia",
+    "hungary",
+]
+CHUNK = 15          # 366 items -> 25 chunks (24 x 15 + 6)
+NCHUNKS = 25
+FIELDS = ["title", "summary", "principle", "example", "actionItem"]
+FIRST = ["en", "zh-Hans", "zh-Hant", "ja", "vi", "th", "id", "ms", "tl", "es", "pt", "fr", "de", "ru"]
+
+
+def locales():
+    src = open(f"{ROOT}/messages/registry.ts", encoding="utf-8").read()
+    m = re.search(r"export const locales\s*=\s*\[(.*?)\]", src, re.S)
+    allv = re.findall(r'"([A-Za-z-]+)"', m.group(1))
+    allv = [l for l in allv if l != "ko"]
+    return [l for l in FIRST if l in allv] + [l for l in allv if l not in FIRST]
+
+
+def src_path(c, n):
+    return f"{WORK}/src/{c}/c{n:02d}.json"
+
+
+def out_path(c, l, n):
+    return f"{WORK}/out/{c}/{l}/c{n:02d}.json"
+
+
+def ok_path(c, l, n):
+    return f"{WORK}/out/{c}/{l}/c{n:02d}.ok"
+
+
+def lock_path(c, l, n):
+    return f"{WORK}/claims/{c}/{l}/c{n:02d}.lock"
+
+
+def final_path(c, l):
+    return f"{PUB}/{c}/{l}.json"
