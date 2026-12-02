@@ -9,7 +9,7 @@ PROMPT='Read /Users/juboklee/life-project/life-help/scripts/country-tips/WORKER.
 while [ ! -e "$STOP" ]; do
   left=$(/usr/bin/python3 claim.py --peek)
   if [ "$left" = "NONE" ]; then echo "$(date +%T) queue empty" >> "$LOG"; break; fi
-  out=$(claude -p "$PROMPT" --model sonnet --max-turns 30 \
+  out=$(claude -p "$PROMPT" --model sonnet --max-turns 50 \
         --add-dir /Users/juboklee/life-project/life-help --permission-mode acceptEdits \
         --allowed-tools "Bash(/usr/bin/python3:*)" "Read" "Edit(/Users/juboklee/life-project/life-help/scratch/country-tips/**)" 2>&1); rc=$?
   echo "$(date +%T) rc=$rc $(echo "$out" | tail -c 300 | tr '\n' ' ')" >> "$LOG"
