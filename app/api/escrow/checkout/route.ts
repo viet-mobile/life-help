@@ -1,5 +1,7 @@
 import { NextResponse } from "next/server";
 import {
+  AUTO_RELEASE_HOURS,
+  PG_FEE_BORNE_BY,
   calculateEscrowBreakdown,
   createEscrowCheckout,
   getEscrowAdminClient,
@@ -28,6 +30,9 @@ export async function GET(request: Request) {
       helperId,
       currency: price.currency,
       priceSource: price.source,
+      autoReleaseHours: AUTO_RELEASE_HOURS,
+      pgFeeBorneBy: PG_FEE_BORNE_BY,
+      escrowNotice: `결제 금액은 LIFE.HELP 에스크로에 안전 보관되며, 서비스 완료 후 고객 확인 시(미확인 시 ${AUTO_RELEASE_HOURS}시간 후) 제공자에게 자동 정산됩니다.`,
       ...breakdown,
     });
   } catch (err) {

@@ -64,11 +64,16 @@ export interface EscrowBreakdown {
   helperPayoutAmount: number;
 }
 
+export const AUTO_RELEASE_HOURS = 72; // 서비스 완료 후 고객 미확인 시 72시간 뒤 자동 정산
+export const PG_FEE_BORNE_BY = "PLATFORM" as const; // 카드/가상계좌 PG 수수료는 플랫폼 수수료 내에서 부담
+
 export function getEscrowAdminClient(): SupabaseClient {
-  const rawUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  const rawUrl = process.env.SERVICE_CORE_SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const serviceKey = process.env.SERVICE_CORE_SUPABASE_SECRET_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY;
   if (!rawUrl || !serviceKey) {
-    throw new Error("NEXT_PUBLIC_SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY are required for escrow operations.");
+    throw new Error(
+      "SERVICE_CORE_SUPABASE_URL (or NEXT_PUBLIC_SUPABASE_URL) and SERVICE_CORE_SUPABASE_SECRET_KEY (or SUPABASE_SERVICE_ROLE_KEY) are required.",
+    );
   }
   const url = rawUrl.replace(/\/rest\/v1\/?$/, "");
   return createClient(url, serviceKey, {
@@ -221,7 +226,7 @@ export async function createEscrowCheckout(params: {
       helper_payout_amount: breakdown.helperPayoutAmount,
       payment_method: params.paymentMethod,
       escrow_status: isTransfer ? "AWAITING_DEPOSIT" : "UNPAID",
-      pg_provider: params.pgProvider ?? (isTransfer ? "BANK_VA" : "TOSS_OR_STRIPE"),
+      pg_provider: params.pgProvider ?? "TOSS_PAYMENTS",
       pg_order_id: pgOrderId,
       virtual_account_bank: virtualBank,
       virtual_account_number: virtualAcc,
@@ -248,6 +253,36 @@ export async function createEscrowCheckout(params: {
   return { order, priceSource: price.source };
 }
 
+export async function verifyTossCardPayment(params: {
+  paymentKey: string;
+  orderId: string;
+  amount: number;
+}): Promise<{ verified: boolean; raw?: Record<string, unknown> }> {
+  const secretKey = process.env.TOSS_PAYMENTS_SECRET_KEY;
+  if (!secretKey) {
+    return { verified: false };
+  }
+  const basicAuth = Buffer.from(`${secretKey}:`, "utf8").toString("base64");
+  const res = await fetch("https://api.tosspayments.com/v1/payments/confirm", {
+    method: "POST",
+    headers: {
+      Authorization: `Basic ${basicAuth}`,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({
+      paymentKey: params.paymentKey,
+      orderId: params.orderId,
+      amount: params.amount,
+    }),
+  });
+  const data = (await res.json()) as Record<string, unknown>;
+  if (!res.ok) {
+    const msg = typeof data.message === "string" ? data.message : `Toss confirm failed (${res.status})`;
+    throw new Error(msg);
+  }
+  return { verified: true, raw: data };
+}
+
 export async function confirmCardEscrow(params: {
   pgOrderId: string;
   pgPaymentKey: string;
@@ -270,6 +305,13 @@ export async function confirmCardEscrow(params: {
   if (Math.round(params.paidAmount) !== order.gross_amount) {
     throw new Error(`Amount mismatch: expected ${order.gross_amount}, got ${params.paidAmount}`);
   }
+
+  // When TOSS_PAYMENTS_SECRET_KEY is configured, confirm with Toss Payments API before holding escrow.
+  await verifyTossCardPayment({
+    paymentKey: params.pgPaymentKey,
+    orderId: params.pgOrderId,
+    amount: order.gross_amount,
+  });
 
   const nowIso = new Date().toISOString();
   const { data: updated, error: upErr } = await db
