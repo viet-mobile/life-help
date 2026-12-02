@@ -1,16 +1,30 @@
+import json
 import os
 import re
 
 ROOT = "/Users/juboklee/life-project/life-help"
 WORK = f"{ROOT}/scratch/codex-country-tips"
 PUB = f"{ROOT}/public/daily-tips/countries"
-COUNTRIES = [
+BASE_COUNTRIES = [
     "uk",
     "deutsch",
     "france",
     "espania",
     "italia",
 ]
+
+def _load_countries():
+    extra_file = f"{WORK}/extra_countries.json"
+    extra = []
+    if os.path.exists(extra_file):
+        try:
+            extra = [c for c in json.load(open(extra_file, encoding="utf-8")) if isinstance(c, str)]
+        except Exception:
+            extra = []
+    seen = set(BASE_COUNTRIES)
+    return BASE_COUNTRIES + [c for c in extra if c not in seen and not seen.add(c)]
+
+COUNTRIES = _load_countries()
 CHUNK = 15          # 366 items -> 25 chunks (24 x 15 + 6)
 NCHUNKS = 25
 FIELDS = ["title", "summary", "principle", "example", "actionItem"]

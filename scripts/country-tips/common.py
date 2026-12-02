@@ -2,11 +2,24 @@ import json, os, re, glob
 ROOT = "/Users/juboklee/life-project/life-help"
 WORK = f"{ROOT}/scratch/country-tips"
 PUB = f"{ROOT}/public/daily-tips/countries"
-COUNTRIES = [
+BASE_COUNTRIES = [
     "japan", "taiwan", "vietnam", "philippines", "thailand",
     "indonesia", "russia", "china", "us",
     "poland", "turkiye", "czechia", "hungary", "ireland",
 ]
+
+def _load_countries():
+    extra_file = f"{WORK}/extra_countries.json"
+    extra = []
+    if os.path.exists(extra_file):
+        try:
+            extra = [c for c in json.load(open(extra_file, encoding="utf-8")) if isinstance(c, str)]
+        except Exception:
+            extra = []
+    seen = set(BASE_COUNTRIES)
+    return BASE_COUNTRIES + [c for c in extra if c not in seen and not seen.add(c)]
+
+COUNTRIES = _load_countries()
 CHUNK = 31          # 366 items -> 12 chunks (11 x 31 + 25)
 NCHUNKS = 12
 FIELDS = ["title", "summary", "principle", "example", "actionItem"]

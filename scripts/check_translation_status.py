@@ -10,6 +10,7 @@ Usage:
 """
 
 import glob
+import json
 import os
 import re
 import subprocess
@@ -23,14 +24,27 @@ PUB = ROOT / "public" / "daily-tips" / "countries"
 CLAUDE_SCRATCH = ROOT / "scratch" / "country-tips"
 CODEX_SCRATCH = ROOT / "scratch" / "codex-country-tips"
 
-CLAUDE_COUNTRIES = [
+def _load_list(base: list[str], extra_path: Path) -> list[str]:
+    extra: list[str] = []
+    if extra_path.exists():
+        try:
+            data = json.loads(extra_path.read_text(encoding="utf-8"))
+            if isinstance(data, list):
+                extra = [x for x in data if isinstance(x, str)]
+        except Exception:
+            pass
+    seen = set(base)
+    return base + [c for c in extra if c not in seen and not seen.add(c)]
+
+CLAUDE_COUNTRIES = _load_list([
     "japan", "taiwan", "vietnam", "philippines", "thailand",
     "indonesia", "russia", "china", "us",
     "poland", "turkiye", "czechia", "hungary", "ireland",
-]
-CODEX_COUNTRIES = [
+], CLAUDE_SCRATCH / "extra_countries.json")
+
+CODEX_COUNTRIES = _load_list([
     "uk", "deutsch", "france", "espania", "italia",
-]
+], CODEX_SCRATCH / "extra_countries.json")
 
 CLAUDE_CHUNKS_PER_FILE = 12
 CODEX_CHUNKS_PER_FILE = 25
