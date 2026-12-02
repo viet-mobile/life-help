@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """
 check_translation_status.py
-Terminal dashboard to inspect Claude (클) and Codex (덱) country-tips translation progress.
+Terminal dashboard to inspect Claude (클) and Codex (덱) country-tips translation progress,
+including chunk completion and last-10-minute throughput.
 
 Usage:
   /usr/bin/python3 scripts/check_translation_status.py
@@ -19,7 +20,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 PUB = ROOT / "public" / "daily-tips" / "countries"
-SCRATCH = ROOT / "scratch" / "country-tips"
+CLAUDE_SCRATCH = ROOT / "scratch" / "country-tips"
+CODEX_SCRATCH = ROOT / "scratch" / "codex-country-tips"
 
 CLAUDE_COUNTRIES = [
     "japan", "taiwan", "vietnam", "philippines", "thailand",
@@ -30,6 +32,8 @@ CODEX_COUNTRIES = [
     "poland", "ireland", "turkiye", "czechia", "hungary",
 ]
 
+CLAUDE_CHUNKS_PER_FILE = 12
+CODEX_CHUNKS_PER_FILE = 25
 USE_COLOR = sys.stdout.isatty() and os.environ.get("NO_COLOR") is None
 
 
@@ -45,41 +49,94 @@ def load_target_locales() -> list[str]:
     return [l for l in re.findall(r'"([A-Za-z-]+)"', m.group(1)) if l != "ko"]
 
 
-def country_stats(country: str, target_locales: list[str]) -> dict:
+def country_stats(country: str, target_locales: list[str], cutoff_10m: float) -> dict:
     cdir = PUB / country
     done_langs = []
     latest_mtime = 0.0
+    done_10m = 0
     for loc in target_locales:
         p = cdir / f"{loc}.json"
         if p.exists() and p.stat().st_size > 100:
             done_langs.append(loc)
-            latest_mtime = max(latest_mtime, p.stat().st_mtime)
+            mt = p.stat().st_mtime
+            latest_mtime = max(latest_mtime, mt)
+            if mt >= cutoff_10m:
+                done_10m += 1
     missing = [l for l in target_locales if l not in done_langs]
     return {
         "done": len(done_langs),
         "total": len(target_locales),
+        "done_langs": set(done_langs),
+        "done_10m": done_10m,
         "missing": missing,
         "latest": datetime.fromtimestamp(latest_mtime).strftime("%m-%d %H:%M") if latest_mtime else "-",
     }
 
 
-def claude_queue_stats() -> tuple[int, int]:
-    ok_files = glob.glob(str(SCRATCH / "out" / "*" / "*" / "c*.ok"))
-    return len(ok_files), len(CLAUDE_COUNTRIES) * 88 * 12
+def queue_chunk_stats(
+    scratch_dir: Path,
+    countries: list[str],
+    target_locales: list[str],
+    chunks_per_file: int,
+    done_langs_by_country: dict[str, set[str]],
+    cutoff_10m: float,
+) -> tuple[int, int, int]:
+    total_chunks = len(countries) * len(target_locales) * chunks_per_file
+    done_chunks = 0
+    recent_10m_chunks = 0
+
+    for c in countries:
+        done_set = done_langs_by_country.get(c, set())
+        done_chunks += len(done_set) * chunks_per_file
+        # Count in-progress .ok chunks for languages not yet assembled into final .json
+        for l in target_locales:
+            if l in done_set:
+                continue
+            ok_dir = scratch_dir / "out" / c / l
+            if not ok_dir.exists():
+                continue
+            for p in ok_dir.glob("c*.ok"):
+                done_chunks += 1
+                if p.stat().st_mtime >= cutoff_10m:
+                    recent_10m_chunks += 1
+        # Also count chunks from files finalized within the last 10m (if .ok exists or via file mtime)
+        for l in done_set:
+            ok_dir = scratch_dir / "out" / c / l
+            if ok_dir.exists():
+                recent_ok = sum(1 for p in ok_dir.glob("c*.ok") if p.stat().st_mtime >= cutoff_10m)
+                recent_10m_chunks += recent_ok
+            else:
+                fp = PUB / c / f"{l}.json"
+                if fp.exists() and fp.stat().st_mtime >= cutoff_10m:
+                    recent_10m_chunks += chunks_per_file
+
+    return done_chunks, total_chunks, recent_10m_chunks
 
 
-def running_processes() -> tuple[int, int]:
-    try:
-        out = subprocess.check_output(["ps", "-eo", "command"], text=True, stderr=subprocess.DEVNULL)
-    except Exception:
-        return 0, 0
+def running_processes(cutoff_30m: float) -> tuple[int, int]:
     claude_slots = 0
     codex_workers = 0
-    for line in out.splitlines():
-        if "scripts/country-tips/WORKER.md" in line and "claude " in line:
-            claude_slots += 1
-        elif ("python3" in line or "codex" in line) and "daily-tips/countries" in line:
-            codex_workers += 1
+    try:
+        out = subprocess.check_output(["ps", "-eo", "command"], text=True, stderr=subprocess.DEVNULL)
+        for line in out.splitlines():
+            if "scripts/country-tips/WORKER.md" in line and "claude " in line:
+                claude_slots += 1
+            elif ("python3" in line or "codex" in line) and "translate_europe_life_366" in line:
+                codex_workers += 1
+    except Exception:
+        pass
+
+    # Detect active Codex sub-agent workers via active claim locks (< 30 min)
+    if codex_workers == 0 and (CODEX_SCRATCH / "claims").exists():
+        active_locks = 0
+        for lp in (CODEX_SCRATCH / "claims").glob("*/*/*.lock"):
+            try:
+                if lp.stat().st_mtime >= cutoff_30m:
+                    active_locks += 1
+            except OSError:
+                pass
+        codex_workers = active_locks
+
     return claude_slots, codex_workers
 
 
@@ -99,10 +156,12 @@ def mini_bar(done: int, total: int, width: int = 10) -> str:
 
 
 def render():
+    now = time.time()
+    cutoff_10m = now - 600
+    cutoff_30m = now - 1800
     target_locales = load_target_locales()
     n_loc = len(target_locales)
-    claude_procs, codex_procs = running_processes()
-    c_chunks, c_chunks_total = claude_queue_stats()
+    claude_procs, codex_procs = running_processes(cutoff_30m)
 
     now_str = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
     print()
@@ -111,15 +170,23 @@ def render():
 
     # 1. Claude section
     c_files_done = 0
+    c_files_10m = 0
     c_files_total = len(CLAUDE_COUNTRIES) * n_loc
     c_rows = []
+    c_done_map: dict[str, set[str]] = {}
     for c in CLAUDE_COUNTRIES:
-        st = country_stats(c, target_locales)
+        st = country_stats(c, target_locales, cutoff_10m)
         c_files_done += st["done"]
+        c_files_10m += st["done_10m"]
+        c_done_map[c] = st["done_langs"]
         c_rows.append((c, st))
 
+    c_chunks, c_chunks_total, c_chunks_10m = queue_chunk_stats(
+        CLAUDE_SCRATCH, CLAUDE_COUNTRIES, target_locales, CLAUDE_CHUNKS_PER_FILE, c_done_map, cutoff_10m
+    )
     c_badge = c_text(f"● 가동 {claude_procs}/4", "32") if claude_procs > 0 else c_text("○ 중지 0/4", "31")
-    print(f"  {c_text('클 (Claude)', '1;36')} · 아시아·미·러 9개국   {c_badge}")
+    c_rate = c_text(f"최근 10분: +{c_chunks_10m}청크 (+{c_files_10m}파일)", "36" if c_chunks_10m > 0 else "90")
+    print(f"  {c_text('클 (Claude)', '1;36')} · 아시아·미·러 9개국   {c_badge}   {c_rate}")
     print(f"    청크  {bar(c_chunks, c_chunks_total)}  ({c_chunks:,}/{c_chunks_total:,})")
     print(f"    파일  {bar(c_files_done, c_files_total)}  ({c_files_done}/{c_files_total})")
     for c, st in c_rows:
@@ -129,15 +196,24 @@ def render():
 
     # 2. Codex section
     d_files_done = 0
+    d_files_10m = 0
     d_files_total = len(CODEX_COUNTRIES) * n_loc
     d_rows = []
+    d_done_map: dict[str, set[str]] = {}
     for c in CODEX_COUNTRIES:
-        st = country_stats(c, target_locales)
+        st = country_stats(c, target_locales, cutoff_10m)
         d_files_done += st["done"]
+        d_files_10m += st["done_10m"]
+        d_done_map[c] = st["done_langs"]
         d_rows.append((c, st))
 
-    d_badge = c_text(f"● 가동 {codex_procs}개", "32") if codex_procs > 0 else c_text("○ 대기/중지 0개", "33")
-    print(f"  {c_text('덱 (Codex)', '1;35')} · 영국 + 유럽 9개국   {d_badge}")
+    d_chunks, d_chunks_total, d_chunks_10m = queue_chunk_stats(
+        CODEX_SCRATCH, CODEX_COUNTRIES, target_locales, CODEX_CHUNKS_PER_FILE, d_done_map, cutoff_10m
+    )
+    d_badge = c_text(f"● 가동 {codex_procs}/3", "32") if codex_procs > 0 else c_text("○ 대기/중지 0/3", "33")
+    d_rate = c_text(f"최근 10분: +{d_chunks_10m}청크 (+{d_files_10m}파일)", "35" if d_chunks_10m > 0 else "90")
+    print(f"  {c_text('덱 (Codex)', '1;35')} · 영국 + 유럽 9개국   {d_badge}   {d_rate}")
+    print(f"    청크  {bar(d_chunks, d_chunks_total)}  ({d_chunks:,}/{d_chunks_total:,})")
     print(f"    파일  {bar(d_files_done, d_files_total)}  ({d_files_done}/{d_files_total})")
     for c, st in d_rows:
         extra = ""
@@ -148,8 +224,13 @@ def render():
     # 3. Grand total
     all_done = c_files_done + d_files_done
     all_total = c_files_total + d_files_total
+    all_10m_chunks = c_chunks_10m + d_chunks_10m
+    all_10m_files = c_files_10m + d_files_10m
     print()
-    print(f"  {c_text('전체 합계', '1;37')}  {bar(all_done, all_total)}  ({all_done}/{all_total} 파일)")
+    print(
+        f"  {c_text('전체 합계', '1;37')}  {bar(all_done, all_total)}  ({all_done}/{all_total} 파일)  "
+        + c_text(f"10분당 +{all_10m_chunks}청크 (+{all_10m_files}파일)", "1;32" if all_10m_chunks > 0 else "90")
+    )
     print()
 
 
