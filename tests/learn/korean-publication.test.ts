@@ -59,7 +59,9 @@ describe("Korean K1..K10 publication across the student pathways", () => {
   it("5. a bank question is reachable by hint and attempt, and K7 is reachable by its practice session", async () => {
     const svc = make();
     const { bundle } = await loadIndex("korean", { locale: "ko" });
-    const q = bundle.questions.find((x) => x.id.startsWith("kb-k7-"))!;
+    const plan = await svc.accessPlan("korean");
+    // the first 100 problems of K7 are free; bank problems beyond them are premium (see tests/learn/freemium.test.ts)
+    const q = bundle.questions.find((x) => /^k(b)?-k7-/.test(x.id) && plan.questionTier.get(x.id) === "FREE")!;
     expect(q).toBeTruthy();
     const hint = await svc.requestHint(guest("K7") as never, "korean", { questionId: q.id, level: 1 });
     expect(hint).toBeTruthy();

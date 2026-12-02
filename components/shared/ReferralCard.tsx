@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { getCustomerDeviceId, getReferralParam } from "@/lib/referral/clientDeviceId";
 import { calculatePlatformFeePercent, MAX_INVITE_GOAL, MIN_FEE_PERCENT, BASE_FEE_PERCENT } from "@/lib/referral/policy";
 import { useLocale } from "@/lib/i18n/LocaleContext";
+import { useIsNativeApp } from "@/lib/platform/nativeApp";
 import { getReferralI18n } from "./referralI18n";
 
 interface ReferralData {
@@ -18,6 +19,7 @@ interface ReferralData {
 
 export function ReferralCard({ compact = false }: { compact?: boolean }) {
   const { locale } = useLocale();
+  const native = useIsNativeApp();
   const texts = getReferralI18n(locale);
 
   const [data, setData] = useState<ReferralData | null>(null);
@@ -122,6 +124,8 @@ export function ReferralCard({ compact = false }: { compact?: boolean }) {
 
   // Format fee display: exactly "10%" initially, and automatically updates (e.g. "9.99%", "9.90%") as friends are invited
   const feeDisplay = currentFee >= 10 ? "10%" : `${currentFee.toFixed(2)}%`;
+
+  if (native) return null; // referral program is web-only; store apps must not show it
 
   if (compact) {
     return (

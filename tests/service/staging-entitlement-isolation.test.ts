@@ -104,8 +104,9 @@ describe("the staging spec", () => {
   it("the product scope rule was not touched (resolveAccess still keys on scope all|site)", () => {
     expect(readFileSync("lib/learn/domain/access.ts", "utf8")).toContain('(r.scope === "all" || r.scope === site)');
   });
-  it("Premium is switched off: every learning site is in FREE_SITES and the staging spec says so", () => {
-    expect(readFileSync("lib/learn/domain/access.ts", "utf8")).toContain('new Set(["math", "english", "korean"])');
-    expect(readFileSync("tests/staging/premium-off.staging.spec.ts", "utf8")).toContain("premium is switched off");
+  it("free tier: 100 problems per grade on every learning site, nothing is free site-wide", () => {
+    const src = readFileSync("lib/learn/domain/access.ts", "utf8");
+    expect(src).toContain("FREE_PER_GRADE = 100");
+    expect(src).toContain("FREE_SITES: Set<string> = new Set()");
   });
 });

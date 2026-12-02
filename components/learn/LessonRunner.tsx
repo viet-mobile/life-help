@@ -62,8 +62,7 @@ export function LessonRunner({ kind, lessonId, skillId, mode }: { kind: Kind; le
   const fail = useCallback(
     (e: unknown) => {
       if (e instanceof ApiError && e.code === "lesson_locked") setError(t("lesson.locked"));
-      else if (e instanceof ApiError && e.code === "premium_required") setError(t("premium.required"));
-      else if (e instanceof ApiError && e.code === "premium_expired") setError(t("premium.expired"));
+      else if (e instanceof ApiError && (e.code === "premium_required" || e.code === "premium_expired")) setPhase("premium"); // out of free problems: show the subscribe gate
       else if (e instanceof ApiError && (e.code === "nothing_to_review" || e.code === "no_questions")) setError(t("lesson.empty"));
       else setError(t("lesson.error"));
     },

@@ -16,6 +16,10 @@ vi.mock("@/lib/learn/server/runtime", () => ({
 }));
 import { POST } from "@/app/api/learn/[action]/route";
 
+import { FREE_SITES } from "@/lib/learn/domain/access";
+// These tests cover content / API behaviour, not the free-tier boundary (tests/learn/freemium.test.ts): treat every site as fully free here.
+["math", "english", "korean", "physics", "chemistry"].forEach((x) => FREE_SITES.add(x));
+
 type BankQ = { id: string; skillId: string; type: string; audioText?: string; answer: { kind: string; dictation?: string } };
 const qs = (servedBank as { questions: BankQ[] }).questions;
 const HOST = "english.life.help";

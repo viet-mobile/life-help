@@ -8,6 +8,10 @@ import { LearnService } from "@/lib/learn/server/service";
 import { createInitialState } from "@/lib/learn/domain/engine";
 import type { Question } from "@/lib/learn/types";
 
+import { FREE_SITES } from "@/lib/learn/domain/access";
+// These tests cover content / API behaviour, not the free-tier boundary (tests/learn/freemium.test.ts): treat every site as fully free here.
+["math", "english", "korean", "physics", "chemistry"].forEach((x) => FREE_SITES.add(x));
+
 const mc = (id: string, texts: string[], correct: number, hints: [string, string]): Question => ({
   id, site: "english", skillId: "e.x", type: "multiple_choice", difficulty: 1, prompt: "p", options: texts.map((t, i) => ({ id: "abcd"[i], text: t })),
   answer: { kind: "choice", id: "abcd"[correct] }, hints, explanation: "e", role: "variant", status: "PUBLISHED",

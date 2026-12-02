@@ -37,7 +37,7 @@ Xcode: add the In-App Purchase capability. `capacitor.config.ts` loads https://l
 3. Cancel in the store → status `cancelled`, access continues to `current_period_end`; let it expire → EXPIRATION event ends access.
 4. Refund → `refunded`, entitlement revoked. Reinstall → "Restore purchases" brings it back.
 
-## Policy risks to decide before store review
-- **Referral discount (0.1%p per referral, up to 99.9%)** cannot change an IAP price. Apple/Google charge the fixed product price; discounts would need store offer codes / promotional offers or separate discounted products. Today the payment page shows a discounted price the store will not charge.
-- Apple 3.1.1: digital subscriptions in the iOS app must use IAP; the bank-transfer account number on /payment must not be shown to iOS app users for these products.
-- Legal documents are still drafts; the store listing needs final privacy policy / terms URLs.
+## Policy (owner decision 2026-12-02)
+- Free: the first 100 problems of every grade on every learning site (`FREE_PER_GRADE` in `lib/learn/domain/access.ts`); beyond that the monthly in-app subscription (Basic ₩1,000) unlocks the rest. The "premium" gate in the lesson runner links to https://life.help/payment.
+- Referral discount: **web payment only**. The store apps hide the referral program, referral card and the bank-transfer block (`useIsNativeApp()` in `lib/platform/nativeApp.ts`) and charge the fixed store price.
+- Still open: the legal documents are drafts; the store listing needs final privacy policy / terms URLs.

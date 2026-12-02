@@ -15,6 +15,7 @@ import {
   type SubscriptionPlanId,
   type BillingCycle,
 } from "@/lib/learn/domain/subscription";
+import { useIsNativeApp } from "@/lib/platform/nativeApp";
 import { ReferralCard } from "@/components/shared/ReferralCard";
 
 export default function PaymentPage() {
@@ -49,6 +50,7 @@ export default function PaymentPage() {
   const [refCopied, setRefCopied] = useState(false);
 
   const accountNumber = "1002-080-001919";
+  const native = useIsNativeApp(); // store apps: no referral program / bank transfer (web only)
   const [restoring, setRestoring] = useState(false);
   const [restoreToast, setRestoreToast] = useState("");
 
@@ -121,7 +123,7 @@ export default function PaymentPage() {
           </Link>
 
           <div className="flex items-center gap-1.5 sm:gap-3 shrink-0">
-            <ReferralCard compact />
+            {!native && <ReferralCard compact />}
             <Link
               href="/chat"
               className="rounded-xl border border-slate-200 bg-white px-3.5 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-50 hover:text-slate-900 shadow-2xs transition active:scale-[0.98] hidden sm:inline-block cursor-pointer"
@@ -261,6 +263,8 @@ export default function PaymentPage() {
             </div>
           </div>
 
+          {!native && (
+          <>
           {/* 3. Referral Program & Stacking Discount Box */}
           <div className="rounded-2xl border border-indigo-200 bg-linear-to-br from-indigo-50/70 via-white to-purple-50/50 p-5 space-y-4">
             <div className="flex items-center justify-between">
@@ -367,6 +371,8 @@ export default function PaymentPage() {
           </div>
 
           <p className="text-[11px] font-medium text-slate-500 leading-relaxed"><Bi k="refNote" /></p>
+          </>
+          )}
 
           {/* 4. In-App Purchase & Restore Purchases Action */}
           <div className="space-y-3 pt-2">
@@ -401,6 +407,8 @@ export default function PaymentPage() {
           </div>
         </div>
 
+        {!native && (
+          <>
         {/* 5. Bank Transfer Alternative */}
         <div className="rounded-2xl border border-slate-200 bg-white p-5 space-y-4">
           <div className="flex items-center justify-between">
@@ -423,6 +431,8 @@ export default function PaymentPage() {
 
         {/* 6. Viral Referral Program Card */}
         <ReferralCard />
+          </>
+        )}
 
         {/* Navigation Buttons */}
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2">

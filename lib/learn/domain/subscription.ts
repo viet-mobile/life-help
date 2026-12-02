@@ -1,57 +1,15 @@
 /**
- * LIFE.HELP Curriculum Subscription & Referral Monetization Specification
+ * LIFE.HELP learning subscription (owner decision of 2026-12-02; supersedes every earlier policy comment).
  *
- * 1. Free Tier:
- *    - Math: 24 semesters (Grades 1-12 x 2)
- *    - English: 24 semesters (Grades 1-12 x 2)
- *    - Korean: 12 semesters (Levels 1-6 x 2)
- *    - Free quota: 90 general problems + 10 thinking problems per semester (100 problems/semester).
- *
- * 2. Basic Plan:
- *    - ₩2,000 / month (~$1.49 - $1.99)
- *    - Daily quota: 9 general problems + 1 thinking problem (10 problems/day).
- *    - Grade/semester switch: 1 switch per day.
- *
- * 3. Pro Unlimited Plan:
- *    - ₩20,000 / month (~$14.99)
- *    - Unlimited access: No daily problem limit, unlimited grade/semester switches.
- *
- * 4. Referral Program:
- *    - Subscribed students receive a unique referral code.
- *    - New student using the code gets 10% discount on both plans for 6 months.
- *    - Referring student gets 10% discount on their own plan for 6 months per referee.
- *    - Stackable: 1 referral = 10%, up to 10 referrals = 100% discount (100% free subscription).
- *    - Maximum cap: 10 referrals (prevents app store MLM/cash-reward regulatory issues).
- */
-
-/**
- * LIFE.HELP Curriculum Subscription & Referral Monetization Specification (Updated 2026-11-20)
- *
- * 1. Subscription Pricing:
- *    - Free Tier: 90 general + 10 thinking problems per semester free trial.
- *    - Basic Plan:
- *        - Monthly: ₩1,000 / month (~$0.75)
- *        - Annual:  ₩10,000 / year (approx 17% savings)
- *        - Daily quota: 9 general + 1 thinking problem (10 problems/day).
- *    - Pro Unlimited Plan:
- *        - Monthly: ₩10,000 / month (~$7.50)
- *        - Annual:  ₩100,000 / year (approx 17% savings)
- *        - Unlimited access to all grades/semesters.
- *
- * 2. Referral Discount Architecture (100% Free Policy permanently abolished):
- *    - Subscription fee is treated as platform commission fee.
- *    - 0 referrals: 0% discount (full price).
- *    - Each valid referral: 0.1%p discount.
- *    - At 999 referrals: Reaches maximum 99.9% discount (floor price: 0.1%).
- *        - Basic Monthly: ₩1,000 -> ₩1
- *        - Basic Annual:  ₩10,000 -> ₩10
- *        - Pro Monthly:   ₩10,000 -> ₩10
- *        - Pro Annual:    ₩100,000 -> ₩100
- *
- * 3. Qualified Referral Criteria:
- *    - Web marketplace: Referee completes paid service >= ₩100,000.
- *    - Learn App: Referee completes paid subscription >= ₩10,000.
- *    - Integrated unified referral count across web & app.
+ * 1. Free tier: the first 100 problems of EVERY grade, on every learning site (math, english, korean, physics, chemistry).
+ *    The boundary lives in access.ts (FREE_PER_GRADE); anything beyond it needs the monthly subscription.
+ * 2. Subscription (in-app purchase on iOS / Android; web payment on life.help):
+ *      Basic  ₩1,000 / month, ₩10,000 / year   (the plan that unlocks problems beyond the free 100)
+ *      Pro    ₩10,000 / month, ₩100,000 / year
+ *    Today both grant the same Premium entitlement (learn_entitlements, source "subscription"); per-plan daily limits are not enforced.
+ * 3. Referral discount: WEB payment only. 0.1%p per qualified referral, up to 999 referrals (99.9%). The store apps (iOS / Android) show no
+ *    referral program at all and charge the fixed store price (App Store / Google Play cannot apply an arbitrary referral discount).
+ *    Qualified referral: learn app >= ₩10,000, web >= ₩100,000, counted across web and app.
  */
 
 export type SubscriptionPlanId = "free" | "basic" | "pro";

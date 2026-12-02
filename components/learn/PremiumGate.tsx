@@ -3,7 +3,7 @@ import type { Access } from "@/lib/learn/domain/access";
 
 /**
  * Shown instead of a premium lesson when the server says this learner has no active Premium. It carries no lesson content (the server
- * did not send any). There is no checkout yet: the button is disabled and says so; nothing is charged and no success is pretended.
+ * did not send any). The button opens the subscription page (monthly in-app subscription; web payment on life.help).
  */
 export function PremiumGate({ t, access, title, backHref }: { t: Translator; access: Access; title: string; backHref: string }) {
   return (
@@ -13,10 +13,9 @@ export function PremiumGate({ t, access, title, backHref }: { t: Translator; acc
       <h1 className="l-h1">{title}</h1>
       <p data-testid="premium-reason">{t(access.status === "expired" ? "premium.expired" : "premium.required")}</p>
       <p className="l-muted">{t("premium.progressSaved")}</p>
-      <button type="button" className="l-btn l-btn-block" disabled aria-describedby="premium-not-available" data-testid="premium-unlock">
+      <a className="l-btn l-btn-block" href="https://life.help/payment" data-testid="premium-unlock">
         {t(access.status === "expired" ? "premium.upgrade" : "premium.unlock")}
-      </button>
-      <p id="premium-not-available" className="l-muted" data-testid="premium-not-available">{t("premium.notAvailable")}</p>
+      </a>
       <a className="l-btn l-btn-ghost l-btn-block" href={backHref}>{t("premium.continue")}</a>
     </section>
   );

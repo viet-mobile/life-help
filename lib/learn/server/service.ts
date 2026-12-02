@@ -136,7 +136,7 @@ export class LearnService {
     // code path below can hand one out. Locale only changes presentation, never this filter.
     const [access, plan] = await Promise.all([this.getAccess(actor, site), this.accessPlan(site)]);
     const bundle = accessibleBundle(full, plan, access);
-    return { state, grade, bundle, index: indexContent(bundle), access, plan };
+    return { state, grade, bundle, full, index: indexContent(bundle), access, plan };
   }
 
   /* ------------------------------ onboarding ------------------------------ */
@@ -243,12 +243,13 @@ export class LearnService {
     site: Site,
     input: { kind: "lesson" | "review" | "practice"; lessonId?: string; skillId?: string; mode?: ReviewMode },
   ) {
-    const { state, bundle, index, access, plan } = await this.load(actor, site);
+    const { state, bundle, full, index, access, plan } = await this.load(actor, site);
     const sessionId = this.newId();
     const now = this.now();
     let questions: Question[] = [];
     let lessonId: string | null = null;
     let premiumLocked = 0;
+    let wantedSkills: string[] = [];
 
     if (input.kind === "lesson") {
       const found = input.lessonId ? index.lessons.get(input.lessonId) : undefined;
@@ -266,17 +267,27 @@ export class LearnService {
     } else if (input.kind === "review") {
       const due = dueSkills(state.mastery, now).filter((m) => index.skills.has(m.skillId));
       if (due.length === 0) throw new LearnError("nothing_to_review", 409);
-      questions = this.pickPractice(bundle, due.map((d) => d.skillId), learnConfig.quest.reviewTarget + 2, sessionId, input.mode);
+      wantedSkills = due.map((d) => d.skillId);
+      questions = this.pickPractice(bundle, wantedSkills, learnConfig.quest.reviewTarget + 2, sessionId, input.mode);
     } else if (input.mode && !input.skillId) {
       // a review mode over everything the learner has already reached (never a locked lesson's skill)
       const open = new Set(buildPath(state, index).filter((n) => n.status !== "locked").flatMap((n) => index.lessons.get(n.lessonId)?.lesson.skillIds ?? []));
-      questions = this.pickPractice(bundle, [...open], learnConfig.quest.solveTarget, sessionId, input.mode);
+      wantedSkills = [...open];
+      questions = this.pickPractice(bundle, wantedSkills, learnConfig.quest.solveTarget, sessionId, input.mode);
     } else {
       const skillId = input.skillId && index.skills.has(input.skillId) ? input.skillId : null;
       if (!skillId) throw new LearnError("unknown_skill", 404);
-      questions = this.pickPractice(bundle, [skillId], learnConfig.quest.solveTarget, sessionId, input.mode);
+      wantedSkills = [skillId];
+      questions = this.pickPractice(bundle, wantedSkills, learnConfig.quest.solveTarget, sessionId, input.mode);
     }
-    if (questions.length === 0) throw new LearnError("no_questions", 409);
+    if (questions.length === 0) {
+      // free learner out of free problems for these skills (the 100 per grade are used up): this is the subscription gate, not an empty bank
+      if (access.tier !== "PREMIUM" && wantedSkills.length > 0) {
+        const skills = new Set(wantedSkills);
+        for (const q of full.questions) if (skills.has(q.skillId) && plan.questionTier.get(q.id) === "PREMIUM") this.premiumDenied(access);
+      }
+      throw new LearnError("no_questions", 409);
+    }
 
     const store = this.requireStore(actor);
     if (store && actor.userId) {

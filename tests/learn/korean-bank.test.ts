@@ -10,6 +10,10 @@ import { loadIndex } from "@/lib/learn/content/repository";
 import { LearnService } from "@/lib/learn/server/service";
 import { MemoryLearnStore } from "@/lib/learn/server/memoryStore";
 
+import { FREE_SITES } from "@/lib/learn/domain/access";
+// These tests cover content / API behaviour, not the free-tier boundary (tests/learn/freemium.test.ts): treat every site as fully free here.
+["math", "english", "korean", "physics", "chemistry"].forEach((x) => FREE_SITES.add(x));
+
 /**
  * The Korean practice bank is quarantined (DRAFT) until it passes an independent review. These tests check what the data and the
  * expander guarantee on their own: answers, uniqueness, hints that do not give the answer away, Hangul only where the Korean target belongs,

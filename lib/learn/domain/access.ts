@@ -3,13 +3,13 @@ import type { ContentBundle, Course, Question, SiteCatalog } from "@/lib/learn/t
 /**
  * Free / Premium, decided on CANONICAL content (never on a translated copy, so every locale has the same boundary).
  *
- * Unit = one lesson item (a lesson's core questions + its challenge), counted per course (one grade / level) in curriculum order:
- *   FREE = the first floor(total / 2) items, PREMIUM = the rest    (25 items -> 12 / 13, 20 -> 10 / 10, 15 -> 7 / 8)
- * The boundary is an ITEM boundary: whole lessons before it are FREE, whole lessons after it are PREMIUM, and the one lesson it falls in
- * (if any) is PARTIAL - a free learner plays its free items and then reaches the Premium gate; no exercise is ever cut in half.
- * Follow-up variants share the tier of their skill's first lesson (a PARTIAL lesson's variants stay available as follow-ups);
- * placement items (role "diagnostic", never served with hints / explanations) are FREE so everyone gets the full placement.
- * Anything not attributable fails closed to PREMIUM.
+ * Unit = one problem (question), counted per course (one grade / level) in curriculum order: lesson items first (a lesson's core questions
+ * + its challenge, lesson by lesson), then the course's remaining practice problems grouped by skill in the same lesson order.
+ *   FREE = the first FREE_PER_GRADE (100) problems of every course, PREMIUM = the rest (a course with <= 100 problems is entirely free).
+ * Placement items (role "diagnostic", never served with hints / explanations) are always FREE and do not count toward the 100, so
+ * everyone gets the full placement. A lesson whose items straddle the boundary is PARTIAL: a free learner plays its free items and then
+ * reaches the Premium gate. Anything not attributable to a course fails closed to PREMIUM.
+ * Premium = the monthly in-app subscription (see subscription.ts).
  *
  * Pure: the server uses it to decide what a learner may receive (authoritative); the browser uses it only for badges and locks.
  */
@@ -26,15 +26,17 @@ export interface AccessPlan {
 const lessonsOf = (c: Course) => c.units.flatMap((u) => u.lessons);
 const itemsOf = (l: { questionIds: string[]; challengeId?: string }) => [...l.questionIds, ...(l.challengeId ? [l.challengeId] : [])];
 
+/** Free problems per grade (course) for every learning site: math, english, korean, physics, chemistry. */
+export const FREE_PER_GRADE = 100;
+
 /**
- * Sites whose whole curriculum is free (no Premium boundary, nothing is gated). Paid Premium is switched off for every learning site
- * for now: remove a site from this set to bring the 50 / 50 Free / Premium split back for it (nothing else changes).
+ * Sites whose whole curriculum is free (nothing gated). Empty in production: every site has the 100-problems-per-grade free tier.
  * The set is mutable only so that tests can exercise the gating rules; production code never writes to it.
  */
-export const FREE_SITES: Set<string> = new Set(["math", "english", "korean"]);
+export const FREE_SITES: Set<string> = new Set();
 
 export function freeCount(total: number, site?: string): number {
-  return site && FREE_SITES.has(site) ? total : Math.floor(total / 2);
+  return site && FREE_SITES.has(site) ? total : Math.min(FREE_PER_GRADE, total);
 }
 
 export function buildAccessPlan(catalog: SiteCatalog, questions: Pick<Question, "id" | "skillId" | "role">[]): AccessPlan {
@@ -42,22 +44,44 @@ export function buildAccessPlan(catalog: SiteCatalog, questions: Pick<Question, 
   const questionTier = new Map<string, Tier>();
   const skillTier = new Map<string, Tier>();
   const courses: CourseSplit[] = [];
+  const byId = new Map(questions.map((q) => [q.id, q]));
+  const claimedSkills = new Set<string>();
+  const gradeFreeUsed = new Map<string, number>(); // the 100 free problems are per GRADE: elective courses of a grade share its budget
   for (const course of catalog.courses) {
     const lessons = lessonsOf(course);
-    const total = lessons.reduce((n, l) => n + itemsOf(l).length, 0);
-    const free = freeCount(total, catalog.site);
-    let seen = 0;
+    // Ordered problem list of this course: lesson items, then the other practice problems of the skills this course teaches.
+    const ordered: string[] = [];
+    const seenId = new Set<string>();
+    const push = (id: string) => { if (!seenId.has(id) && !questionTier.has(id)) { seenId.add(id); ordered.push(id); } };
+    for (const l of lessons) itemsOf(l).forEach(push);
+    const courseSkills: string[] = [];
+    for (const l of lessons) for (const sk of l.skillIds) if (!claimedSkills.has(sk) && !courseSkills.includes(sk)) courseSkills.push(sk);
+    const skillRank = new Map(courseSkills.map((sk, i) => [sk, i]));
+    questions
+      .filter((q) => skillRank.has(q.skillId) && q.role !== "diagnostic")
+      .map((q, i) => ({ q, i }))
+      .sort((x, y) => skillRank.get(x.q.skillId)! - skillRank.get(y.q.skillId)! || x.i - y.i)
+      .forEach(({ q }) => push(q.id));
+    courseSkills.forEach((sk) => claimedSkills.add(sk));
+
+    const budget = Math.max(0, FREE_PER_GRADE - (gradeFreeUsed.get(course.grade) ?? 0));
+    const free = catalog.site && FREE_SITES.has(catalog.site) ? ordered.length : Math.min(budget, ordered.length);
+    gradeFreeUsed.set(course.grade, (gradeFreeUsed.get(course.grade) ?? 0) + free);
+    let counted = 0;
+    for (const id of ordered) {
+      if (byId.get(id)?.role === "diagnostic") { questionTier.set(id, "FREE"); continue; }
+      questionTier.set(id, counted < free ? "FREE" : "PREMIUM");
+      counted++;
+    }
     for (const l of lessons) {
       const items = itemsOf(l);
-      items.forEach((q, i) => questionTier.set(q, seen + i < free ? "FREE" : "PREMIUM"));
-      const freeHere = Math.max(0, Math.min(items.length, free - seen));
+      const freeHere = items.filter((q) => questionTier.get(q) === "FREE").length;
       const tier: LessonTier = freeHere === items.length ? "FREE" : freeHere === 0 ? "PREMIUM" : "PARTIAL";
       lessonTier.set(l.id, tier);
       const skill: Tier = tier === "PREMIUM" ? "PREMIUM" : "FREE"; // a skill taught (even partly) for free keeps its follow-ups free
       for (const s of l.skillIds) if (skillTier.get(s) !== "FREE") skillTier.set(s, skill);
-      seen += items.length;
     }
-    courses.push({ courseId: course.id, grade: course.grade, totalUnits: total, freeUnits: free, premiumUnits: total - free, lessons: lessons.length });
+    courses.push({ courseId: course.id, grade: course.grade, totalUnits: ordered.length, freeUnits: free, premiumUnits: ordered.length - free, lessons: lessons.length });
   }
   for (const q of questions) {
     if (questionTier.has(q.id)) continue;
