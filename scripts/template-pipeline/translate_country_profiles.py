@@ -125,14 +125,15 @@ def translate_pair(slug: str, lang: str, lang_name: str, ko_prof: dict, keys: di
 
     ant_key = keys.get("ANTHROPIC_API_KEY", "")
     oai_key = keys.get("OPENAI_API_KEY", "")
-    use_oai_first = lang in OPENAI_LOCALES or not ant_key
+    # Prefer Anthropic first (OpenAI key hits 429 TPM limit under bulk parallel load); fallback to OpenAI if needed.
+    use_oai_first = not ant_key
 
     for attempt in range(3):
         try:
             if attempt == 2 and oai_key:
-                out = call_openai(oai_key, prompt, model="gpt-4o")
-            elif (use_oai_first and attempt == 0) or (not use_oai_first and attempt == 1):
-                out = call_openai(oai_key, prompt, model="gpt-4o-mini") if oai_key else call_anthropic(ant_key, prompt)
+                out = call_openai(oai_key, prompt, model="gpt-4o-mini")
+            elif (use_oai_first and attempt == 0) or (attempt == 1 and oai_key and not ant_key):
+                out = call_openai(oai_key, prompt, model="gpt-4o-mini")
             else:
                 out = call_anthropic(ant_key, prompt) if ant_key else call_openai(oai_key, prompt)
 
