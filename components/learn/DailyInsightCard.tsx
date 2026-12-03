@@ -17,6 +17,7 @@ import { getPatternForTarget } from "@/lib/learn/traditionalPatterns";
 import { RichText } from "./RichText";
 import { getOfficialWebsiteBadge } from "@/lib/learn/dailyInsights/officialWebsiteI18n";
 import { resolveCountryFromHost } from "@/lib/country/CountryContext";
+import { fetchCountryDailyOverlay } from "@/lib/learn/dailyInsights/hybridCountryLoader";
 
 interface DailyInsightCardProps {
   domain: DomainType;
@@ -240,10 +241,9 @@ export function DailyInsightCard({
     const neededLocales = [activeLocale, ...effectiveSecondaryLocales].filter((l) => l && l !== "ko");
     neededLocales.forEach((loc) => {
       if (countryTipOverlays[loc]) return;
-      fetch(`/daily-tips/countries/${activeCountry}/${loc}.json`)
-        .then((res) => (res.ok ? res.json() : null))
+      fetchCountryDailyOverlay(activeCountry, loc)
         .then((data) => {
-          if (!cancelled && data && typeof data === "object" && !Array.isArray(data)) {
+          if (!cancelled && data) {
             setCountryTipOverlays((prev) => ({ ...prev, [loc]: data }));
           }
         })

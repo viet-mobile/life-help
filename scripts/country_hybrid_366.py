@@ -2,14 +2,14 @@
 """
 country_hybrid_366.py
 Assembles full 366-item country living-guide files for any locale by combining:
-  1. 336 master templates: public/daily-tips/templates/{locale}.json
-  2. Country 12-variable dict + 30 unique country-specific items:
+  1. 336 gold master templates: public/daily-tips/templates/{locale}.json (plus ko_336.json metadata)
+  2. Country institutional variables (20 vars incl. verified official URLs) + 30 unique items:
      public/daily-tips/countries/{slug}/profile_ko.json
      public/daily-tips/countries/{slug}/profiles/{locale}.json
 
 Saves:
-  public/daily-tips/countries/{slug}/ko.json (366-item array)
-  public/daily-tips/countries/{slug}/{locale}.json (366-key dict)
+  public/daily-tips/countries/{slug}/ko.json (366-item array with topic-specific official relatedHref)
+  public/daily-tips/countries/{slug}/{locale}.json (optional legacy 366-key dict)
 """
 
 import json
@@ -20,6 +20,20 @@ ROOT = Path(__file__).resolve().parent.parent.parent
 TPL_DIR = ROOT / "public" / "daily-tips" / "templates"
 PUB = ROOT / "public" / "daily-tips" / "countries"
 FIELDS = ("title", "summary", "principle", "example", "actionItem")
+
+STATIC_HREFS = {
+    "who_url": "https://www.who.int",
+    "iata_url": "https://www.iatatravelcentre.com",
+}
+
+
+def resolve_tpl_href(link_type: str, vars_map: dict[str, str], default_portal: str) -> str:
+    if link_type in STATIC_HREFS:
+        return STATIC_HREFS[link_type]
+    val = vars_map.get(link_type, "").strip()
+    if val.startswith("http://") or val.startswith("https://"):
+        return val
+    return default_portal
 
 
 def render_template_item(tpl: dict, vars_map: dict[str, str]) -> dict[str, str]:
@@ -32,10 +46,10 @@ def render_template_item(tpl: dict, vars_map: dict[str, str]) -> dict[str, str]:
     return out
 
 
-def assemble_country_locale(slug: str, locale: str) -> int:
+def assemble_country_locale(slug: str, locale: str, write_legacy_overlay: bool = True) -> int:
     cdir = PUB / slug
     profile_ko = json.loads((cdir / "profile_ko.json").read_text(encoding="utf-8"))
-    portal = str(profile_ko.get("portal", f"https://{slug}.life.help"))
+    portal = str(profile_ko.get("portal") or profile_ko.get("vars", {}).get("portal") or f"https://{slug}.life.help")
 
     if locale == "ko":
         tpls = json.loads((TPL_DIR / "ko_336.json").read_text(encoding="utf-8"))
@@ -46,11 +60,12 @@ def assemble_country_locale(slug: str, locale: str) -> int:
         for t in tpls:
             idx += 1
             rendered = render_template_item(t, vars_map)
+            href = resolve_tpl_href(t.get("linkType", "portal"), vars_map, portal)
             items.append({
                 "id": f"{slug}-l-{idx:03d}",
                 "category": t["category"],
                 **rendered,
-                "relatedHref": portal,
+                "relatedHref": href,
                 "dayOfYear": idx,
             })
         for u in unique_30[:30]:
@@ -82,10 +97,11 @@ def assemble_country_locale(slug: str, locale: str) -> int:
         uid = u["id"]
         assembled[f"{slug}-l-{idx:03d}"] = {f: unique_map[uid][f] for f in FIELDS}
 
-    (cdir / f"{locale}.json").write_text(
-        json.dumps(assembled, ensure_ascii=False, separators=(",", ":")),
-        encoding="utf-8",
-    )
+    if write_legacy_overlay:
+        (cdir / f"{locale}.json").write_text(
+            json.dumps(assembled, ensure_ascii=False, separators=(",", ":")),
+            encoding="utf-8",
+        )
     return len(assembled)
 
 

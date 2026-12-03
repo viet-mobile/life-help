@@ -15,6 +15,7 @@ import { resolveActionLink } from "@/lib/learn/dailyInsights/actionLinkMap";
 import { getOfficialWebsiteBadge } from "@/lib/learn/dailyInsights/officialWebsiteI18n";
 import { getInsightLocaleData } from "@/lib/learn/dailyInsights/localesData";
 import { getCatalogI18n } from "@/lib/learn/dailyInsights/catalogI18n";
+import { fetchCountryDailyOverlay } from "@/lib/learn/dailyInsights/hybridCountryLoader";
 import type { Locale } from "@/messages/registry";
 
 interface DailyInsightsCatalogProps {
@@ -128,10 +129,9 @@ export function DailyInsightsCatalog({ initialDomain = "korean" }: DailyInsights
     const neededLocales = [locale, ...effectiveSecondaryLocales].filter((l) => l && l !== "ko");
     neededLocales.forEach((loc) => {
       if (countryTipOverlays[loc]) return;
-      fetch(`/daily-tips/countries/${activeCountry}/${loc}.json`)
-        .then((res) => (res.ok ? res.json() : null))
+      fetchCountryDailyOverlay(activeCountry, loc)
         .then((data) => {
-          if (!cancelled && data && typeof data === "object" && !Array.isArray(data)) {
+          if (!cancelled && data) {
             setCountryTipOverlays((prev) => ({ ...prev, [loc]: data }));
           }
         })

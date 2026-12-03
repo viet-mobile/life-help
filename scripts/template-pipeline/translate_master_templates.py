@@ -48,7 +48,7 @@ def build_prompt(lang: str, lang_name: str, payload: dict) -> str:
         f"Translate these 16 living-guide templates from Korean into '{lang_name}' (locale: {lang}).\n"
         "CRITICAL RULES:\n"
         "- Preserve ALL curly-brace placeholders EXACTLY as written, without translating or altering them: "
-        "{name}, {city}, {currency}, {emergency}, {portal}, {gov}, {tax_id}, {tax_org}, {health}, {transit}, {telecom}, {pay}.\n"
+        "{name}, {city}, {currency}, {emergency}, {portal}, {gov}, {gov_url}, {tax_id}, {tax_org}, {tax_url}, {health}, {health_url}, {transit}, {transit_url}, {labor_org}, {labor_url}, {consumer_org}, {consumer_url}, {telecom}, {pay}.\n"
         "- Keep [{{name}} ...] or [{{city}}] brackets intact, translating only the Korean words inside/outside.\n"
         "- Zero Korean Hangul may remain in the output.\n"
         "- Return ONLY a valid JSON object mapping each id to {title, summary, principle, example, actionItem}.\n\n"
