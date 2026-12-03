@@ -1,65 +1,166 @@
 #!/usr/bin/env python3
 """
-validate.py — Validates Claude CLI worker output in scratch/hybrid-claude-tips/out/{slug}__{lang}.json
-and atomically writes public/daily-tips/countries/{slug}/profiles/{lang}.json.
-
-Usage:
-  /usr/bin/python3 validate.py <slug>__<lang>
+validate.py — Unified validator for Gold v2 Codex queue tasks:
+  - tpl__{lang}__c{0..2} -> merges into public/daily-tips/templates_266/{lang}.json
+  - ko_v2__{slug} -> merges 120 factual vars + unique_100 into profile_ko.json and re-assembles ko.json (366 items)
+  - prof__{slug}__{lang} -> merges translated vars + unique items into profiles/{lang}.json
 """
 
 import json
+import re
 import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent.parent
+sys.path.insert(0, str(ROOT / "scripts"))
 sys.path.insert(0, str(ROOT / "scripts" / "template-pipeline"))
-from translate_country_profiles import FIELDS, TEXT_VARS, URL_VARS, is_valid_locale_profile
+from daily_openai_pipeline import SCRIPT_CHECKS
+from schema_120_vars import ALL_120_VARS, URL_VARS
+from country_hybrid_366 import assemble_country_locale
 
 PUB = ROOT / "public" / "daily-tips" / "countries"
+TPL_DIR = ROOT / "public" / "daily-tips" / "templates"
+TPL_266_DIR = ROOT / "public" / "daily-tips" / "templates_266"
 SCRATCH = ROOT / "scratch" / "hybrid-claude-tips"
+WORK_DIR = SCRATCH / "work"
 OUT_DIR = SCRATCH / "out"
 CLAIMS_DIR = SCRATCH / "claims"
+FIELDS = ("title", "summary", "principle", "example", "actionItem")
+PLACEHOLDER_RE = re.compile(r"\{[a-z_]+\}")
+CATEGORIES = ("wealth", "saving", "career", "health", "travel", "problem", "shopping", "energy")
+
+
+def check_lang_text(lang: str, item: dict) -> bool:
+    for f in FIELDS:
+        v = item.get(f)
+        if not isinstance(v, str) or not v.strip() or re.search(r"[가-힣]", v):
+            return False
+    pat = SCRIPT_CHECKS.get(lang)
+    if pat and not re.search(pat, f"{item.get('title', '')} {item.get('summary', '')}"):
+        return False
+    return True
+
+
+def validate_tpl(key: str, work: dict, cand: dict) -> None:
+    lang = work["lang"]
+    ko_266 = json.loads((TPL_DIR / "ko_266.json").read_text(encoding="utf-8"))
+    ko_map = {x["id"]: x for x in ko_266}
+    tfile = TPL_266_DIR / f"{lang}.json"
+    ex = json.loads(tfile.read_text(encoding="utf-8")) if tfile.exists() else {}
+
+    for tid, src in work["items"].items():
+        d = cand.get(tid)
+        if not isinstance(d, dict) or not check_lang_text(lang, d):
+            raise ValueError(f"Invalid template translation for {tid}")
+        for f in FIELDS:
+            if sorted(PLACEHOLDER_RE.findall(ko_map[tid][f])) != sorted(PLACEHOLDER_RE.findall(d[f])):
+                raise ValueError(f"Placeholder mismatch in {tid}.{f}")
+        ex[tid] = {f: d[f].strip() for f in FIELDS}
+
+    ordered = {x["id"]: ex[x["id"]] for x in ko_266 if x["id"] in ex}
+    tfile.write_text(json.dumps(ordered, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+
+
+def validate_ko_v2(key: str, work: dict, cand: dict) -> None:
+    slug = work["slug"]
+    pfile = PUB / slug / "profile_ko.json"
+    pk = json.loads(pfile.read_text(encoding="utf-8"))
+    merged_vars = {**pk.get("vars", {}), **(cand.get("vars") or {})}
+    for k in ALL_120_VARS:
+        val = merged_vars.get(k, "")
+        if not isinstance(val, str) or not val.strip():
+            raise ValueError(f"Missing var {k}")
+        if k in URL_VARS and not (val.startswith("https://") or val.startswith("http://")):
+            raise ValueError(f"Invalid URL var {k}: {val}")
+
+    base_u = list(pk.get("unique_100") or pk.get("unique_30") or [])
+    by_id = {u["id"]: u for u in base_u}
+    for item in cand.get("unique_items", []):
+        uid = item.get("id")
+        if not uid:
+            continue
+        if item.get("category") not in CATEGORIES:
+            item["category"] = "problem"
+        for f in FIELDS:
+            if not isinstance(item.get(f), str) or not item[f].strip():
+                raise ValueError(f"Missing {f} in {uid}")
+        href = item.get("relatedHref", "")
+        if not (isinstance(href, str) and href.startswith("http")):
+            item["relatedHref"] = merged_vars["gov_url"]
+        by_id[uid] = item
+
+    full_u = [by_id[f"u-{i:03d}"] for i in range(1, 101) if f"u-{i:03d}" in by_id]
+    if len(full_u) < 100:
+        raise ValueError(f"Expected 100 unique items, got {len(full_u)}")
+
+    pk["vars"] = merged_vars
+    pk["unique_100"] = full_u
+    pfile.write_text(json.dumps(pk, ensure_ascii=False, indent=2), encoding="utf-8")
+    assemble_country_locale(slug, "ko", write_legacy_overlay=False)
+
+
+def validate_prof(key: str, work: dict, cand: dict) -> None:
+    slug, lang = work["slug"], work["lang"]
+    pk = json.loads((PUB / slug / "profile_ko.json").read_text(encoding="utf-8"))
+    lp = PUB / slug / "profiles" / f"{lang}.json"
+    ex = json.loads(lp.read_text(encoding="utf-8")) if lp.exists() else {}
+
+    merged_vars = {**ex.get("vars", {})}
+    for k in work.get("vars", {}):
+        val = (cand.get("vars") or {}).get(k, "")
+        if not isinstance(val, str) or not val.strip() or re.search(r"[가-힣]", val):
+            raise ValueError(f"Invalid var {k}")
+        merged_vars[k] = val.strip()
+    for uk in URL_VARS:
+        if uk in pk.get("vars", {}):
+            merged_vars[uk] = pk["vars"][uk]
+
+    merged_u = {**(ex.get("unique_100") or ex.get("unique_30") or {})}
+    for uid in work.get("unique", {}):
+        d = (cand.get("unique") or {}).get(uid)
+        if not isinstance(d, dict) or not check_lang_text(lang, d):
+            raise ValueError(f"Invalid unique item {uid}")
+        merged_u[uid] = {f: d[f].strip() for f in FIELDS}
+
+    out_obj = {"vars": merged_vars}
+    if len(merged_u) >= 100:
+        out_obj["unique_100"] = merged_u
+    else:
+        out_obj["unique_30"] = merged_u
+    lp.parent.mkdir(parents=True, exist_ok=True)
+    lp.write_text(json.dumps(out_obj, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
 
 
 def main():
-    if len(sys.argv) < 2 or "__" not in sys.argv[1]:
-        print("ERR: pass <slug>__<lang>")
+    if len(sys.argv) < 2:
+        print("ERR: missing key")
         sys.exit(1)
-    slug, lang = sys.argv[1].split("__", 1)
-    out_file = OUT_DIR / f"{slug}__{lang}.json"
-    if not out_file.exists():
-        print(f"ERR: missing {out_file}")
+    key = sys.argv[1]
+    wfile = WORK_DIR / f"{key}.json"
+    ofile = OUT_DIR / f"{key}.json"
+    if not wfile.exists() or not ofile.exists():
+        print(f"ERR: missing work/out file for {key}")
         sys.exit(1)
-
-    ko_prof = json.loads((PUB / slug / "profile_ko.json").read_text(encoding="utf-8"))
     try:
-        cand = json.loads(out_file.read_text(encoding="utf-8"))
+        work = json.loads(wfile.read_text(encoding="utf-8"))
+        cand = json.loads(ofile.read_text(encoding="utf-8"))
+        ttype = work["task_type"]
+        if ttype == "tpl":
+            validate_tpl(key, work, cand)
+        elif ttype == "ko_v2":
+            validate_ko_v2(key, work, cand)
+        elif ttype == "prof":
+            validate_prof(key, work, cand)
+        else:
+            raise ValueError(f"Unknown task_type: {ttype}")
     except Exception as e:
-        print(f"ERR: invalid JSON: {e}")
+        print(f"ERR {key}: {e}")
         sys.exit(1)
 
-    if not is_valid_locale_profile(lang, ko_prof, cand):
-        print(f"ERR: validation failed for {slug}__{lang} (check script/Hangul/30 items/13 vars)")
-        sys.exit(1)
-
-    merged_vars = {k: cand["vars"][k].strip() for k in TEXT_VARS}
-    for uk in URL_VARS:
-        merged_vars[uk] = ko_prof["vars"][uk]
-    clean_unique = {
-        u["id"]: {f: cand["unique_30"][u["id"]][f].strip() for f in FIELDS}
-        for u in ko_prof["unique_30"][:30]
-    }
-    dest_dir = PUB / slug / "profiles"
-    dest_dir.mkdir(parents=True, exist_ok=True)
-    dest = dest_dir / f"{lang}.json"
-    dest.write_text(
-        json.dumps({"vars": merged_vars, "unique_30": clean_unique}, ensure_ascii=False, separators=(",", ":")),
-        encoding="utf-8",
-    )
-    claim_lock = CLAIMS_DIR / f"{slug}__{lang}.lock"
-    if claim_lock.exists():
-        claim_lock.unlink()
-    print(f"OK {slug}__{lang}")
+    cp = CLAIMS_DIR / f"{key}.lock"
+    if cp.exists():
+        cp.unlink()
+    print(f"OK {key}")
 
 
 if __name__ == "__main__":

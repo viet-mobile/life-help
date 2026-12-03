@@ -1,11 +1,10 @@
 #!/usr/bin/env python3
 """
 country_hybrid_366.py
-Assembles full 366-item country living-guide files for any locale by combining:
-  1. 336 gold master templates: public/daily-tips/templates/{locale}.json (plus ko_336.json metadata)
-  2. Country institutional variables (20 vars incl. verified official URLs) + 30 unique items:
-     public/daily-tips/countries/{slug}/profile_ko.json
-     public/daily-tips/countries/{slug}/profiles/{locale}.json
+Assembles full 366-item country living-guide files for any locale.
+Supports both:
+  - Gold v2 (266 master templates [100 univ + 166 inst w/ 120 factual vars] + 100 country-unique items = 366)
+  - Legacy v1 (336 master templates [20 vars] + 30 country-unique items = 366)
 
 Saves:
   public/daily-tips/countries/{slug}/ko.json (366-item array with topic-specific official relatedHref)
@@ -18,6 +17,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 TPL_DIR = ROOT / "public" / "daily-tips" / "templates"
+TPL_266_DIR = ROOT / "public" / "daily-tips" / "templates_266"
 PUB = ROOT / "public" / "daily-tips" / "countries"
 FIELDS = ("title", "summary", "principle", "example", "actionItem")
 
@@ -51,10 +51,13 @@ def assemble_country_locale(slug: str, locale: str, write_legacy_overlay: bool =
     profile_ko = json.loads((cdir / "profile_ko.json").read_text(encoding="utf-8"))
     portal = str(profile_ko.get("portal") or profile_ko.get("vars", {}).get("portal") or f"https://{slug}.life.help")
 
+    is_v2 = isinstance(profile_ko.get("unique_100"), list) and len(profile_ko["unique_100"]) == 100
+    unique_list = profile_ko["unique_100"][:100] if is_v2 else profile_ko["unique_30"][:30]
+
     if locale == "ko":
-        tpls = json.loads((TPL_DIR / "ko_336.json").read_text(encoding="utf-8"))
+        tpl_file = TPL_DIR / ("ko_266.json" if is_v2 else "ko_336.json")
+        tpls = json.loads(tpl_file.read_text(encoding="utf-8"))
         vars_map = profile_ko["vars"]
-        unique_30 = profile_ko["unique_30"]
         items = []
         idx = 0
         for t in tpls:
@@ -68,7 +71,7 @@ def assemble_country_locale(slug: str, locale: str, write_legacy_overlay: bool =
                 "relatedHref": href,
                 "dayOfYear": idx,
             })
-        for u in unique_30[:30]:
+        for u in unique_list:
             idx += 1
             items.append({
                 "id": f"{slug}-l-{idx:03d}",
@@ -80,11 +83,13 @@ def assemble_country_locale(slug: str, locale: str, write_legacy_overlay: bool =
         (cdir / "ko.json").write_text(json.dumps(items, ensure_ascii=False, indent=2), encoding="utf-8")
         return len(items)
 
-    tpl_map = json.loads((TPL_DIR / f"{locale}.json").read_text(encoding="utf-8"))
-    tpl_ko = json.loads((TPL_DIR / "ko_336.json").read_text(encoding="utf-8"))
     prof_loc = json.loads((cdir / "profiles" / f"{locale}.json").read_text(encoding="utf-8"))
     vars_map = prof_loc["vars"]
-    unique_map = prof_loc["unique_30"]
+    is_loc_v2 = is_v2 and isinstance(prof_loc.get("unique_100"), dict) and len(prof_loc["unique_100"]) >= 100
+    tpl_ko = json.loads((TPL_DIR / ("ko_266.json" if is_loc_v2 else "ko_336.json")).read_text(encoding="utf-8"))
+    tpl_map = json.loads(((TPL_266_DIR if is_loc_v2 else TPL_DIR) / f"{locale}.json").read_text(encoding="utf-8"))
+    unique_map = prof_loc["unique_100"] if is_loc_v2 else prof_loc["unique_30"]
+    u_src_list = profile_ko["unique_100"][:100] if is_loc_v2 else profile_ko["unique_30"][:30]
 
     assembled: dict[str, dict[str, str]] = {}
     idx = 0
@@ -92,7 +97,7 @@ def assemble_country_locale(slug: str, locale: str, write_legacy_overlay: bool =
         idx += 1
         tid = t["id"]
         assembled[f"{slug}-l-{idx:03d}"] = render_template_item(tpl_map[tid], vars_map)
-    for u in profile_ko["unique_30"][:30]:
+    for u in u_src_list:
         idx += 1
         uid = u["id"]
         assembled[f"{slug}-l-{idx:03d}"] = {f: unique_map[uid][f] for f in FIELDS}

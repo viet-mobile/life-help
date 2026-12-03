@@ -1,17 +1,13 @@
-# Hybrid Country Profile Worker (Claude CLI Subscription, $0 API)
+# Gold v2 Hybrid Pipeline Worker (Codex $0 API Queue)
 
-Execute silently in a continuous non-stop loop. Do NOT print status chatter.
+Run silently in a non-stop loop. Never use editor UI diff tools; write files only via `/usr/bin/python3`.
 
-1. Run: `/usr/bin/python3 claim.py w`
-   - If output is `NONE`, stop immediately.
-   - Otherwise output is `<slug>__<lang>`.
-2. Read `/Users/juboklee/life-project/life-help/scratch/hybrid-claude-tips/work/<slug>__<lang>.json`.
-   - Note `lang`, `lang_name`, and `script_note`:
-     * For `pa` (Punjabi): MUST use **Gurmukhi script (`ਪੰਜਾਬੀ`, U+0A00-U+0A7F)**. NEVER use Shahmukhi/Arabic or English.
-     * For `kn` (Kannada): MUST use **Kannada script (`ಕನ್ನಡ`, U+0C80-U+0CFF)**.
-     * Zero Korean Hangul (`[가-힣]`) may remain anywhere.
-3. Translate all 13 `vars` and all 30 `unique_30` items (`u-001`..`u-030`, each having `title`, `summary`, `principle`, `example`, `actionItem`) from Korean into `lang_name`.
-4. Write valid JSON directly to `/Users/juboklee/life-project/life-help/scratch/hybrid-claude-tips/out/<slug>__<lang>.json` (e.g. via `/usr/bin/python3 -c "..."` or `Write` tool) with exact top-level keys `{"vars": {...}, "unique_30": {...}}`.
-5. Run: `/usr/bin/python3 validate.py <slug>__<lang>`
-   - If it prints `OK <slug>__<lang>`, immediately loop back to step 1.
-   - If it prints `ERR`, fix the JSON and re-run `validate.py`.
+1. Run: `/usr/bin/python3 claim.py d`
+   - If `NONE`, stop. Otherwise note `<key>`.
+2. Read `/Users/juboklee/life-project/life-help/scratch/hybrid-claude-tips/work/<key>.json` and check `task_type`:
+   - If `task_type == "tpl"`: translate every entry in `items` into `lang_name` (follow `script_note`, keep ALL `{placeholder}` tokens exact, zero Korean Hangul), and write `{"tpl-101": {"title":..., "summary":..., "principle":..., "example":..., "actionItem":...}, ...}` to `out/<key>.json`.
+   - If `task_type == "ko_v2"`: author accurate country-specific Korean values for every key in `missing_vars_schema` (100 factual variables: real deadlines, tax rates, min wage, deposit caps, voltage, tap water safety, BAC limit, etc.) AND author genuinely country-specific Korean insights for all `need_unique_ids` (`u-031`..`u-100`, each with `id, category, title, summary, principle, example, actionItem, relatedHref`). Write `{"vars": {...}, "unique_items": [...]}` to `out/<key>.json`.
+   - If `task_type == "prof"`: translate all entries in `vars` and `unique` from Korean into `lang_name` (follow `script_note`, zero Hangul), and write `{"vars": {...}, "unique": {...}}` to `out/<key>.json`.
+3. Run: `/usr/bin/python3 validate.py <key>`
+   - If `OK <key>`, immediately loop back to step 1 until `NONE` or context ~60%.
+   - If `ERR`, fix `out/<key>.json` and re-run `validate.py <key>`.

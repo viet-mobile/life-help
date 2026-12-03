@@ -1,13 +1,11 @@
 #!/usr/bin/env python3
 """
 check_translation_status.py
-LIFE.HELP 190개국 생활정보(366건) 번역 현황 터미널 대시보드 (하이브리드 아키텍처 기준).
-
-Tracks all 3 layers across 190 countries × 89 languages:
-  1. Master Template Bank: public/daily-tips/templates/{locale}.json (336 items × 88 target locales)
-  2. 190-Country Institutional Profiles & ko.json (profile_ko.json + ko.json 366 items)
-  3. 189-Country × 88-Language Hybrid Profiles (profiles/{locale}.json: 20 vars + 30 unique items)
-     (+ korea pre-completed 89/89 from lib/learn/dailyInsights + public/learn-content/daily-tips/)
+LIFE.HELP 190개국 생활정보(366건) 번역 현황 터미널 대시보드.
+Tracks Gold v2 Hybrid Architecture (API 비용 $0 · Codex 덱 전용 큐):
+  1. 266 Master Templates (공통 100 + 120변수 제도 166) × 88 target locales
+  2. 190-Country Korean Source: 120 Factual Vars + unique_100 + ko.json (366 items)
+  3. 190-Country × 88-Language Hybrid Profiles (v2 120변수+고유100 완비 / v1 20변수+고유30 보유)
 
 Usage:
   /usr/bin/python3 scripts/check_translation_status.py
@@ -24,7 +22,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 PUB = ROOT / "public" / "daily-tips" / "countries"
-TPL_DIR = ROOT / "public" / "daily-tips" / "templates"
+TPL_266_DIR = ROOT / "public" / "daily-tips" / "templates_266"
 LEARN_TIPS_DIR = ROOT / "public" / "learn-content" / "daily-tips"
 VISA_PATH = ROOT / "lib" / "visa" / "data" / "visa-info.json"
 
@@ -45,8 +43,7 @@ def load_target_locales() -> list[str]:
 
 def load_190_countries() -> list[str]:
     visa = json.loads(VISA_PATH.read_text(encoding="utf-8"))
-    slugs = [str(e.get("slug", "")).strip().lower() for e in visa if e.get("slug")]
-    return slugs
+    return [str(e.get("slug", "")).strip().lower() for e in visa if e.get("slug")]
 
 
 def bar(done: int, total: int, width: int = 24) -> str:
@@ -77,31 +74,30 @@ def format_eta(remaining: int, per_30m: int) -> str:
     return c_text(f"약 {hours:.1f}시간 ({eta_dt.strftime('%m-%d %H:%M')})", "32")
 
 
-def master_template_stats(target_locales: list[str], cutoff_10m: float, cutoff_30m: float) -> dict:
+def master_266_stats(target_locales: list[str], cutoff_10m: float, cutoff_30m: float) -> dict:
     done_langs = 0
     total_items = 0
-    recent_10m_langs = 0
-    recent_30m_langs = 0
+    recent_10m = 0
+    recent_30m = 0
     in_progress = []
 
     for loc in target_locales:
-        p = TPL_DIR / f"{loc}.json"
+        p = TPL_266_DIR / f"{loc}.json"
         if not p.exists():
             in_progress.append((loc, 0))
             continue
         try:
-            d = json.loads(p.read_text(encoding="utf-8"))
-            cnt = len(d) if isinstance(d, dict) else 0
+            cnt = len(json.loads(p.read_text(encoding="utf-8")))
         except Exception:
             cnt = 0
-        total_items += min(cnt, 336)
-        if cnt >= 336:
+        total_items += min(cnt, 266)
+        if cnt >= 266:
             done_langs += 1
             mt = p.stat().st_mtime
             if mt >= cutoff_10m:
-                recent_10m_langs += 1
+                recent_10m += 1
             if mt >= cutoff_30m:
-                recent_30m_langs += 1
+                recent_30m += 1
         else:
             in_progress.append((loc, cnt))
 
@@ -109,80 +105,94 @@ def master_template_stats(target_locales: list[str], cutoff_10m: float, cutoff_3
         "done_langs": done_langs,
         "total_langs": len(target_locales),
         "total_items": total_items,
-        "max_items": len(target_locales) * 336,
-        "recent_10m": recent_10m_langs,
-        "recent_30m": recent_30m_langs,
+        "max_items": len(target_locales) * 266,
+        "recent_10m": recent_10m,
+        "recent_30m": recent_30m,
         "in_progress": in_progress,
     }
 
 
 def country_190_stats(countries: list[str], target_locales: list[str], cutoff_10m: float, cutoff_30m: float) -> dict:
     ko_done = 0
-    profile_ko_done = 0
-    ko_10m = 0
+    v2_ko_done = 0
+    v1_ko_done = 0
 
-    hybrid_pairs_done = 0
-    hybrid_10m = 0
-    hybrid_30m = 0
-    fully_done_countries = 0
+    v2_pairs = 0
+    v1_pairs = 0
+    recent_10m = 0
+    recent_30m = 0
+    v2_countries = 0
+    v1_countries = 0
     active_countries = []
 
     for slug in countries:
         cdir = PUB / slug
         ko_file = cdir / "ko.json"
-        ko_ok = ko_file.exists() and ko_file.stat().st_size > 1000
-        if ko_ok:
+        if ko_file.exists() and ko_file.stat().st_size > 1000:
             ko_done += 1
-            if ko_file.stat().st_mtime >= cutoff_10m:
-                ko_10m += 1
 
         if slug == "korea":
-            profile_ko_done += 1
-            # Korea already has all 88 locales in public/learn-content/daily-tips/
+            v2_ko_done += 1
             loc_done = sum(1 for l in target_locales if (LEARN_TIPS_DIR / f"{l}.json").exists())
-            hybrid_pairs_done += loc_done
+            v2_pairs += loc_done
             if loc_done == len(target_locales):
-                fully_done_countries += 1
+                v2_countries += 1
             continue
 
         p_ko = cdir / "profile_ko.json"
-        if p_ko.exists() and p_ko.stat().st_size > 500:
-            profile_ko_done += 1
+        if p_ko.exists():
+            try:
+                pk = json.loads(p_ko.read_text(encoding="utf-8"))
+                if isinstance(pk.get("unique_100"), list) and len(pk["unique_100"]) >= 100 and len(pk.get("vars", {})) >= 120:
+                    v2_ko_done += 1
+                else:
+                    v1_ko_done += 1
+            except Exception:
+                pass
 
         prof_dir = cdir / "profiles"
-        loc_done = 0
+        loc_v2 = 0
+        loc_any = 0
         c_recent_10m = 0
         latest_mt = 0.0
         if prof_dir.exists():
             for l in target_locales:
                 lp = prof_dir / f"{l}.json"
                 if lp.exists() and lp.stat().st_size > 200:
-                    loc_done += 1
+                    loc_any += 1
                     mt = lp.stat().st_mtime
                     latest_mt = max(latest_mt, mt)
                     if mt >= cutoff_10m:
-                        hybrid_10m += 1
+                        recent_10m += 1
                         c_recent_10m += 1
                     if mt >= cutoff_30m:
-                        hybrid_30m += 1
+                        recent_30m += 1
+                    if lp.stat().st_size > 40000:
+                        loc_v2 += 1
 
-        hybrid_pairs_done += loc_done
-        if loc_done == len(target_locales):
-            fully_done_countries += 1
-        elif loc_done > 0:
-            active_countries.append((slug, loc_done, c_recent_10m, latest_mt))
+        v2_pairs += loc_v2
+        v1_pairs += (loc_any - loc_v2)
+        if loc_v2 == len(target_locales):
+            v2_countries += 1
+        elif loc_any == len(target_locales):
+            v1_countries += 1
+        elif loc_any > 0:
+            active_countries.append((slug, loc_any, loc_v2, c_recent_10m, latest_mt))
 
     return {
         "total_countries": len(countries),
         "ko_done": ko_done,
-        "profile_ko_done": profile_ko_done,
-        "ko_10m": ko_10m,
-        "hybrid_pairs_done": hybrid_pairs_done,
-        "hybrid_pairs_total": len(countries) * len(target_locales),
-        "hybrid_10m": hybrid_10m,
-        "hybrid_30m": hybrid_30m,
-        "fully_done_countries": fully_done_countries,
-        "active_countries": sorted(active_countries, key=lambda x: (-x[3], -x[1])),
+        "v2_ko_done": v2_ko_done,
+        "v1_ko_done": v1_ko_done,
+        "v2_pairs": v2_pairs,
+        "v1_pairs": v1_pairs,
+        "any_pairs": v2_pairs + v1_pairs,
+        "pairs_total": len(countries) * len(target_locales),
+        "recent_10m": recent_10m,
+        "recent_30m": recent_30m,
+        "v2_countries": v2_countries,
+        "v1_countries": v1_countries,
+        "active_countries": sorted(active_countries, key=lambda x: (-x[4], -x[1])),
     }
 
 
@@ -195,50 +205,45 @@ def render():
     n_loc = len(target_locales)
     n_countries = len(countries)
 
-    tpl_st = master_template_stats(target_locales, cutoff_10m, cutoff_30m)
+    tpl_st = master_266_stats(target_locales, cutoff_10m, cutoff_30m)
     c_st = country_190_stats(countries, target_locales, cutoff_10m, cutoff_30m)
 
     now_str = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
     print()
     print(f"  {c_text(f'LIFE.HELP {n_countries}개국 생활정보(366건) 번역 현황', '1;37')}  {c_text(now_str, '90')}")
-    print(f"  {c_text('하이브리드 구조: [1] 336 마스터 템플릿(1회 번역) + [2] 국가별 20변수/공식URL + 고유 30건', '90')}")
+    print(f"  {c_text('Gold v2 구조: [1] 266 마스터 템플릿(공통100 + 120변수 제도166) + [2] 국가별 120사실변수 + 고유100건 (덱 $0)', '90')}")
     print()
 
-    # Stage 1: Master Templates
+    # Stage 1: 266 Master Templates
     tpl_rem = tpl_st["total_langs"] - tpl_st["done_langs"]
     tpl_eta = format_eta(tpl_rem, tpl_st["recent_30m"])
     tpl_rate = c_text(f"최근 10분: +{tpl_st['recent_10m']}언어", "36" if tpl_st["recent_10m"] > 0 else "90")
-    print(f"  {c_text('1단계 · 마스터 템플릿 뱅크 (336건 × 88언어)', '1;36')}   {tpl_rate}   완료 예상: {tpl_eta}")
+    print(f"  {c_text('1단계 · 266 마스터 템플릿 (공통100 + 120변수 제도166 × 88언어)', '1;36')}   {tpl_rate}   완료 예상: {tpl_eta}")
     print(f"    언어  {bar(tpl_st['done_langs'], tpl_st['total_langs'])}  ({tpl_st['done_langs']}/{tpl_st['total_langs']} 언어)")
-    print(f"    문항  {bar(tpl_st['total_items'], tpl_st['max_items'])}  ({tpl_st['total_items']:,}/{tpl_st['max_items']:,} 문항)")
-    if tpl_st["in_progress"] and len(tpl_st["in_progress"]) <= 8:
-        rem_str = ", ".join(f"{l}({c}/336)" for l, c in tpl_st["in_progress"])
-        print(f"    미완  {c_text(rem_str, '33')}")
+    print(f"    문항  {bar(tpl_st['total_items'], tpl_st['max_items'])}  ({tpl_st['total_items']:,}/{tpl_st['max_items']:,} 문항 · 8,800공통 이식완료)")
     print()
 
-    # Stage 2: 190-country Korean source & official URL profiles
-    ko_rate = c_text(f"최근 10분: +{c_st['ko_10m']}개국", "35" if c_st["ko_10m"] > 0 else "90")
-    print(f"  {c_text(f'2단계 · {n_countries}개국 원문(ko.json) & 공식URL 프로필', '1;35')}   {ko_rate}")
-    print(f"    프로필 {bar(c_st['profile_ko_done'], n_countries)}  ({c_st['profile_ko_done']}/{n_countries} 개국)")
-    print(f"    원문   {bar(c_st['ko_done'], n_countries)}  ({c_st['ko_done']}/{n_countries} 개국 · 각 366건)")
+    # Stage 2: 190-country Korean source (v2 120 vars + unique_100 vs v1 20 vars + unique_30)
+    print(f"  {c_text(f'2단계 · {n_countries}개국 원문(ko.json 366건) & 120사실변수·고유100건', '1;35')}")
+    print(f"    원문366 {bar(c_st['ko_done'], n_countries)}  ({c_st['ko_done']}/{n_countries} 개국)")
+    print(f"    고유100 {bar(c_st['v2_ko_done'], n_countries)}  (v2: {c_st['v2_ko_done']}/{n_countries} · v1보유: {c_st['v1_ko_done']})")
     print()
 
     # Stage 3: 190-country × 88-language hybrid profile translations
-    hyb_rem = c_st["hybrid_pairs_total"] - c_st["hybrid_pairs_done"]
-    hyb_eta = format_eta(hyb_rem, c_st["hybrid_30m"])
-    hyb_rate = c_text(f"최근 10분: +{c_st['hybrid_10m']}언어파일", "34" if c_st["hybrid_10m"] > 0 else "90")
-    print(f"  {c_text(f'3단계 · {n_countries}개국 × {n_loc}개 언어 프로필 번역 (20변수 + 고유30건)', '1;34')}   {hyb_rate}   완료 예상: {hyb_eta}")
-    print(f"    완주국 {bar(c_st['fully_done_countries'], n_countries)}  ({c_st['fully_done_countries']}/{n_countries} 개국 88언어 완비)")
-    print(f"    번역쌍 {bar(c_st['hybrid_pairs_done'], c_st['hybrid_pairs_total'])}  ({c_st['hybrid_pairs_done']:,}/{c_st['hybrid_pairs_total']:,})")
+    hyb_rem = c_st["pairs_total"] - c_st["v2_pairs"]
+    hyb_eta = format_eta(hyb_rem, c_st["recent_30m"])
+    hyb_rate = c_text(f"최근 10분: +{c_st['recent_10m']}언어파일", "34" if c_st["recent_10m"] > 0 else "90")
+    print(f"  {c_text(f'3단계 · {n_countries}개국 × {n_loc}개 언어 프로필 번역 (120변수 + 고유100건)', '1;34')}   {hyb_rate}   완료 예상: {hyb_eta}")
+    print(f"    완주국 {bar(c_st['v2_countries'] + c_st['v1_countries'], n_countries)}  (v2완주: {c_st['v2_countries']} · v1보유: {c_st['v1_countries']} / {n_countries}개국)")
+    print(f"    번역쌍 {bar(c_st['any_pairs'], c_st['pairs_total'])}  (총 {c_st['any_pairs']:,}/{c_st['pairs_total']:,} · v2: {c_st['v2_pairs']:,}, v1: {c_st['v1_pairs']:,})")
     if c_st["active_countries"]:
         print(f"    {c_text('진행 중 상위 국가:', '90')}")
-        for slug, done_cnt, r10, _ in c_st["active_countries"][:8]:
+        for slug, any_cnt, v2_cnt, r10, _ in c_st["active_countries"][:8]:
             r10_txt = c_text(f" (+{r10})", "32") if r10 > 0 else ""
-            print(f"      {slug:<15} {mini_bar(done_cnt, n_loc)}  {done_cnt:>2}/{n_loc}{r10_txt}")
+            print(f"      {slug:<15} {mini_bar(any_cnt, n_loc)}  {any_cnt:>2}/{n_loc} (v2:{v2_cnt:>2}){r10_txt}")
     print()
 
-    # Grand total (all 190 countries × 89 languages including ko)
-    grand_done = c_st["ko_done"] + c_st["hybrid_pairs_done"]
+    grand_done = c_st["ko_done"] + c_st["any_pairs"]
     grand_total = n_countries * (n_loc + 1)
     print(
         f"  {c_text('전체 합계 (190개국 × 89언어)', '1;37')}  {bar(grand_done, grand_total)}  "
