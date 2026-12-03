@@ -23,7 +23,7 @@ VISA_PATH = ROOT / "lib" / "visa" / "data" / "visa-info.json"
 SCRATCH = ROOT / "scratch" / "hybrid-claude-tips"
 CLAIMS_DIR = SCRATCH / "claims"
 WORK_DIR = SCRATCH / "work"
-LOCK_TTL = 25 * 60
+LOCK_TTL = 4 * 60  # 4 minutes: hybrid profile takes ~1 min; reclaim orphaned locks fast
 
 TEXT_VARS = (
     "name", "city", "currency", "emergency",
