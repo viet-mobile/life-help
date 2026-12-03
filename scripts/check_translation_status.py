@@ -23,6 +23,7 @@ ROOT = Path(__file__).resolve().parent.parent
 PUB = ROOT / "public" / "daily-tips" / "countries"
 CLAUDE_SCRATCH = ROOT / "scratch" / "country-tips"
 CODEX_SCRATCH = ROOT / "scratch" / "codex-country-tips"
+COPILOT_SCRATCH = ROOT / "scratch" / "copilot-country-tips"
 
 def _load_list(base: list[str], extra_path: Path) -> list[str]:
     extra: list[str] = []
@@ -44,8 +45,13 @@ CODEX_COUNTRIES = _load_list([
     "uk", "deutsch", "france", "espania", "italia",
 ], CODEX_SCRATCH / "extra_countries.json")
 
+COPILOT_COUNTRIES = _load_list([
+    "china", "russia", "indonesia",
+], COPILOT_SCRATCH / "extra_countries.json")
+
 CLAUDE_CHUNKS_PER_FILE = 12
 CODEX_CHUNKS_PER_FILE = 25
+COPILOT_CHUNKS_PER_FILE = 25
 USE_COLOR = sys.stdout.isatty() and os.environ.get("NO_COLOR") is None
 
 
@@ -138,7 +144,7 @@ def queue_chunk_stats(
     return done_chunks, total_chunks, recent_10m_chunks, recent_30m_chunks
 
 
-def running_processes(cutoff_30m: float) -> tuple[int, int]:
+def running_processes(cutoff_30m: float) -> tuple[int, int, int]:
     claude_slots = 0
     codex_workers = 0
     try:
@@ -162,7 +168,17 @@ def running_processes(cutoff_30m: float) -> tuple[int, int]:
                 pass
         codex_workers = active_locks
 
-    return claude_slots, codex_workers
+    # Active locks for Copilot
+    copilot_workers = 0
+    if (COPILOT_SCRATCH / "claims").exists():
+        for lp in (COPILOT_SCRATCH / "claims").glob("*/*/*.lock"):
+            try:
+                if lp.stat().st_mtime >= cutoff_30m:
+                    copilot_workers += 1
+            except OSError:
+                pass
+
+    return claude_slots, codex_workers, copilot_workers
 
 
 def bar(done: int, total: int, width: int = 20) -> str:
@@ -199,7 +215,7 @@ def render():
     cutoff_30m = now - 1800
     target_locales = load_target_locales()
     n_loc = len(target_locales)
-    claude_procs, codex_procs = running_processes(cutoff_30m)
+    claude_procs, codex_procs, copilot_procs = running_processes(cutoff_30m)
 
     now_str = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
     print()
@@ -261,16 +277,50 @@ def render():
             extra = c_text(f"  미완: {', '.join(st['missing'])}", "33")
         print(f"      {c:<12} {mini_bar(st['done'], st['total'])}  {st['done']:>2}/{st['total']}  {c_text(st['latest'], '90')}{extra}")
 
-    # 3. Grand total
-    all_done = c_files_done + d_files_done
-    all_total = c_files_total + d_files_total
-    all_10m_chunks = c_chunks_10m + d_chunks_10m
-    all_10m_files = c_files_10m + d_files_10m
+    # 3. Copilot section
+    p_files_done = 0
+    p_files_10m = 0
+    p_files_total = len(COPILOT_COUNTRIES) * n_loc
+    p_rows = []
+    p_done_map: dict[str, set[str]] = {}
+    for c in COPILOT_COUNTRIES:
+        st = country_stats(c, target_locales, cutoff_10m)
+        p_files_done += st["done"]
+        p_files_10m += st["done_10m"]
+        p_done_map[c] = st["done_langs"]
+        p_rows.append((c, st))
+
+    p_chunks, p_chunks_total, p_chunks_10m, p_chunks_30m = queue_chunk_stats(
+        COPILOT_SCRATCH, COPILOT_COUNTRIES, target_locales, COPILOT_CHUNKS_PER_FILE, p_done_map, cutoff_10m, cutoff_30m
+    )
+    p_badge = c_text(f"● 가동 {copilot_procs}/4", "32") if copilot_procs > 0 else c_text("○ 대기 0/4", "33")
+    p_rate = c_text(f"최근 10분: +{p_chunks_10m}청크 (+{p_files_10m}파일)", "34" if p_chunks_10m > 0 else "90")
+    p_eta = format_eta(p_chunks_total - p_chunks, p_chunks_30m)
+    print()
+    print(f"  {c_text('파 (Copilot)', '1;34')} · 중국·러시아·인도네시아 {len(COPILOT_COUNTRIES)}개국   {p_badge}   {p_rate}")
+    print(f"    청크  {bar(p_chunks, p_chunks_total)}  ({p_chunks:,}/{p_chunks_total:,})   완료 예상: {p_eta}")
+    print(f"    파일  {bar(p_files_done, p_files_total)}  ({p_files_done}/{p_files_total})")
+    for c, st in p_rows:
+        extra = ""
+        if 0 < len(st["missing"]) <= 5:
+            extra = c_text(f"  미완: {', '.join(st['missing'])}", "33")
+        print(f"      {c:<12} {mini_bar(st['done'], st['total'])}  {st['done']:>2}/{st['total']}  {c_text(st['latest'], '90')}{extra}")
+
+    # 4. Grand total
+    all_done = c_files_done + d_files_done + p_files_done
+    all_total = c_files_total + d_files_total + p_files_total
+    all_10m_chunks = c_chunks_10m + d_chunks_10m + p_chunks_10m
+    all_10m_files = c_files_10m + d_files_10m + p_files_10m
     all_eta_hours = max(
         ((c_chunks_total - c_chunks) / c_chunks_30m / 2.0) if c_chunks_30m > 0 else 0.0,
         ((d_chunks_total - d_chunks) / d_chunks_30m / 2.0) if d_chunks_30m > 0 else 0.0,
+        ((p_chunks_total - p_chunks) / p_chunks_30m / 2.0) if p_chunks_30m > 0 else 0.0,
     )
-    if (c_chunks_total - c_chunks > 0 and c_chunks_30m <= 0) or (d_chunks_total - d_chunks > 0 and d_chunks_30m <= 0):
+    if (
+        (c_chunks_total - c_chunks > 0 and c_chunks_30m <= 0)
+        or (d_chunks_total - d_chunks > 0 and d_chunks_30m <= 0)
+        or (p_chunks_total - p_chunks > 0 and p_chunks_30m <= 0)
+    ):
         all_eta_str = c_text("계산 중", "90")
     elif all_eta_hours <= 0:
         all_eta_str = c_text("완료", "32")
