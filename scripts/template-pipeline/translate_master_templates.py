@@ -56,19 +56,21 @@ def build_prompt(lang: str, lang_name: str, payload: dict) -> str:
     )
 
 
-def call_anthropic(api_key: str, prompt: str) -> dict:
+def call_anthropic(api_key: str, prompt: str, model: str = "claude-haiku-5-5") -> dict:
     if not api_key:
         return {}
     for attempt in range(4):
         try:
+            body: dict = {
+                "model": model,
+                "max_tokens": 16000,
+                "messages": [{"role": "user", "content": prompt}],
+            }
+            if model == "claude-haiku-5-5":
+                body["temperature"] = 0.1
             req = urllib.request.Request(
                 "https://api.anthropic.com/v1/messages",
-                data=json.dumps({
-                    "model": "claude-haiku-5-5",
-                    "max_tokens": 8192,
-                    "temperature": 0.1,
-                    "messages": [{"role": "user", "content": prompt}],
-                }).encode("utf-8"),
+                data=json.dumps(body).encode("utf-8"),
                 headers={
                     "x-api-key": api_key,
                     "anthropic-version": "2023-06-01",
@@ -118,10 +120,15 @@ def translate_batch(keys: dict[str, str], lang: str, lang_name: str, batch: dict
 
     merged: dict[str, dict] = {}
     pending = dict(batch)
-    for fn, k in ((primary, pkey), (secondary, skey), (secondary, skey)):
+    attempts = [
+        (primary, pkey, None),
+        (secondary, skey, None),
+        (call_anthropic, keys.get("ANTHROPIC_API_KEY", ""), "claude-sonnet-5-5"),
+    ]
+    for fn, k, mdl in attempts:
         if not pending or not k:
             continue
-        out = fn(k, build_prompt(lang, lang_name, pending))
+        out = fn(k, build_prompt(lang, lang_name, pending), mdl) if mdl else fn(k, build_prompt(lang, lang_name, pending))
         if isinstance(out, dict):
             still = {}
             for tid, src_it in pending.items():
@@ -157,8 +164,8 @@ def main():
         missing = [it for it in src_items if not is_valid_tpl_item(lang, it, ex_map.get(it["id"], {}))]
         if missing:
             existing_by_lang[lang] = ex_map
-            for i in range(0, len(missing), 16):
-                chunk = {it["id"]: {f: it[f] for f in FIELDS} for it in missing[i : i + 16]}
+            for i in range(0, len(missing), 4):
+                chunk = {it["id"]: {f: it[f] for f in FIELDS} for it in missing[i : i + 4]}
                 tasks.append((lang, chunk))
 
     print(f"Master templates: {len(src_items)} items, langs needing work: {len(existing_by_lang)}, chunks: {len(tasks)}", flush=True)
