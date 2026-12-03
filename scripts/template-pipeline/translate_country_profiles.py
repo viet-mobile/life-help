@@ -17,6 +17,8 @@ Usage:
 import json
 import re
 import sys
+import time
+import urllib.error
 import urllib.request
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from pathlib import Path
@@ -98,7 +100,10 @@ def call_anthropic(api_key: str, prompt: str, model: str = "claude-haiku-5-5") -
     )
     with urllib.request.urlopen(req, timeout=120) as resp:
         data = json.loads(resp.read().decode("utf-8"))
-    return parse_json_object(data["content"][0]["text"])
+    text_blocks = [b["text"] for b in data.get("content", []) if isinstance(b, dict) and b.get("type") == "text" and "text" in b]
+    if not text_blocks:
+        raise ValueError(f"No text block in Anthropic response: {data.get('content', [])[:1]}")
+    return parse_json_object("\n".join(text_blocks))
 
 
 def translate_pair(slug: str, lang: str, lang_name: str, ko_prof: dict, keys: dict) -> tuple[str, str, bool]:
@@ -145,7 +150,12 @@ def translate_pair(slug: str, lang: str, lang_name: str, ko_prof: dict, keys: di
                     encoding="utf-8",
                 )
                 return slug, lang, True
+        except urllib.error.HTTPError as e:
+            if e.code in (429, 500, 502, 503, 529):
+                time.sleep(min(30, (2 ** attempt) * 4))
+            continue
         except Exception:
+            time.sleep(1.5)
             continue
 
     return slug, lang, False
