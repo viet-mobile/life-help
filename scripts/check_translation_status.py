@@ -116,9 +116,11 @@ def country_190_stats(countries: list[str], target_locales: list[str], cutoff_10
     ko_done = 0
     v2_ko_done = 0
     v1_ko_done = 0
+    ko_unique_items = 0
 
     v2_pairs = 0
     v1_pairs = 0
+    legacy_only_pairs = 0
     recent_10m = 0
     recent_30m = 0
     v2_countries = 0
@@ -133,6 +135,7 @@ def country_190_stats(countries: list[str], target_locales: list[str], cutoff_10
 
         if slug == "korea":
             v2_ko_done += 1
+            ko_unique_items += 100
             loc_done = sum(1 for l in target_locales if (LEARN_TIPS_DIR / f"{l}.json").exists())
             v2_pairs += loc_done
             if loc_done == len(target_locales):
@@ -143,14 +146,19 @@ def country_190_stats(countries: list[str], target_locales: list[str], cutoff_10
         if p_ko.exists():
             try:
                 pk = json.loads(p_ko.read_text(encoding="utf-8"))
-                if isinstance(pk.get("unique_100"), list) and len(pk["unique_100"]) >= 100 and len(pk.get("vars", {})) >= 120:
+                u100 = pk.get("unique_100")
+                u30 = pk.get("unique_30")
+                if isinstance(u100, list) and len(u100) >= 100 and len(pk.get("vars", {})) >= 120:
                     v2_ko_done += 1
-                else:
+                    ko_unique_items += 100
+                elif isinstance(u30, list):
                     v1_ko_done += 1
+                    ko_unique_items += min(len(u30), 100)
             except Exception:
                 pass
 
         prof_dir = cdir / "profiles"
+        prof_locs = set()
         loc_v2 = 0
         loc_any = 0
         c_recent_10m = 0
@@ -159,6 +167,7 @@ def country_190_stats(countries: list[str], target_locales: list[str], cutoff_10
             for l in target_locales:
                 lp = prof_dir / f"{l}.json"
                 if lp.exists() and lp.stat().st_size > 200:
+                    prof_locs.add(l)
                     loc_any += 1
                     mt = lp.stat().st_mtime
                     latest_mt = max(latest_mt, mt)
@@ -170,23 +179,41 @@ def country_190_stats(countries: list[str], target_locales: list[str], cutoff_10
                     if lp.stat().st_size > 40000:
                         loc_v2 += 1
 
+        # Include legacy /{lang}.json not yet in profiles/
+        leg_extra = 0
+        for l in target_locales:
+            if l not in prof_locs:
+                leg_p = cdir / f"{l}.json"
+                if leg_p.exists() and leg_p.stat().st_size > 200:
+                    leg_extra += 1
+        legacy_only_pairs += leg_extra
+        loc_total_any = loc_any + leg_extra
+
         v2_pairs += loc_v2
         v1_pairs += (loc_any - loc_v2)
         if loc_v2 == len(target_locales):
             v2_countries += 1
-        elif loc_any == len(target_locales):
+        elif loc_total_any == len(target_locales):
             v1_countries += 1
-        elif loc_any > 0:
-            active_countries.append((slug, loc_any, loc_v2, c_recent_10m, latest_mt))
+        elif loc_total_any > 0:
+            active_countries.append((slug, loc_total_any, loc_v2, c_recent_10m, latest_mt))
+
+    unique_items_translated = (v2_pairs * 100) + ((v1_pairs + legacy_only_pairs) * 30)
+    unique_items_total = len(countries) * len(target_locales) * 100
 
     return {
         "total_countries": len(countries),
         "ko_done": ko_done,
         "v2_ko_done": v2_ko_done,
         "v1_ko_done": v1_ko_done,
+        "ko_unique_items": ko_unique_items,
+        "ko_unique_total": len(countries) * 100,
         "v2_pairs": v2_pairs,
         "v1_pairs": v1_pairs,
-        "any_pairs": v2_pairs + v1_pairs,
+        "legacy_only_pairs": legacy_only_pairs,
+        "any_pairs": v2_pairs + v1_pairs + legacy_only_pairs,
+        "unique_items_translated": unique_items_translated,
+        "unique_items_total": unique_items_total,
         "pairs_total": len(countries) * len(target_locales),
         "recent_10m": recent_10m,
         "recent_30m": recent_30m,
@@ -226,7 +253,7 @@ def render():
     # Stage 2: 190-country Korean source (v2 120 vars + unique_100 vs v1 20 vars + unique_30)
     print(f"  {c_text(f'2단계 · {n_countries}개국 원문(ko.json 366건) & 120사실변수·고유100건', '1;35')}")
     print(f"    원문366 {bar(c_st['ko_done'], n_countries)}  ({c_st['ko_done']}/{n_countries} 개국)")
-    print(f"    고유100 {bar(c_st['v2_ko_done'], n_countries)}  (v2: {c_st['v2_ko_done']}/{n_countries} · v1보유: {c_st['v1_ko_done']})")
+    print(f"    고유100 {bar(c_st['ko_unique_items'], c_st['ko_unique_total'])}  ({c_st['ko_unique_items']:,}/{c_st['ko_unique_total']:,}건 · v2완비:{c_st['v2_ko_done']}, v1(30건):{c_st['v1_ko_done']})")
     print()
 
     # Stage 3: 190-country × 88-language hybrid profile translations
@@ -235,7 +262,8 @@ def render():
     hyb_rate = c_text(f"최근 10분: +{c_st['recent_10m']}언어파일", "34" if c_st["recent_10m"] > 0 else "90")
     print(f"  {c_text(f'3단계 · {n_countries}개국 × {n_loc}개 언어 프로필 번역 (120변수 + 고유100건)', '1;34')}   {hyb_rate}   완료 예상: {hyb_eta}")
     print(f"    완주국 {bar(c_st['v2_countries'] + c_st['v1_countries'], n_countries)}  (v2완주: {c_st['v2_countries']} · v1보유: {c_st['v1_countries']} / {n_countries}개국)")
-    print(f"    번역쌍 {bar(c_st['any_pairs'], c_st['pairs_total'])}  (총 {c_st['any_pairs']:,}/{c_st['pairs_total']:,} · v2: {c_st['v2_pairs']:,}, v1: {c_st['v1_pairs']:,})")
+    print(f"    번역쌍 {bar(c_st['any_pairs'], c_st['pairs_total'])}  (총 {c_st['any_pairs']:,}/{c_st['pairs_total']:,} · v2:{c_st['v2_pairs']:,}, v1:{c_st['v1_pairs']:,}, 구형:{c_st['legacy_only_pairs']:,})")
+    print(f"    고유문항 {bar(c_st['unique_items_translated'], c_st['unique_items_total'])}  ({c_st['unique_items_translated']:,}/{c_st['unique_items_total']:,}건 번역완료)")
     if c_st["active_countries"]:
         print(f"    {c_text('진행 중 상위 국가:', '90')}")
         for slug, any_cnt, v2_cnt, r10, _ in c_st["active_countries"][:8]:
