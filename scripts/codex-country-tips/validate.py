@@ -4,7 +4,7 @@ import json
 import os
 import re
 import sys
-from common import FIELDS, NCHUNKS, final_path, lock_path, ok_path, out_path, src_path
+from common import FIELDS, NCHUNKS, SCRIPT_CHECKS, final_path, lock_path, ok_path, out_path, src_path
 
 
 def main():
@@ -47,6 +47,10 @@ def main():
             dst_urls = re.findall(r"https?://[^\s)\]]+", val)
             if src_urls != dst_urls:
                 errors.append(f"{iid}.{f} URL mismatch")
+        if l in SCRIPT_CHECKS:
+            pat, sname = SCRIPT_CHECKS[l]
+            if not re.search(pat, str(v.get("title", "")) + str(v.get("summary", ""))):
+                errors.append(f"{iid} missing {sname} script (wrong language for locale={l})")
 
     if errors:
         print("FAIL: " + "; ".join(errors[:10]))

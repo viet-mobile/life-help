@@ -4,7 +4,7 @@ import json
 import os
 import sys
 import time
-from common import COUNTRIES, NCHUNKS, final_path, lock_path, locales, ok_path, out_path, src_path
+from common import COUNTRIES, NCHUNKS, final_path, locale_names, lock_path, locales, ok_path, out_path, src_path
 
 LOCK_TTL = 1800  # 30 minutes
 
@@ -67,7 +67,8 @@ def main():
                     continue
                 os.makedirs(os.path.dirname(out_path(c, l, n)), exist_ok=True)
                 sp = src_path(c, n)
-                print(f"{c} {l} {n:02d} {sp} {out_path(c, l, n)}")
+                lname = locale_names().get(l, l)
+                print(f"{c} {l} {n:02d} {sp} {out_path(c, l, n)}  # TARGET_LANGUAGE={lname}")
                 print(open(sp, encoding="utf-8").read().strip())
                 return
     print("NONE")
