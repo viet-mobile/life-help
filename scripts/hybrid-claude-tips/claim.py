@@ -87,36 +87,7 @@ def next_task(now: float, peek: bool, worker_id: str, lang_names: dict[str, str]
 
     visa_slugs = [e["slug"] for e in json.loads(VISA_PATH.read_text(encoding="utf-8")) if e.get("slug") != "korea"]
 
-    # Priority 2: Upgrade country profile_ko.json to 120 factual vars + unique_100 (Korean authoring)
-    for slug in visa_slugs:
-        pfile = PUB / slug / "profile_ko.json"
-        if not pfile.exists():
-            continue
-        pk = json.loads(pfile.read_text(encoding="utf-8"))
-        has_100_vars = all(k in pk.get("vars", {}) for k in FACTUAL_100_VARS)
-        has_100_u = isinstance(pk.get("unique_100"), list) and len(pk["unique_100"]) >= 100
-        if has_100_vars and has_100_u:
-            continue
-        key = f"ko_v2__{slug}"
-        cp = CLAIMS_DIR / f"{key}.lock"
-        if cp.exists() and (now - cp.stat().st_mtime < LOCK_TTL):
-            continue
-        if peek:
-            return key
-        cp.write_text(f"{worker_id} {int(now)}\n", encoding="utf-8")
-        payload = {
-            "task_type": "ko_v2",
-            "key": key,
-            "slug": slug,
-            "existing_vars": pk.get("vars", {}),
-            "missing_vars_schema": {k: desc for k, desc in FACTUAL_100_VARS.items() if k not in pk.get("vars", {})},
-            "existing_unique_count": len(pk.get("unique_100") or pk.get("unique_30") or []),
-            "need_unique_ids": [f"u-{i:03d}" for i in range(len(pk.get("unique_100") or pk.get("unique_30") or []) + 1, 101)],
-        }
-        (WORK_DIR / f"{key}.json").write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
-        return key
-
-    # Priority 3: Translate country profiles (120 vars + unique_100, preserving existing translations)
+    # Priority 2 (Codex): Translate country profiles (120 vars + unique_100 when ko_v2 is ready, or v1 remaining)
     for slug in visa_slugs:
         pfile = PUB / slug / "profile_ko.json"
         if not pfile.exists():
