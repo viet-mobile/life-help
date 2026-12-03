@@ -21,7 +21,7 @@ while [ ! -e "$STOP" ]; do
         -C /Users/juboklee/life-project/life-help/scripts/hybrid-claude-tips \
         "$PROMPT" 2>&1); rc=$?
   echo "$(date +%T) rc=$rc $(echo "$out" | tail -c 300 | tr '\n' ' ')" >> "$LOG"
-  if [ $rc -ne 0 ] || echo "$out" | grep -qiE "usage limit|rate limit|quota|credit"; then
+  if [ $rc -ne 0 ] || echo "$out" | grep -qiE "usage_limit_reached|rate_limit_exceeded|insufficient_quota|out of credits|quota exceeded"; then
     fails=$((fails+1))
   else
     fails=0
