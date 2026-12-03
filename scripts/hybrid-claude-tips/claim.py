@@ -39,7 +39,8 @@ SCRIPT_NOTES = {
 
 
 def build_pending_queue() -> list[tuple[int, str, str]]:
-    target_locales, _ = load_locales()
+    raw_locales, _ = load_locales()
+    target_locales = [l for l in raw_locales if l != "ko"]
     visa_slugs = [e["slug"] for e in json.loads(VISA_PATH.read_text(encoding="utf-8")) if e.get("slug") != "korea"]
     buckets: list[tuple[int, str, str]] = []
     for slug in visa_slugs:
