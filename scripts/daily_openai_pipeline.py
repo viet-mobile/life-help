@@ -34,6 +34,36 @@ OPENAI_LOCALES = {
     "en", "es", "fr", "de", "pt", "it", "nl", "pl", "tr", "ru", "uk", "id", "ms", "tl", "sv"
 }
 
+SCRIPT_CHECKS = {
+    "my": r"[\u1000-\u109f]", "th": r"[\u0e00-\u0e7f]", "km": r"[\u1780-\u17ff]",
+    "hi": r"[\u0900-\u097f]", "ne": r"[\u0900-\u097f]", "mr": r"[\u0900-\u097f]",
+    "bn": r"[\u0980-\u09ff]", "as": r"[\u0980-\u09ff]", "pa": r"[\u0a00-\u0a7f]",
+    "gu": r"[\u0a80-\u0aff]", "ta": r"[\u0b80-\u0bff]", "te": r"[\u0c00-\u0c7f]",
+    "kn": r"[\u0c80-\u0cff]", "ml": r"[\u0d00-\u0d7f]", "si": r"[\u0d80-\u0dff]",
+    "ar": r"[\u0600-\u06ff]", "arz": r"[\u0600-\u06ff]", "fa": r"[\u0600-\u06ff]",
+    "ur": r"[\u0600-\u06ff]", "ps": r"[\u0600-\u06ff]", "sd": r"[\u0600-\u06ff]",
+    "he": r"[\u0590-\u05ff]", "am": r"[\u1200-\u137f]", "ka": r"[\u10a0-\u10ff]",
+    "el": r"[\u0370-\u03ff]", "ru": r"[\u0400-\u04ff]", "uk": r"[\u0400-\u04ff]",
+    "bg": r"[\u0400-\u04ff]", "mn": r"[\u0400-\u04ff]", "kk": r"[\u0400-\u04ff]",
+    "tg": r"[\u0400-\u04ff]", "mk": r"[\u0400-\u04ff]", "ja": r"[\u3040-\u30ff]",
+    "zh-Hans": r"[\u4e00-\u9fff]", "zh-Hant": r"[\u4e00-\u9fff]", "yue": r"[\u4e00-\u9fff]",
+}
+
+def is_item_valid(lang: str, src_it: dict, dst_it: dict) -> bool:
+    if not isinstance(dst_it, dict):
+        return False
+    q = str(dst_it.get("question", "")).strip()
+    t = str(dst_it.get("title", "")).strip()
+    exp = str(dst_it.get("explanation", "")).strip()
+    if not (q and t and exp):
+        return False
+    if q == str(src_it.get("question", "")).strip():
+        return False
+    pat = SCRIPT_CHECKS.get(lang)
+    if pat and not re.search(pat, f"{t} {q}"):
+        return False
+    return True
+
 def load_env_keys() -> dict[str, str]:
     keys = {}
     if ENV_FILE.exists():
@@ -129,15 +159,29 @@ def call_anthropic(api_key: str, lang: str, lang_name: str, items_payload: dict)
 
 def translate_chunk(keys: dict[str, str], lang: str, lang_name: str, items_payload: dict) -> dict:
     use_openai_first = lang in OPENAI_LOCALES
-    if use_openai_first:
-        res = call_openai(keys.get("OPENAI_API_KEY", ""), lang, lang_name, items_payload)
-        if not res:
-            res = call_anthropic(keys.get("ANTHROPIC_API_KEY", ""), lang, lang_name, items_payload)
-        return res
-    res = call_anthropic(keys.get("ANTHROPIC_API_KEY", ""), lang, lang_name, items_payload)
-    if not res:
-        res = call_openai(keys.get("OPENAI_API_KEY", ""), lang, lang_name, items_payload)
-    return res
+    primary = call_openai if use_openai_first else call_anthropic
+    secondary = call_anthropic if use_openai_first else call_openai
+    pkey = keys.get("OPENAI_API_KEY" if use_openai_first else "ANTHROPIC_API_KEY", "")
+    skey = keys.get("ANTHROPIC_API_KEY" if use_openai_first else "OPENAI_API_KEY", "")
+
+    merged: dict[str, dict] = {}
+    pending = dict(items_payload)
+    for fn, k in ((primary, pkey), (secondary, skey), (secondary, skey)):
+        if not pending or not k:
+            continue
+        out = fn(k, lang, lang_name, pending)
+        if isinstance(out, dict):
+            still_missing = {}
+            for item_id, src_it in pending.items():
+                cand = out.get(item_id)
+                if is_item_valid(lang, src_it, cand):
+                    merged[item_id] = cand
+                else:
+                    still_missing[item_id] = src_it
+            pending = still_missing
+        if not pending:
+            break
+    return merged
 
 def translate_date(date_str: str, keys: dict[str, str], locales: list[str], lang_names: dict[str, str], workers: int = 20):
     date_dir = QUESTIONS_DIR / date_str
@@ -161,33 +205,46 @@ def translate_date(date_str: str, keys: dict[str, str], locales: list[str], lang
     (ko_dir / f"{date_str}.json").write_text(json.dumps(source_items, ensure_ascii=False, indent=2), encoding="utf-8")
     (learn_date_dir / "ko.json").write_text(json.dumps(source_items, ensure_ascii=False, indent=2), encoding="utf-8")
 
-    # Determine which languages need translation
-    todo_langs = []
+    # Determine which languages/items need translation or repair
+    existing_by_lang: dict[str, dict[str, dict]] = {}
+    missing_by_lang: dict[str, list[dict]] = {}
     for lang in locales:
         if lang == "ko":
             continue
         out_file = date_dir / lang / f"{date_str}.json"
+        existing_map: dict[str, dict] = {}
         if out_file.exists():
             try:
                 existing = json.loads(out_file.read_text(encoding="utf-8"))
-                if len(existing) == len(source_items) and existing[0].get("question") != source_items[0].get("question"):
-                    continue
+                if isinstance(existing, list):
+                    for ex_it in existing:
+                        if isinstance(ex_it, dict) and ex_it.get("id"):
+                            existing_map[ex_it["id"]] = ex_it
             except Exception:
                 pass
-        todo_langs.append(lang)
+        missing_items = [
+            it for it in source_items
+            if not is_item_valid(lang, it, existing_map.get(it["id"], {}))
+        ]
+        if missing_items:
+            existing_by_lang[lang] = existing_map
+            missing_by_lang[lang] = missing_items
 
+    todo_langs = list(missing_by_lang.keys())
     openai_count = sum(1 for l in todo_langs if l in OPENAI_LOCALES)
     anthropic_count = len(todo_langs) - openai_count
-    print(f"[{date_str}] Source items: {len(source_items)}, todo_langs: {len(todo_langs)} (Anthropic: {anthropic_count}, OpenAI: {openai_count})")
+    total_missing = sum(len(v) for v in missing_by_lang.values())
+    print(f"[{date_str}] Source items: {len(source_items)}, todo_langs: {len(todo_langs)} ({total_missing} items; Anthropic: {anthropic_count}, OpenAI: {openai_count})")
     if not todo_langs:
         return
 
-    # Build chunks per language (12 items per chunk)
-    chunks_by_lang: dict[str, dict[str, dict]] = {lang: {} for lang in todo_langs}
+    # Build chunks per language (12 missing items per chunk)
+    chunks_by_lang: dict[str, dict[str, dict]] = {lang: dict(existing_by_lang[lang]) for lang in todo_langs}
     tasks = []
     for lang in todo_langs:
-        for i in range(0, len(source_items), 12):
-            batch = source_items[i : i + 12]
+        missing_items = missing_by_lang[lang]
+        for i in range(0, len(missing_items), 12):
+            batch = missing_items[i : i + 12]
             payload = {
                 it["id"]: {
                     "title": it.get("title", ""),
