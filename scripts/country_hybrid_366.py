@@ -1,0 +1,95 @@
+#!/usr/bin/env python3
+"""
+country_hybrid_366.py
+Assembles full 366-item country living-guide files for any locale by combining:
+  1. 336 master templates: public/daily-tips/templates/{locale}.json
+  2. Country 12-variable dict + 30 unique country-specific items:
+     public/daily-tips/countries/{slug}/profile_ko.json
+     public/daily-tips/countries/{slug}/profiles/{locale}.json
+
+Saves:
+  public/daily-tips/countries/{slug}/ko.json (366-item array)
+  public/daily-tips/countries/{slug}/{locale}.json (366-key dict)
+"""
+
+import json
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent.parent
+TPL_DIR = ROOT / "public" / "daily-tips" / "templates"
+PUB = ROOT / "public" / "daily-tips" / "countries"
+FIELDS = ("title", "summary", "principle", "example", "actionItem")
+
+
+def render_template_item(tpl: dict, vars_map: dict[str, str]) -> dict[str, str]:
+    out: dict[str, str] = {}
+    for f in FIELDS:
+        txt = str(tpl.get(f, ""))
+        for k, v in vars_map.items():
+            txt = txt.replace(f"{{{k}}}", v)
+        out[f] = txt
+    return out
+
+
+def assemble_country_locale(slug: str, locale: str) -> int:
+    cdir = PUB / slug
+    profile_ko = json.loads((cdir / "profile_ko.json").read_text(encoding="utf-8"))
+    portal = str(profile_ko.get("portal", f"https://{slug}.life.help"))
+
+    if locale == "ko":
+        tpls = json.loads((TPL_DIR / "ko_336.json").read_text(encoding="utf-8"))
+        vars_map = profile_ko["vars"]
+        unique_30 = profile_ko["unique_30"]
+        items = []
+        idx = 0
+        for t in tpls:
+            idx += 1
+            rendered = render_template_item(t, vars_map)
+            items.append({
+                "id": f"{slug}-l-{idx:03d}",
+                "category": t["category"],
+                **rendered,
+                "relatedHref": portal,
+                "dayOfYear": idx,
+            })
+        for u in unique_30[:30]:
+            idx += 1
+            items.append({
+                "id": f"{slug}-l-{idx:03d}",
+                "category": u.get("category", "problem"),
+                **{f: u[f] for f in FIELDS},
+                "relatedHref": u.get("relatedHref", portal),
+                "dayOfYear": idx,
+            })
+        (cdir / "ko.json").write_text(json.dumps(items, ensure_ascii=False, indent=2), encoding="utf-8")
+        return len(items)
+
+    tpl_map = json.loads((TPL_DIR / f"{locale}.json").read_text(encoding="utf-8"))
+    tpl_ko = json.loads((TPL_DIR / "ko_336.json").read_text(encoding="utf-8"))
+    prof_loc = json.loads((cdir / "profiles" / f"{locale}.json").read_text(encoding="utf-8"))
+    vars_map = prof_loc["vars"]
+    unique_map = prof_loc["unique_30"]
+
+    assembled: dict[str, dict[str, str]] = {}
+    idx = 0
+    for t in tpl_ko:
+        idx += 1
+        tid = t["id"]
+        assembled[f"{slug}-l-{idx:03d}"] = render_template_item(tpl_map[tid], vars_map)
+    for u in profile_ko["unique_30"][:30]:
+        idx += 1
+        uid = u["id"]
+        assembled[f"{slug}-l-{idx:03d}"] = {f: unique_map[uid][f] for f in FIELDS}
+
+    (cdir / f"{locale}.json").write_text(
+        json.dumps(assembled, ensure_ascii=False, separators=(",", ":")),
+        encoding="utf-8",
+    )
+    return len(assembled)
+
+
+if __name__ == "__main__":
+    if len(sys.argv) >= 3:
+        n = assemble_country_locale(sys.argv[1], sys.argv[2])
+        print(f"Assembled {sys.argv[1]}/{sys.argv[2]}.json ({n} items)")
