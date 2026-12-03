@@ -92,7 +92,7 @@ def call_openai(api_key: str, prompt: str, model: str = "gpt-4o-mini") -> dict:
 
 
 def call_anthropic(api_key: str, prompt: str, model: str = "claude-haiku-5-5") -> dict:
-    body = {"model": model, "max_tokens": 8192, "messages": [{"role": "user", "content": prompt}]}
+    body = {"model": model, "max_tokens": 16000, "messages": [{"role": "user", "content": prompt}]}
     req = urllib.request.Request(
         "https://api.anthropic.com/v1/messages",
         data=json.dumps(body).encode("utf-8"),
@@ -104,6 +104,29 @@ def call_anthropic(api_key: str, prompt: str, model: str = "claude-haiku-5-5") -
     if not text_blocks:
         raise ValueError(f"No text block in Anthropic response: {data.get('content', [])[:1]}")
     return parse_json_object("\n".join(text_blocks))
+
+
+def translate_chunk(lang: str, lang_name: str, prompt: str, keys: dict) -> dict | None:
+    ant_key = keys.get("ANTHROPIC_API_KEY", "")
+    oai_key = keys.get("OPENAI_API_KEY", "")
+    use_oai_first = not ant_key
+
+    for attempt in range(3):
+        try:
+            if attempt == 2 and oai_key:
+                return call_openai(oai_key, prompt, model="gpt-4o-mini")
+            elif (use_oai_first and attempt == 0) or (attempt == 1 and oai_key and not ant_key):
+                return call_openai(oai_key, prompt, model="gpt-4o-mini")
+            else:
+                return call_anthropic(ant_key, prompt) if ant_key else call_openai(oai_key, prompt)
+        except urllib.error.HTTPError as e:
+            if e.code in (429, 500, 502, 503, 529):
+                time.sleep(min(30, (2 ** attempt) * 4))
+            continue
+        except Exception:
+            time.sleep(1.0)
+            continue
+    return None
 
 
 def translate_pair(slug: str, lang: str, lang_name: str, ko_prof: dict, keys: dict) -> tuple[str, str, bool]:
@@ -120,44 +143,42 @@ def translate_pair(slug: str, lang: str, lang_name: str, ko_prof: dict, keys: di
             pass
 
     text_vars = {k: ko_prof["vars"][k] for k in TEXT_VARS}
-    unique_payload = {u["id"]: {f: u[f] for f in FIELDS} for u in ko_prof["unique_30"][:30]}
-    prompt = build_prompt(lang, lang_name, text_vars, unique_payload)
+    u_list = ko_prof["unique_30"][:30]
+    u_part1 = {u["id"]: {f: u[f] for f in FIELDS} for u in u_list[:15]}
+    u_part2 = {u["id"]: {f: u[f] for f in FIELDS} for u in u_list[15:30]}
 
-    ant_key = keys.get("ANTHROPIC_API_KEY", "")
-    oai_key = keys.get("OPENAI_API_KEY", "")
-    # Prefer Anthropic first (OpenAI key hits 429 TPM limit under bulk parallel load); fallback to OpenAI if needed.
-    use_oai_first = not ant_key
+    p1 = build_prompt(lang, lang_name, text_vars, u_part1)
+    p2 = (
+        f"Translate these 15 country-specific living tips from Korean into '{lang_name}' (locale: {lang}).\n"
+        "RULES:\n"
+        "- Preserve proper nouns, official acronyms, phone numbers, and URLs accurately.\n"
+        "- Zero Korean Hangul characters may remain in the output.\n"
+        "- Return ONLY valid JSON with exact structure: {\"unique_30\": {\"u-016\": {\"title\":..., \"summary\":..., \"principle\":..., \"example\":..., \"actionItem\":...}, ...}}\n\n"
+        + json.dumps({"unique_30": u_part2}, ensure_ascii=False, separators=(",", ":"))
+    )
 
-    for attempt in range(3):
-        try:
-            if attempt == 2 and oai_key:
-                out = call_openai(oai_key, prompt, model="gpt-4o-mini")
-            elif (use_oai_first and attempt == 0) or (attempt == 1 and oai_key and not ant_key):
-                out = call_openai(oai_key, prompt, model="gpt-4o-mini")
-            else:
-                out = call_anthropic(ant_key, prompt) if ant_key else call_openai(oai_key, prompt)
+    out1 = translate_chunk(lang, lang_name, p1, keys)
+    out2 = translate_chunk(lang, lang_name, p2, keys)
+    if not isinstance(out1, dict) or not isinstance(out2, dict):
+        return slug, lang, False
 
-            if is_valid_locale_profile(lang, ko_prof, out):
-                # Merge verbatim URL vars into final vars dict
-                merged_vars = {k: out["vars"][k].strip() for k in TEXT_VARS}
-                for uk in URL_VARS:
-                    merged_vars[uk] = ko_prof["vars"][uk]
-                clean_unique = {
-                    u["id"]: {f: out["unique_30"][u["id"]][f].strip() for f in FIELDS}
-                    for u in ko_prof["unique_30"][:30]
-                }
-                out_file.write_text(
-                    json.dumps({"vars": merged_vars, "unique_30": clean_unique}, ensure_ascii=False, separators=(",", ":")),
-                    encoding="utf-8",
-                )
-                return slug, lang, True
-        except urllib.error.HTTPError as e:
-            if e.code in (429, 500, 502, 503, 529):
-                time.sleep(min(30, (2 ** attempt) * 4))
-            continue
-        except Exception:
-            time.sleep(1.5)
-            continue
+    combined = {
+        "vars": out1.get("vars", {}),
+        "unique_30": {**(out1.get("unique_30") or {}), **(out2.get("unique_30") or {})},
+    }
+    if is_valid_locale_profile(lang, ko_prof, combined):
+        merged_vars = {k: combined["vars"][k].strip() for k in TEXT_VARS}
+        for uk in URL_VARS:
+            merged_vars[uk] = ko_prof["vars"][uk]
+        clean_unique = {
+            u["id"]: {f: combined["unique_30"][u["id"]][f].strip() for f in FIELDS}
+            for u in u_list
+        }
+        out_file.write_text(
+            json.dumps({"vars": merged_vars, "unique_30": clean_unique}, ensure_ascii=False, separators=(",", ":")),
+            encoding="utf-8",
+        )
+        return slug, lang, True
 
     return slug, lang, False
 
