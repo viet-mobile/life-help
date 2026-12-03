@@ -251,19 +251,19 @@ def render():
     print()
 
     # Stage 2: 190-country Korean source (v2 120 vars + unique_100 vs v1 20 vars + unique_30)
-    print(f"  {c_text(f'2단계 · {n_countries}개국 원문(ko.json 366건) & 120사실변수·고유100건', '1;35')}")
-    print(f"    원문366 {bar(c_st['ko_done'], n_countries)}  ({c_st['ko_done']}/{n_countries} 개국)")
+    print(f"  {c_text(f'2단계 · {n_countries}개국 한국어 원문 작성 (안 담당: 120사실변수 + 고유100건)', '1;35')}")
+    print(f"    기본366 {bar(c_st['ko_done'], n_countries)}  ({c_st['ko_done']}/{n_countries} 개국)")
     print(f"    고유100 {bar(c_st['ko_unique_items'], c_st['ko_unique_total'])}  ({c_st['ko_unique_items']:,}/{c_st['ko_unique_total']:,}건 · v2완비:{c_st['v2_ko_done']}, v1(30건):{c_st['v1_ko_done']})")
     print()
 
-    # Stage 3: 190-country × 88-language hybrid profile translations
+    # Stage 3: 190-country × 88-language hybrid profile translations (Codex)
     hyb_rem = c_st["pairs_total"] - c_st["v2_pairs"]
     hyb_eta = format_eta(hyb_rem, c_st["recent_30m"])
     hyb_rate = c_text(f"최근 10분: +{c_st['recent_10m']}언어파일", "34" if c_st["recent_10m"] > 0 else "90")
-    print(f"  {c_text(f'3단계 · {n_countries}개국 × {n_loc}개 언어 프로필 번역 (120변수 + 고유100건)', '1;34')}   {hyb_rate}   완료 예상: {hyb_eta}")
-    print(f"    완주국 {bar(c_st['v2_countries'] + c_st['v1_countries'], n_countries)}  (v2완주: {c_st['v2_countries']} · v1보유: {c_st['v1_countries']} / {n_countries}개국)")
-    print(f"    번역쌍 {bar(c_st['any_pairs'], c_st['pairs_total'])}  (총 {c_st['any_pairs']:,}/{c_st['pairs_total']:,} · v2:{c_st['v2_pairs']:,}, v1:{c_st['v1_pairs']:,}, 구형:{c_st['legacy_only_pairs']:,})")
-    print(f"    고유문항 {bar(c_st['unique_items_translated'], c_st['unique_items_total'])}  ({c_st['unique_items_translated']:,}/{c_st['unique_items_total']:,}건 번역완료)")
+    print(f"  {c_text(f'3단계 · {n_countries}개국 × {n_loc}개 언어 번역 (덱 담당: 120변수 + 고유100건)', '1;34')}   {hyb_rate}   완료 예상: {hyb_eta}")
+    print(f"    v2완주국 {bar(c_st['v2_countries'], n_countries)}  ({c_st['v2_countries']}/{n_countries} 개국 100% 완주 · v1(30건)완주:{c_st['v1_countries']})")
+    print(f"    v2번역쌍 {bar(c_st['v2_pairs'], c_st['pairs_total'])}  ({c_st['v2_pairs']:,}/{c_st['pairs_total']:,} · v1(30건)보유:{c_st['v1_pairs']:,}, 구형:{c_st['legacy_only_pairs']:,})")
+    print(f"    고유문항 {bar(c_st['unique_items_translated'], c_st['unique_items_total'])}  ({c_st['unique_items_translated']:,}/{c_st['unique_items_total']:,}건 실번역 반영)")
     if c_st["active_countries"]:
         print(f"    {c_text('진행 중 상위 국가:', '90')}")
         for slug, any_cnt, v2_cnt, r10, _ in c_st["active_countries"][:8]:
@@ -271,11 +271,11 @@ def render():
             print(f"      {slug:<15} {mini_bar(any_cnt, n_loc)}  {any_cnt:>2}/{n_loc} (v2:{v2_cnt:>2}){r10_txt}")
     print()
 
-    grand_done = c_st["ko_done"] + c_st["any_pairs"]
+    grand_v2_done = c_st["v2_ko_done"] + c_st["v2_pairs"]
     grand_total = n_countries * (n_loc + 1)
     print(
-        f"  {c_text('전체 합계 (190개국 × 89언어)', '1;37')}  {bar(grand_done, grand_total)}  "
-        f"({grand_done:,}/{grand_total:,} 조합)"
+        f"  {c_text('전체 합계 (190개국 × 89언어 v2 최종기준)', '1;37')}  {bar(grand_v2_done, grand_total)}  "
+        f"({grand_v2_done:,}/{grand_total:,} v2조합 · v1포함:{c_st['ko_done'] + c_st['any_pairs']:,})"
     )
     print()
 
