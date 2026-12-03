@@ -14,6 +14,8 @@ Usage:
   /usr/bin/python3 scripts/template-pipeline/translate_country_profiles.py [--workers 16] [--slugs us,japan]
 """
 
+from __future__ import annotations
+
 import json
 import re
 import sys
