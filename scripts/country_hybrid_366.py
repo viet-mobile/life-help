@@ -16,7 +16,7 @@ import json
 import sys
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent.parent.parent
+ROOT = Path(__file__).resolve().parent.parent
 TPL_DIR = ROOT / "public" / "daily-tips" / "templates"
 PUB = ROOT / "public" / "daily-tips" / "countries"
 FIELDS = ("title", "summary", "principle", "example", "actionItem")
