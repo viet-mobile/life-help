@@ -13,7 +13,7 @@ while [ ! -e "$STOP" ]; do
   if [ "$left" = "NONE" ]; then echo "$(date +%T) queue empty" >> "$LOG"; break; fi
   out=$(claude -p "$PROMPT" --model sonnet --max-turns 50 \
         --add-dir /Users/juboklee/life-project/life-help --permission-mode acceptEdits \
-        --allowed-tools "Bash(/usr/bin/python3:*)" "Read" "Write(/Users/juboklee/life-project/life-help/scratch/hybrid-claude-tips/**)" "Edit(/Users/juboklee/life-project/life-help/scratch/hybrid-claude-tips/**)" 2>&1); rc=$?
+        --allowed-tools "Bash(/usr/bin/python3:*)" "Read" "Edit(/Users/juboklee/life-project/life-help/scratch/hybrid-claude-tips/**)" 2>&1); rc=$?
   echo "$(date +%T) rc=$rc $(echo "$out" | tail -c 300 | tr '\n' ' ')" >> "$LOG"
   if echo "$out" | grep -qi "Reached max turns"; then fails=0; elif [ $rc -ne 0 ] || echo "$out" | grep -qiE "usage limit|rate limit|quota|credit"; then fails=$((fails+1)); else fails=0; fi
   if [ $fails -ge 3 ]; then echo "$(date +%T) STOPPED: 3 consecutive failures (quota/limit?)" >> "$LOG"; break; fi
