@@ -25,6 +25,8 @@ PUB = ROOT / "public" / "daily-tips" / "countries"
 TPL_266_DIR = ROOT / "public" / "daily-tips" / "templates_266"
 LEARN_TIPS_DIR = ROOT / "public" / "learn-content" / "daily-tips"
 VISA_PATH = ROOT / "lib" / "visa" / "data" / "visa-info.json"
+CLAIMS_DIR = ROOT / "scratch" / "hybrid-claude-tips" / "claims"
+LOCK_TTL = 5 * 60
 
 USE_COLOR = sys.stdout.isatty() and os.environ.get("NO_COLOR") is None
 
@@ -193,10 +195,11 @@ def country_190_stats(countries: list[str], target_locales: list[str], cutoff_10
         v1_pairs += (loc_any - loc_v2)
         if loc_v2 == len(target_locales):
             v2_countries += 1
-        elif loc_total_any == len(target_locales):
-            v1_countries += 1
-        elif loc_total_any > 0:
-            active_countries.append((slug, loc_total_any, loc_v2, c_recent_10m, latest_mt))
+        else:
+            if loc_total_any == len(target_locales):
+                v1_countries += 1
+            if c_recent_10m > 0 or loc_v2 > 0 or 0 < loc_total_any < len(target_locales):
+                active_countries.append((slug, loc_total_any, loc_v2, c_recent_10m, latest_mt))
 
     unique_items_translated = (v2_pairs * 100) + ((v1_pairs + legacy_only_pairs) * 30)
     unique_items_total = len(countries) * len(target_locales) * 100
@@ -219,8 +222,23 @@ def country_190_stats(countries: list[str], target_locales: list[str], cutoff_10
         "recent_30m": recent_30m,
         "v2_countries": v2_countries,
         "v1_countries": v1_countries,
-        "active_countries": sorted(active_countries, key=lambda x: (-x[4], -x[1])),
+        "active_countries": sorted(active_countries, key=lambda x: (-x[3], -x[4], -x[2], -x[1])),
     }
+
+
+def load_active_claims(now: float) -> list[tuple[str, str, int]]:
+    if not CLAIMS_DIR.exists():
+        return []
+    claims = []
+    for lp in CLAIMS_DIR.glob("*.lock"):
+        try:
+            age = int(now - lp.stat().st_mtime)
+            if age < LOCK_TTL:
+                worker = lp.read_text(encoding="utf-8").strip().split()[0] if lp.read_text(encoding="utf-8").strip() else "?"
+                claims.append((lp.stem, worker, age))
+        except Exception:
+            pass
+    return sorted(claims, key=lambda x: x[2])
 
 
 def render():
@@ -264,11 +282,17 @@ def render():
     print(f"    v2완주국 {bar(c_st['v2_countries'], n_countries)}  ({c_st['v2_countries']}/{n_countries} 개국 100% 완주 · v1(30건)완주:{c_st['v1_countries']})")
     print(f"    v2번역쌍 {bar(c_st['v2_pairs'], c_st['pairs_total'])}  ({c_st['v2_pairs']:,}/{c_st['pairs_total']:,} · v1(30건)보유:{c_st['v1_pairs']:,}, 구형:{c_st['legacy_only_pairs']:,})")
     print(f"    고유문항 {bar(c_st['unique_items_translated'], c_st['unique_items_total'])}  ({c_st['unique_items_translated']:,}/{c_st['unique_items_total']:,}건 실번역 반영)")
+    active_claims = load_active_claims(now)
+    if active_claims:
+        claim_strs = [f"{k}({w}, {age}s)" for k, w, age in active_claims[:6]]
+        print(f"    {c_text('실시간 덱 작업 중 (Claim):', '33')} {', '.join(claim_strs)}")
     if c_st["active_countries"]:
-        print(f"    {c_text('진행 중 상위 국가:', '90')}")
-        for slug, any_cnt, v2_cnt, r10, _ in c_st["active_countries"][:8]:
+        print(f"    {c_text('진행 중 국가 (최근 작업순):', '90')}")
+        for slug, any_cnt, v2_cnt, r10, lmt in c_st["active_countries"][:10]:
             r10_txt = c_text(f" (+{r10})", "32") if r10 > 0 else ""
-            print(f"      {slug:<15} {mini_bar(any_cnt, n_loc)}  {any_cnt:>2}/{n_loc} (v2:{v2_cnt:>2}){r10_txt}")
+            ago_m = int((now - lmt) / 60) if lmt > 0 else -1
+            ago_txt = c_text(f" [{ago_m}분 전]" if ago_m >= 0 else "", "90")
+            print(f"      {slug:<15} {mini_bar(v2_cnt, n_loc)}  v2:{v2_cnt:>2}/{n_loc} (전체:{any_cnt:>2}){r10_txt}{ago_txt}")
     print()
 
     grand_v2_done = c_st["v2_ko_done"] + c_st["v2_pairs"]

@@ -21,8 +21,10 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent.parent
 sys.path.insert(0, str(ROOT / "scripts"))
 sys.path.insert(0, str(ROOT / "scripts" / "template-pipeline"))
+sys.path.insert(0, str(Path(__file__).resolve().parent))
 from daily_openai_pipeline import load_locales
 from schema_120_vars import CORE_20_VARS, FACTUAL_100_VARS
+from dedup_cache import load_cache
 
 PUB = ROOT / "public" / "daily-tips" / "countries"
 TPL_DIR = ROOT / "public" / "daily-tips" / "templates"
@@ -103,10 +105,43 @@ def next_task(now: float, peek: bool, worker_id: str, lang_names: dict[str, str]
             ex = json.loads(lp.read_text(encoding="utf-8")) if lp.exists() else {}
             ex_vars = ex.get("vars", {})
             ex_u = ex.get("unique_100") or ex.get("unique_30") or {}
-            miss_vars = {k: pk["vars"][k] for k in needed_vars if k not in ex_vars and k in pk.get("vars", {})}
-            miss_u = {u["id"]: {f: u[f] for f in FIELDS} for u in u_src if u["id"] not in ex_u}
+            miss_vars_raw = {k: pk["vars"][k] for k in needed_vars if k not in ex_vars and k in pk.get("vars", {})}
+            miss_u_raw = {u["id"]: {f: u[f] for f in FIELDS} for u in u_src if u["id"] not in ex_u}
+            if not miss_vars_raw and not miss_u_raw:
+                continue
+
+            # Deduplicate against already-translated identical Korean strings for this language
+            cache = load_cache(lang)
+            var_cache = cache.get("vars", {})
+            field_cache = cache.get("fields", {})
+
+            cached_vars = {}
+            miss_vars = {}
+            for k, kv in miss_vars_raw.items():
+                ck = f"{k}\t{kv.strip()}"
+                if ck in var_cache:
+                    cached_vars[k] = var_cache[ck]
+                else:
+                    miss_vars[k] = kv
+
+            cached_u_fields = {}
+            miss_u = {}
+            for uid, u_obj in miss_u_raw.items():
+                rem = {}
+                hit = {}
+                for f, fv in u_obj.items():
+                    if fv.strip() in field_cache:
+                        hit[f] = field_cache[fv.strip()]
+                    else:
+                        rem[f] = fv
+                if hit:
+                    cached_u_fields[uid] = hit
+                if rem:
+                    miss_u[uid] = rem
+
             if not miss_vars and not miss_u:
                 continue
+
             key = f"prof__{slug}__{lang}"
             cp = CLAIMS_DIR / f"{key}.lock"
             if cp.exists() and (now - cp.stat().st_mtime < LOCK_TTL):
@@ -123,6 +158,8 @@ def next_task(now: float, peek: bool, worker_id: str, lang_names: dict[str, str]
                 "script_note": SCRIPT_NOTES.get(lang, f"Write strictly in {lang_names.get(lang, lang)}. Zero Hangul."),
                 "vars": miss_vars,
                 "unique": miss_u,
+                "cached_vars": cached_vars,
+                "cached_u_fields": cached_u_fields,
             }
             (WORK_DIR / f"{key}.json").write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
             return key

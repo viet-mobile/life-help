@@ -14,9 +14,11 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent.parent
 sys.path.insert(0, str(ROOT / "scripts"))
 sys.path.insert(0, str(ROOT / "scripts" / "template-pipeline"))
+sys.path.insert(0, str(Path(__file__).resolve().parent))
 from daily_openai_pipeline import SCRIPT_CHECKS
 from schema_120_vars import ALL_120_VARS, URL_VARS
 from country_hybrid_366 import assemble_country_locale
+from dedup_cache import update_cache_from_translation
 
 PUB = ROOT / "public" / "daily-tips" / "countries"
 TPL_DIR = ROOT / "public" / "daily-tips" / "templates"
@@ -105,7 +107,7 @@ def validate_prof(key: str, work: dict, cand: dict) -> None:
     lp = PUB / slug / "profiles" / f"{lang}.json"
     ex = json.loads(lp.read_text(encoding="utf-8")) if lp.exists() else {}
 
-    merged_vars = {**ex.get("vars", {})}
+    merged_vars = {**ex.get("vars", {}), **(work.get("cached_vars") or {})}
     for k in work.get("vars", {}):
         val = (cand.get("vars") or {}).get(k, "")
         if not isinstance(val, str) or not val.strip() or re.search(r"[가-힣]", val):
@@ -116,11 +118,19 @@ def validate_prof(key: str, work: dict, cand: dict) -> None:
             merged_vars[uk] = pk["vars"][uk]
 
     merged_u = {**(ex.get("unique_100") or ex.get("unique_30") or {})}
-    for uid in work.get("unique", {}):
+    cached_u = work.get("cached_u_fields") or {}
+    for uid, hit_fields in cached_u.items():
+        if uid not in work.get("unique", {}) and isinstance(hit_fields, dict) and check_lang_text(lang, hit_fields):
+            merged_u[uid] = {f: hit_fields[f].strip() for f in FIELDS}
+
+    for uid, req_fields in work.get("unique", {}).items():
         d = (cand.get("unique") or {}).get(uid)
-        if not isinstance(d, dict) or not check_lang_text(lang, d):
+        if not isinstance(d, dict):
             raise ValueError(f"Invalid unique item {uid}")
-        merged_u[uid] = {f: d[f].strip() for f in FIELDS}
+        combined = {**(cached_u.get(uid) or {}), **{f: d[f].strip() for f in req_fields if isinstance(d.get(f), str)}}
+        if not check_lang_text(lang, combined):
+            raise ValueError(f"Invalid unique item {uid}")
+        merged_u[uid] = {f: combined[f].strip() for f in FIELDS}
 
     out_obj = {"vars": merged_vars}
     if len(merged_u) >= 100:
@@ -129,6 +139,9 @@ def validate_prof(key: str, work: dict, cand: dict) -> None:
         out_obj["unique_30"] = merged_u
     lp.parent.mkdir(parents=True, exist_ok=True)
     lp.write_text(json.dumps(out_obj, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+
+    ko_u_map = {u["id"]: u for u in (pk.get("unique_100") or pk.get("unique_30") or []) if isinstance(u, dict) and u.get("id")}
+    update_cache_from_translation(lang, pk.get("vars", {}), cand.get("vars") or {}, ko_u_map, cand.get("unique") or {})
 
 
 def main():

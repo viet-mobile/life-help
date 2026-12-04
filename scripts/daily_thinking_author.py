@@ -336,12 +336,14 @@ def author_ensemble_questions(date_str=None):
             pass
             print("✅ 사고력 문제 및 190개국 생활정보 플랫폼 배포 및 정적 에셋 동기화 100% 완료!")
 
-        # 4-3. 한국어 표준어 규정 88개국어 21일 자동 번역 파이프라인 (매일 4개 언어 자동 번역)
-        standards_batch = BASE_DIR / "scripts" / "standards" / "batch_translate_standards_daily.py"
-        if standards_batch.exists():
+        # 4-3. 한국어 표준어 규정(56개 조항 × 89개 언어)은 전량 완비 및 배포 완료되어 야간 자동 실행에서 제외됨.
+
+        # 4-4. 190개국 비자 정보 일일 감시 및 일일 롤모델(남1·여1, 엄격 검증) 추가 파이프라인
+        visa_rm_script = BASE_DIR / "scripts" / "nightly_190_visa_rolemodel_updater.py"
+        if visa_rm_script.exists():
             import subprocess
-            subprocess.run([sys.executable, str(standards_batch)], check=False)
-            print("✅ 한국어 표준어 규정 88개국어 일일 4개 언어 연속 번역 파이프라인 가동 완료!")
+            subprocess.run([sys.executable, str(visa_rm_script)], check=False)
+            print("✅ 190개국 비자 포털 감시 및 일일 롤모델(남1·여1) 업데이트 파이프라인 가동 완료!")
     except Exception as e:
         print(f"⚠️ 사고력 플랫폼 자동 동기화 중 경고: {e}")
 
