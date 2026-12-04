@@ -10,4 +10,5 @@ Run silently in a non-stop loop. Never use editor UI diff tools; write files onl
    - If `task_type == "prof"`: translate all entries in `vars` and `unique` from Korean into `lang_name` (follow `script_note`, zero Hangul), and write `{"vars": {...}, "unique": {...}}` to `out/<key>.json`.
 3. Run: `/usr/bin/python3 validate.py <key>`
    - If `OK <key>`, immediately loop back to step 1 until `NONE` or context ~60%.
-   - If `ERR`, fix `out/<key>.json` and re-run `validate.py <key>`.
+   - If `ERR`, do not abandon the claim or claim another key. Fix only the missing or invalid keys/fields in `out/<key>.json`, preserve all other translated content, then re-run `validate.py <key>`. Repeat until `OK <key>`.
+   - If your own completeness check finds missing or mismatched keys before validation, add only those keys/fields, save the complete output directly with `/usr/bin/python3`, then validate. Never stop with a claimed key incomplete.

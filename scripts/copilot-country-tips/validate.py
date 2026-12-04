@@ -43,7 +43,7 @@ def main():
                 continue
             if re.search(r"[가-힣]", val):
                 errors.append(f"{iid}.{f} contains Hangul")
-            src_urls = re.findall(r"https?://[^\s)\]]+", item.get(f, ""))
+            src_urls = re.findall(r"https?://[^\s)\]가-힣]+", item.get(f, ""))
             dst_urls = re.findall(r"https?://[^\s)\]]+", val)
             if src_urls != dst_urls:
                 errors.append(f"{iid}.{f} URL mismatch")

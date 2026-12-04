@@ -71,6 +71,7 @@ const COUNTRY_NAMES: Record<string, string> = {
   bangladesh: "BANGLADESH",
   us: "USA",
   uk: "UK",
+  ireland: "IRELAND",
   canada: "CANADA",
   australia: "AUSTRALIA",
   newzealand: "NEW ZEALAND",
