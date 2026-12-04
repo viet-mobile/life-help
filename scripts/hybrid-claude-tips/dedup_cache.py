@@ -5,7 +5,9 @@ Reuses already-translated identical Korean variable values and unique_100 fields
 all 190 countries so Codex never translates the same Korean string twice in the same language.
 """
 
+import fcntl
 import json
+import os
 import re
 from pathlib import Path
 
@@ -79,29 +81,34 @@ def load_cache(lang: str) -> dict:
 def save_cache(lang: str, data: dict) -> None:
     CACHE_DIR.mkdir(parents=True, exist_ok=True)
     cfile = CACHE_DIR / f"{lang}.json"
-    cfile.write_text(json.dumps(data, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+    tmp = CACHE_DIR / f".{lang}.{os.getpid()}.tmp"
+    tmp.write_text(json.dumps(data, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+    os.replace(tmp, cfile)
 
 
 def update_cache_from_translation(lang: str, ko_vars: dict, tr_vars: dict, ko_u: dict, tr_u: dict) -> None:
-    data = load_cache(lang)
-    changed = False
-    for k, tv in tr_vars.items():
-        kv = ko_vars.get(k, "")
-        if isinstance(kv, str) and _has_hangul(kv) and _is_valid_tr(tv):
-            ck = f"{k}\t{kv.strip()}"
-            if ck not in data["vars"]:
-                data["vars"][ck] = tv.strip()
-                changed = True
-    for uid, t_item in tr_u.items():
-        k_item = ko_u.get(uid, {})
-        if not isinstance(t_item, dict) or not isinstance(k_item, dict):
-            continue
-        for f in FIELDS:
-            kf = k_item.get(f, "")
-            tf = t_item.get(f, "")
-            if isinstance(kf, str) and _has_hangul(kf) and _is_valid_tr(tf):
-                if kf.strip() not in data["fields"]:
-                    data["fields"][kf.strip()] = tf.strip()
+    CACHE_DIR.mkdir(parents=True, exist_ok=True)
+    with open(CACHE_DIR / f".{lang}.lock", "w") as lf:
+        fcntl.flock(lf, fcntl.LOCK_EX)
+        data = load_cache(lang)
+        changed = False
+        for k, tv in tr_vars.items():
+            kv = ko_vars.get(k, "")
+            if isinstance(kv, str) and _has_hangul(kv) and _is_valid_tr(tv):
+                ck = f"{k}\t{kv.strip()}"
+                if ck not in data["vars"]:
+                    data["vars"][ck] = tv.strip()
                     changed = True
-    if changed:
-        save_cache(lang, data)
+        for uid, t_item in tr_u.items():
+            k_item = ko_u.get(uid, {})
+            if not isinstance(t_item, dict) or not isinstance(k_item, dict):
+                continue
+            for f in FIELDS:
+                kf = k_item.get(f, "")
+                tf = t_item.get(f, "")
+                if isinstance(kf, str) and _has_hangul(kf) and _is_valid_tr(tf):
+                    if kf.strip() not in data["fields"]:
+                        data["fields"][kf.strip()] = tf.strip()
+                        changed = True
+        if changed:
+            save_cache(lang, data)

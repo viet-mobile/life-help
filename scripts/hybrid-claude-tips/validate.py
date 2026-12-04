@@ -6,7 +6,9 @@ validate.py — Unified validator for Gold v2 Codex queue tasks:
   - prof__{slug}__{lang} -> merges translated vars + unique items into profiles/{lang}.json
 """
 
+import fcntl
 import json
+import os
 import re
 import sys
 from pathlib import Path
@@ -105,40 +107,45 @@ def validate_prof(key: str, work: dict, cand: dict) -> None:
     slug, lang = work["slug"], work["lang"]
     pk = json.loads((PUB / slug / "profile_ko.json").read_text(encoding="utf-8"))
     lp = PUB / slug / "profiles" / f"{lang}.json"
-    ex = json.loads(lp.read_text(encoding="utf-8")) if lp.exists() else {}
-
-    merged_vars = {**ex.get("vars", {}), **(work.get("cached_vars") or {})}
-    for k in work.get("vars", {}):
-        val = (cand.get("vars") or {}).get(k, "")
-        if not isinstance(val, str) or not val.strip() or re.search(r"[가-힣]", val):
-            raise ValueError(f"Invalid var {k}")
-        merged_vars[k] = val.strip()
-    for uk in URL_VARS:
-        if uk in pk.get("vars", {}):
-            merged_vars[uk] = pk["vars"][uk]
-
-    merged_u = {**(ex.get("unique_100") or ex.get("unique_30") or {})}
-    cached_u = work.get("cached_u_fields") or {}
-    for uid, hit_fields in cached_u.items():
-        if uid not in work.get("unique", {}) and isinstance(hit_fields, dict) and check_lang_text(lang, hit_fields):
-            merged_u[uid] = {f: hit_fields[f].strip() for f in FIELDS}
-
-    for uid, req_fields in work.get("unique", {}).items():
-        d = (cand.get("unique") or {}).get(uid)
-        if not isinstance(d, dict):
-            raise ValueError(f"Invalid unique item {uid}")
-        combined = {**(cached_u.get(uid) or {}), **{f: d[f].strip() for f in req_fields if isinstance(d.get(f), str)}}
-        if not check_lang_text(lang, combined):
-            raise ValueError(f"Invalid unique item {uid}")
-        merged_u[uid] = {f: combined[f].strip() for f in FIELDS}
-
-    out_obj = {"vars": merged_vars}
-    if len(merged_u) >= 100:
-        out_obj["unique_100"] = merged_u
-    else:
-        out_obj["unique_30"] = merged_u
     lp.parent.mkdir(parents=True, exist_ok=True)
-    lp.write_text(json.dumps(out_obj, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+    lock_path = lp.parent / f".{lang}.lock"
+    with open(lock_path, "w") as lf:
+        fcntl.flock(lf, fcntl.LOCK_EX)
+        ex = json.loads(lp.read_text(encoding="utf-8")) if lp.exists() else {}
+
+        merged_vars = {**ex.get("vars", {}), **(work.get("cached_vars") or {})}
+        for k in work.get("vars", {}):
+            val = (cand.get("vars") or {}).get(k, "")
+            if not isinstance(val, str) or not val.strip() or re.search(r"[가-힣]", val):
+                raise ValueError(f"Invalid var {k}")
+            merged_vars[k] = val.strip()
+        for uk in URL_VARS:
+            if uk in pk.get("vars", {}):
+                merged_vars[uk] = pk["vars"][uk]
+
+        merged_u = {**(ex.get("unique_100") or ex.get("unique_30") or {})}
+        cached_u = work.get("cached_u_fields") or {}
+        for uid, hit_fields in cached_u.items():
+            if uid not in work.get("unique", {}) and isinstance(hit_fields, dict) and check_lang_text(lang, hit_fields):
+                merged_u[uid] = {f: hit_fields[f].strip() for f in FIELDS}
+
+        for uid, req_fields in work.get("unique", {}).items():
+            d = (cand.get("unique") or {}).get(uid)
+            if not isinstance(d, dict):
+                raise ValueError(f"Invalid unique item {uid}")
+            combined = {**(cached_u.get(uid) or {}), **{f: d[f].strip() for f in req_fields if isinstance(d.get(f), str)}}
+            if not check_lang_text(lang, combined):
+                raise ValueError(f"Invalid unique item {uid}")
+            merged_u[uid] = {f: combined[f].strip() for f in FIELDS}
+
+        out_obj = {"vars": merged_vars}
+        if len(merged_u) >= 100:
+            out_obj["unique_100"] = merged_u
+        else:
+            out_obj["unique_30"] = merged_u
+        tmp = lp.parent / f".{lang}.{os.getpid()}.tmp"
+        tmp.write_text(json.dumps(out_obj, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+        os.replace(tmp, lp)
 
     ko_u_map = {u["id"]: u for u in (pk.get("unique_100") or pk.get("unique_30") or []) if isinstance(u, dict) and u.get("id")}
     update_cache_from_translation(lang, pk.get("vars", {}), cand.get("vars") or {}, ko_u_map, cand.get("unique") or {})
