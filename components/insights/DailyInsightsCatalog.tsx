@@ -278,7 +278,7 @@ export function DailyInsightsCatalog({ initialDomain = "korean" }: DailyInsights
   }, [domainItems, selectedCategory, searchQuery]);
 
   const handleCopy = (item: DailyInsight, index: number) => {
-    const shareText = `[Day ${index + 1} · ${item.title}]\n\n${item.summary}\n📌 ${item.principle}\n🎯 ${item.actionItem}\n\n👉 https://life.help/insights/${selectedDomain}`;
+    const shareText = `[${catalogI18n.dayLabel(index + 1)} · ${item.title}]\n\n${item.summary}\n📌 ${item.principle}\n🎯 ${item.actionItem}\n\n👉 https://life.help/insights/${selectedDomain}`;
     navigator.clipboard.writeText(shareText).then(() => {
       setCopiedId(item.id);
       setTimeout(() => setCopiedId(null), 2000);
