@@ -168,6 +168,9 @@ def next_task(now: float, peek: bool, worker_id: str, lang_names: dict[str, str]
 
 
 def main():
+    if "--help" in sys.argv or "-h" in sys.argv:
+        print(__doc__.strip())
+        return
     CLAIMS_DIR.mkdir(parents=True, exist_ok=True)
     WORK_DIR.mkdir(parents=True, exist_ok=True)
     _, lang_names = load_locales()
