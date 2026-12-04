@@ -142,27 +142,58 @@ def next_task(now: float, peek: bool, worker_id: str, lang_names: dict[str, str]
             if not miss_vars and not miss_u:
                 continue
 
-            key = f"prof__{slug}__{lang}"
-            cp = CLAIMS_DIR / f"{key}.lock"
-            if cp.exists() and (now - cp.stat().st_mtime < LOCK_TTL):
-                continue
-            if peek:
-                return key
-            cp.write_text(f"{worker_id} {int(now)}\n", encoding="utf-8")
-            payload = {
-                "task_type": "prof",
-                "key": key,
-                "slug": slug,
-                "lang": lang,
-                "lang_name": lang_names.get(lang, lang),
-                "script_note": SCRIPT_NOTES.get(lang, f"Write strictly in {lang_names.get(lang, lang)}. Zero Hangul."),
-                "vars": miss_vars,
-                "unique": miss_u,
-                "cached_vars": cached_vars,
-                "cached_u_fields": cached_u_fields,
-            }
-            (WORK_DIR / f"{key}.json").write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
-            return key
+            # Serve in small, single-turn-safe chunks (<=50 vars or <=20 unique items)
+            if miss_vars:
+                v_items = list(miss_vars.items())
+                for vi in range(0, len(v_items), 50):
+                    sub_v = dict(v_items[vi : vi + 50])
+                    key = f"prof__{slug}__{lang}__v{vi // 50}"
+                    cp = CLAIMS_DIR / f"{key}.lock"
+                    if cp.exists() and (now - cp.stat().st_mtime < LOCK_TTL):
+                        continue
+                    if peek:
+                        return key
+                    cp.write_text(f"{worker_id} {int(now)}\n", encoding="utf-8")
+                    payload = {
+                        "task_type": "prof",
+                        "key": key,
+                        "slug": slug,
+                        "lang": lang,
+                        "lang_name": lang_names.get(lang, lang),
+                        "script_note": SCRIPT_NOTES.get(lang, f"Write strictly in {lang_names.get(lang, lang)}. Zero Hangul."),
+                        "vars": sub_v,
+                        "unique": {},
+                        "cached_vars": cached_vars if vi == 0 else {},
+                        "cached_u_fields": cached_u_fields if not miss_u and vi == 0 else {},
+                    }
+                    (WORK_DIR / f"{key}.json").write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
+                    return key
+
+            if miss_u:
+                u_items = list(miss_u.items())
+                for ui in range(0, len(u_items), 20):
+                    sub_u = dict(u_items[ui : ui + 20])
+                    key = f"prof__{slug}__{lang}__u{ui // 20}"
+                    cp = CLAIMS_DIR / f"{key}.lock"
+                    if cp.exists() and (now - cp.stat().st_mtime < LOCK_TTL):
+                        continue
+                    if peek:
+                        return key
+                    cp.write_text(f"{worker_id} {int(now)}\n", encoding="utf-8")
+                    payload = {
+                        "task_type": "prof",
+                        "key": key,
+                        "slug": slug,
+                        "lang": lang,
+                        "lang_name": lang_names.get(lang, lang),
+                        "script_note": SCRIPT_NOTES.get(lang, f"Write strictly in {lang_names.get(lang, lang)}. Zero Hangul."),
+                        "vars": {},
+                        "unique": sub_u,
+                        "cached_vars": {},
+                        "cached_u_fields": {uid: cached_u_fields[uid] for uid in sub_u if uid in cached_u_fields},
+                    }
+                    (WORK_DIR / f"{key}.json").write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
+                    return key
 
     return "NONE"
 
