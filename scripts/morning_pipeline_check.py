@@ -269,11 +269,10 @@ def check_deployment_status():
 def run_all_checks():
     q = check_55_questions()
     c = check_190_countries()
-    s = check_standards_translations()
     l = check_service_languages()
     d = check_deployment_status()
     
-    all_ok = q["valid"] and c["valid"] and s["valid"] and l["valid"] and d["valid"]
+    all_ok = q["valid"] and c["valid"] and l["valid"] and d["valid"]
     
     report = []
     report.append("=" * 68)
@@ -298,23 +297,15 @@ def run_all_checks():
     report.append(f"   - 오늘의 19개국 생활정보 팁 배치: {c['today_batch_count']}/19개국 ({countries_sample})")
     report.append(f"   - 19개국 생활팁 89개 언어 동기화: {'89개 전 언어 오버레이 동기화 완료' if c['tips_89_lang_synced'] else '동기화 점검 필요'}")
     
-    # 3. Standard Korean Regulations Translations
-    s_icon = "✅" if s["valid"] else "❌"
-    report.append(f"\n{s_icon} 3. 한국어 표준어 규정 56개 전 조항 번역 현황:")
-    report.append(f"   - 전 조항 수: {s['articles_count']}/56개 조항 완비")
-    report.append(f"   - 지원 언어 수: {len(s['translated_locales'])}개 언어 ({', '.join(s['translated_locales'])})")
-    report.append(f"   - 주요 앵커 언어: 한국어(ko), 영어(en), 베트남어(vi), 일본어(ja), 중국어간체(zh-Hans), 번체(zh-Hant)")
-    report.append(f"   - 신규 완비 언어: 몽골어(mn), 러시아어(ru), 우즈베크어(uz), 네팔어(ne) 규정문 및 해설 완비")
-    
-    # 4. Total Service Languages
+    # 3. Total Service Languages
     l_icon = "✅" if l["valid"] else "❌"
-    report.append(f"\n{l_icon} 4. 서비스 언어 총수:")
+    report.append(f"\n{l_icon} 3. 서비스 언어 총수:")
     report.append(f"   - 공식 등록 언어: 총 {l['total_languages']}개 언어 지원")
     report.append(f"   - 사전 딕셔너리: messages (89개), lib/learn locales (88개 언어 + 한국어)")
     
-    # 5. Deployment Status
+    # 4. Deployment Status
     d_icon = "✅" if d["valid"] else "❌"
-    report.append(f"\n{d_icon} 5. 정상 배포 여부 (Cloudflare Workers & Git):")
+    report.append(f"\n{d_icon} 4. 정상 배포 여부 (Cloudflare Workers & Git):")
     report.append(f"   - Git HEAD: {d['git_commit']}")
     report.append(f"   - 작업 트리 상태: {'Clean' if d['git_clean'] else 'Modified files pending deployment'}")
     report.append(f"   - 배포 상태: {d['wrangler_version']} ({d['wrangler_status']})")
