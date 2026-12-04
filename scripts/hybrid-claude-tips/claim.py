@@ -142,12 +142,12 @@ def next_task(now: float, peek: bool, worker_id: str, lang_names: dict[str, str]
             if not miss_vars and not miss_u:
                 continue
 
-            # Serve in small, single-turn-safe chunks (<=50 vars or <=20 unique items)
+            # Serve in small, single-turn-safe chunks (<=25 vars or <=20 unique items)
             if miss_vars:
                 v_items = list(miss_vars.items())
-                for vi in range(0, len(v_items), 50):
-                    sub_v = dict(v_items[vi : vi + 50])
-                    key = f"prof__{slug}__{lang}__v{vi // 50}"
+                for vi in range(0, len(v_items), 25):
+                    sub_v = dict(v_items[vi : vi + 25])
+                    key = f"prof__{slug}__{lang}__v{vi // 25}"
                     cp = CLAIMS_DIR / f"{key}.lock"
                     if cp.exists() and (now - cp.stat().st_mtime < LOCK_TTL):
                         continue
