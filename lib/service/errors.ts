@@ -1,6 +1,7 @@
 /** Error codes raised by the database functions (and a few raised by the server) with the HTTP status each maps to. */
 const STATUS: Record<string, number> = {
   INVALID_INPUT: 400,
+  INVALID_INVITE_CODE: 403,
   FORBIDDEN: 403,
   NOT_APPROVED: 403,
   NOT_ALLOWED: 403,

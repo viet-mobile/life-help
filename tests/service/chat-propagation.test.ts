@@ -35,7 +35,8 @@ class Agent {
 const req = { serviceSlug: "toilet-clog", ...IKSAN, address: "전북특별자치도 익산시 신동 대학로 123", description: "Bồn cầu bị tắc", locale: "vi", selectedOptions: [] };
 async function setup() {
   const customer = new Agent(), helper = new Agent(), admin = new Agent(true);
-  const reg = await helper.post("/h/register", { name: "Chat Helper", primaryLocale: "ko", spokenLocales: ["ko", "vi"], services: ["toilet-clog"], regions: [IKSAN] });
+  const code = (await admin.post("/a/invite-codes", { label: "chat-test" })).body.inviteCode.code as string;
+  const reg = await helper.post("/h/register", { name: "Chat Helper", primaryLocale: "ko", spokenLocales: ["ko", "vi"], services: ["toilet-clog"], regions: [IKSAN], inviteCode: code });
   await admin.post(`/a/helpers/${reg.body.helper.id}/status`, { status: "APPROVED" });
   await helper.post("/h/available", { available: true });
   const created = await customer.post("/c/requests", req);
@@ -98,7 +99,8 @@ describe("server side of every chat segment", () => {
     await helper.post(`/h/requests/${id}/accept`);
     expect((await helper.get(`/h/requests/${id}/messages?after=0&locale=ko`)).body.messages.map((m: any) => m.body)).toEqual(["RUN-5 before"]);
     const other = new Agent();
-    const reg = await other.post("/h/register", { name: "Other", primaryLocale: "ko", spokenLocales: ["ko"], services: ["toilet-clog"], regions: [IKSAN] });
+    const otherCode = (await admin.post("/a/invite-codes", { label: "chat-other" })).body.inviteCode.code as string;
+    const reg = await other.post("/h/register", { name: "Other", primaryLocale: "ko", spokenLocales: ["ko"], services: ["toilet-clog"], regions: [IKSAN], inviteCode: otherCode });
     await admin.post(`/a/helpers/${reg.body.helper.id}/status`, { status: "APPROVED" });
     expect((await other.get(`/h/requests/${id}/messages?after=0&locale=ko`)).status).toBe(404);
     await admin.post(`/a/helpers/${helperId}/status`, { status: "SUSPENDED" });

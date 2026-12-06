@@ -52,15 +52,39 @@ export function StudyChooser({ open, onClose }: { open: boolean; onClose: () => 
         </div>
         <div className="mt-4 grid gap-2.5">
           {options.map((o, i) => (
-            <a key={o.id} ref={i === 0 ? firstLink : undefined} href={o.href} data-testid={`study-link-${o.id}`} className={`flex items-center gap-2.5 sm:gap-3.5 rounded-xl border-2 bg-white p-2.5 sm:p-3.5 transition ${o.ring} active:scale-[0.99]`}>
-              <span className="droplet-icon flex h-9 w-9 sm:h-11 sm:w-11 shrink-0 items-center justify-center bg-slate-100 text-xl sm:text-2xl shadow-2xs" aria-hidden="true">{o.icon}</span>
-              <span className="min-w-0 flex-1">
-                <span className="block text-sm sm:text-base font-black text-slate-900">{o.title}</span>
-                <span className="block text-[11px] sm:text-xs font-semibold text-slate-500 line-clamp-1 sm:line-clamp-none">{o.desc}</span>
-              </span>
-              <span className="shrink-0 text-xs font-black text-slate-500">{goTo(o.site)} →</span>
-            </a>
+            <div key={o.id} className={`flex items-center gap-2 rounded-xl border-2 bg-white p-2.5 sm:p-3 transition ${o.ring}`}>
+              <a ref={i === 0 ? firstLink : undefined} href={o.href} data-testid={`study-link-${o.id}`} className="flex min-w-0 flex-1 items-center gap-2.5 sm:gap-3.5 active:scale-[0.99]">
+                <span className="droplet-icon flex h-9 w-9 sm:h-11 sm:w-11 shrink-0 items-center justify-center bg-slate-100 text-xl sm:text-2xl shadow-2xs" aria-hidden="true">{o.icon}</span>
+                <span className="min-w-0 flex-1">
+                  <span className="block text-sm sm:text-base font-black text-slate-900">{o.title}</span>
+                  <span className="block text-[11px] sm:text-xs font-semibold text-slate-500 line-clamp-1 sm:line-clamp-none">{o.desc}</span>
+                </span>
+                <span className="shrink-0 text-xs font-black text-slate-500">{goTo(o.site)} →</span>
+              </a>
+              <a
+                href={`/request?service=${o.id}-tutor`}
+                data-testid={`study-tutor-link-${o.id}`}
+                className="droplet-pill shrink-0 border border-emerald-300 bg-emerald-50 hover:bg-emerald-100 px-2.5 py-1.5 text-[11px] font-black text-emerald-900 transition whitespace-nowrap"
+                title={locale === "ko" ? "1:1 선생님 신청" : "Book 1:1 Tutor"}
+              >
+                👨‍🏫 {locale === "ko" ? "선생님 신청" : "Tutor"}
+              </a>
+            </div>
           ))}
+        </div>
+        <div className="mt-4 border-t border-slate-200 pt-3 flex flex-wrap items-center justify-between gap-2">
+          <p className="text-xs font-semibold text-slate-600">
+            {locale === "ko"
+              ? "50분 수업 단위로 선생님의 수업료를 비교해 직접 신청할 수 있습니다."
+              : "Compare 50-min lesson rates set by tutors and book directly."}
+          </p>
+          <a
+            href="/request?service=korean-tutor"
+            data-testid="study-chooser-tutor-cta"
+            className="droplet-pill bg-blue-600 hover:bg-blue-700 px-3.5 py-1.5 text-xs font-black text-white transition"
+          >
+            👨‍🏫 {locale === "ko" ? "선생님 신청하기 →" : "Request a Tutor →"}
+          </a>
         </div>
       </div>
     </div>

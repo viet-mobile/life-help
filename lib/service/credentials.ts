@@ -1,6 +1,7 @@
 /** Opaque credentials. The server keeps only SHA-256 hashes; the raw secret lives in an HttpOnly cookie (or the request link). */
 export const CUSTOMER_COOKIE = "lh_c";
 export const HELPER_COOKIE = "lh_h";
+export const STAFF_COOKIE = "lh_s";
 /** Per-request access token cookie: `lh_rt_<request id without dashes>` (HttpOnly, set by creating or claiming a request). */
 export const REQUEST_TOKEN_COOKIE = "lh_rt_";
 

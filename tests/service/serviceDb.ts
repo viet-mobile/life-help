@@ -8,13 +8,16 @@ export const SERVICE_CORE = "202610090040_service_core.sql";
 export const SERVICE_ACCESS = "202610100041_service_request_access.sql";
 export const SERVICE_LOCKDOWN = "202610110042_service_core_internal_rpc_lockdown.sql";
 export const SERVICE_PUSH_AVAILABILITY = "202611210045_service_helper_push_and_availability.sql";
+export const SERVICE_INVITE_CODES = "202612060048_helper_invite_codes.sql";
+export const SERVICE_RATES_AND_TUTORS = "202612060049_helper_rates_and_tutor_requests.sql";
+export const SERVICE_STAFF_RBAC = "202612060050_staff_counselor_rbac.sql";
 export const sha = (s: string) => createHash("sha256").update(s).digest("hex");
 export const secret = () => randomBytes(24).toString("hex");
 
 /** Supabase-compatible base plus ONLY the service-core migration (it has no other dependency). */
 export async function newServiceDb(): Promise<PGlite> {
   const db = await newBase();
-  await apply(db, [SERVICE_CORE, SERVICE_ACCESS, SERVICE_LOCKDOWN, SERVICE_PUSH_AVAILABILITY]);
+  await apply(db, [SERVICE_CORE, SERVICE_ACCESS, SERVICE_LOCKDOWN, SERVICE_PUSH_AVAILABILITY, SERVICE_INVITE_CODES, SERVICE_RATES_AND_TUTORS, SERVICE_STAFF_RBAC]);
   return db;
 }
 
@@ -44,11 +47,15 @@ export async function createRequest(db: PGlite, c: Customer, over: Partial<{ ser
     over.sido ?? IKSAN.sido, over.gungu ?? IKSAN.gungu, "전북특별자치도 익산시 신동 대학로 123", over.description ?? "Bồn cầu bị tắc", ["urgent"], sessionUsed.has(c) ? sha(secret()) : (sessionUsed.add(c), c.sessionHash)); // a session secret belongs to one request
 }
 
-export async function registerHelper(db: PGlite, over: Partial<{ name: string; services: string[]; regions: object[]; locale: string; expires: Date }> = {}): Promise<Helper> {
+export async function registerHelper(db: PGlite, over: Partial<{ name: string; services: string[]; regions: object[]; locale: string; expires: Date; inviteCode: string }> = {}): Promise<Helper> {
   const cred = secret();
   const expires = over.expires ?? new Date(Date.now() + 90 * 86_400_000);
-  const h = await call(db, "svc_h_register", sha(cred), expires.toISOString(), over.name ?? "Helper A", over.locale ?? "ko", ["ko", "vi"], over.services ?? ["toilet-clog", "sink-clog"],
-    over.regions ?? [IKSAN], null);
+  const hasInvite = (await db.query<{ c: number }>("select count(*)::int c from pg_proc where pronamespace = 'public'::regnamespace and proname = 'svc_a_create_invite_code'")).rows[0]?.c > 0;
+  const h = hasInvite
+    ? await call(db, "svc_h_register", sha(cred), expires.toISOString(), over.name ?? "Helper A", over.locale ?? "ko", ["ko", "vi"], over.services ?? ["toilet-clog", "sink-clog"],
+      over.regions ?? [IKSAN], null, over.inviteCode ?? (await call<{ code: string }>(db, "svc_a_create_invite_code", "admin-seed", null, "test-seed")).code)
+    : await call(db, "svc_h_register", sha(cred), expires.toISOString(), over.name ?? "Helper A", over.locale ?? "ko", ["ko", "vi"], over.services ?? ["toilet-clog", "sink-clog"],
+      over.regions ?? [IKSAN], null);
   return { id: h.id, cred, credHash: sha(cred) };
 }
 export async function approvedHelper(db: PGlite, over: Parameters<typeof registerHelper>[1] = {}, available = true): Promise<Helper> {

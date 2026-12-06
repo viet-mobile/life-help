@@ -21,6 +21,11 @@ export const SERVICE_BASE_PRICES: Record<string, number> = {
   "job-help": 30000,
   "mobile-help": 20000,
   "insurance-help": 30000,
+  "korean-tutor": 30000,
+  "english-tutor": 35000,
+  "math-tutor": 35000,
+  "physics-tutor": 40000,
+  "chemistry-tutor": 40000,
   "toilet-clog": 50000,
   "sink-clog": 50000,
 };
@@ -87,6 +92,11 @@ const SERVICE_NAME_KO: Record<string, string> = {
   "job-help": "구인·구직 도움",
   "mobile-help": "휴대폰 개통 도움",
   "insurance-help": "보험 가입 도움",
+  "korean-tutor": "한국어 선생님 (50분 수업)",
+  "english-tutor": "영어 선생님 (50분 수업)",
+  "math-tutor": "수학 선생님 (50분 수업)",
+  "physics-tutor": "물리 선생님 (50분 수업)",
+  "chemistry-tutor": "화학 선생님 (50분 수업)",
 };
 
 export function getOrCreatePaymentRecord(
@@ -94,7 +104,8 @@ export function getOrCreatePaymentRecord(
   serviceSlug: string,
   helperId?: string | null,
   customerId?: string | null,
-  invitedCount: number = 0
+  invitedCount: number = 0,
+  customBaseAmountKrw?: number | null
 ): ServicePaymentRecord {
   const existing = paymentStore.get(requestId);
   if (existing) {
@@ -103,7 +114,10 @@ export function getOrCreatePaymentRecord(
     return existing;
   }
 
-  const basePrice = SERVICE_BASE_PRICES[serviceSlug] ?? DEFAULT_SERVICE_PRICE;
+  const basePrice =
+    typeof customBaseAmountKrw === "number" && Number.isFinite(customBaseAmountKrw) && customBaseAmountKrw > 0
+      ? Math.round(customBaseAmountKrw)
+      : (SERVICE_BASE_PRICES[serviceSlug] ?? DEFAULT_SERVICE_PRICE);
   const feeRate = calculatePlatformFeeRate(invitedCount);
   const platformFee = Math.max(1, Math.round(basePrice * feeRate));
   const helperPayout = basePrice - platformFee;

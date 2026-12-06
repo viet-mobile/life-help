@@ -30,6 +30,9 @@ export interface SvcRequest {
   status: RequestStatus;
   unmatched: boolean;
   helper: SvcHelperPublic | null;
+  preferredHelperId?: string | null;
+  durationPlan?: string | null;
+  quotedPriceKrw?: number | null;
   createdAt: string;
   assignedAt: string | null;
   startedAt: string | null;
@@ -51,6 +54,42 @@ export interface SvcHelper {
   createdAt: string;
   regions: SvcRegion[];
   contactEmail?: string | null;
+  inviteCode?: string | null;
+  referredByCode?: string | null;
+  serviceRates?: Record<string, number>;
+}
+export interface SvcPublicHelper {
+  id: string;
+  displayName: string;
+  primaryLocale: string;
+  spokenLocales: string[];
+  isAvailable: boolean;
+  serviceRates: Record<string, number>;
+  priceKrw: number | null;
+  matchesRegion: boolean;
+  regions: SvcRegion[];
+}
+export interface SvcInviteCode {
+  id: string;
+  code: string;
+  label: string | null;
+  createdBy: string;
+  isActive: boolean;
+  usedCount: number;
+  createdAt: string;
+}
+export type StaffRole = "COUNTRY_ADMIN" | "COUNSELOR";
+export type StaffStatus = "ACTIVE" | "SUSPENDED" | "DISABLED";
+export interface SvcStaff {
+  id: string;
+  displayName: string;
+  role: StaffRole;
+  status: StaffStatus;
+  allowedCountries: string[];
+  allowedLanguages: string[];
+  credentialExpiresAt: string;
+  createdBy: string;
+  createdAt: string;
 }
 export interface SvcMessage {
   id: string;

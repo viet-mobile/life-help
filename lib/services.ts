@@ -87,6 +87,43 @@ export const services: readonly ServiceItem[] = [
     vi: "Hỗ trợ thông dịch mở mạng di động",
   },
 
+  // 11 ~ 15: 5 Subject Tutor Services (50-minute lesson unit)
+  {
+    slug: "korean-tutor",
+    key: "koreanTutor",
+    icon: "🇰🇷",
+    ko: "한국어 선생님 (1:1 수업)",
+    vi: "Gia sư tiếng Hàn (1:1)",
+  },
+  {
+    slug: "english-tutor",
+    key: "englishTutor",
+    icon: "🔤",
+    ko: "영어 선생님 (1:1 수업)",
+    vi: "Gia sư tiếng Anh (1:1)",
+  },
+  {
+    slug: "math-tutor",
+    key: "mathTutor",
+    icon: "➗",
+    ko: "수학 선생님 (1:1 수업)",
+    vi: "Gia sư Toán (1:1)",
+  },
+  {
+    slug: "physics-tutor",
+    key: "physicsTutor",
+    icon: "🔬",
+    ko: "물리 선생님 (1:1 수업)",
+    vi: "Gia sư Vật lý (1:1)",
+  },
+  {
+    slug: "chemistry-tutor",
+    key: "chemistryTutor",
+    icon: "🧪",
+    ko: "화학 선생님 (1:1 수업)",
+    vi: "Gia sư Hóa học (1:1)",
+  },
+
   // Legacy individual items for backward compatibility
   {
     slug: "toilet-clog",
@@ -139,12 +176,28 @@ export const services: readonly ServiceItem[] = [
   },
 ] as const;
 
+export const TUTOR_SERVICE_SLUGS: readonly string[] = [
+  "korean-tutor",
+  "english-tutor",
+  "math-tutor",
+  "physics-tutor",
+  "chemistry-tutor",
+];
+
+export function isTutorService(slug: string | undefined | null): boolean {
+  return !!slug && TUTOR_SERVICE_SLUGS.includes(slug);
+}
+
 export function getService(slug: string): ServiceItem | undefined {
   return services.find((service) => service.slug === slug);
 }
 
 export function getServiceName(service: ServiceItem, locale: Locale): string {
-  return translate(locale, `service.${service.key}`);
+  const val = translate(locale, `service.${service.key}`);
+  if (val && !val.startsWith("service.")) return val;
+  const enVal = translate("en", `service.${service.key}`);
+  if (enVal && !enVal.startsWith("service.")) return enVal;
+  return service.ko;
 }
 
 export function getLocalizedServiceName(
@@ -161,7 +214,7 @@ export function getLocalizedServiceName(
       s.vi.toLowerCase() === clean.toLowerCase(),
   );
   if (found) {
-    return translate(locale, `service.${found.key}`) || found.ko;
+    return getServiceName(found, locale);
   }
   return clean;
 }

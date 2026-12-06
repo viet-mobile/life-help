@@ -25,6 +25,14 @@ export function PlayShell({ children }: { children: ReactNode }) {
   const streak = ready ? displayStreak(state.streak, dayKey(new Date())) : 0;
   const rawHost = typeof window !== "undefined" ? window.location.host : "";
   const mainHomeUrl = buildMainPortalUrl(rawHost, locale, secondaryLocales);
+  const tutorRequestUrl = (() => {
+    try {
+      const u = new URL(mainHomeUrl, "https://life.help");
+      return `${u.origin}/request?service=${encodeURIComponent(`${site}-tutor`)}`;
+    } catch {
+      return `/request?service=${encodeURIComponent(`${site}-tutor`)}`;
+    }
+  })();
 
   const tabs = [
     { path: "/dashboard", icon: "🏠", key: "nav.home" as const },
@@ -55,6 +63,15 @@ export function PlayShell({ children }: { children: ReactNode }) {
             </Link>
             <LocaleSwitch compact />
             <SubjectSwitch currentSite={site} />
+            <a
+              href={tutorRequestUrl}
+              data-testid="learn-tutor-request"
+              className="droplet-pill inline-flex items-center justify-center gap-1 px-2.5 sm:px-3 h-[34px] bg-emerald-50 hover:bg-emerald-100 dark:bg-emerald-950/70 dark:hover:bg-emerald-900/70 text-emerald-800 dark:text-emerald-200 text-xs font-black border border-emerald-200 dark:border-emerald-800 shadow-2xs transition shrink-0"
+              title={locale === "ko" ? "1:1 선생님 신청 (50분 수업)" : "Request a 1:1 Tutor (50-min lesson)"}
+            >
+              <span>👨‍🏫</span>
+              <span className="hidden sm:inline">{locale === "ko" ? "선생님 신청" : "Tutor"}</span>
+            </a>
             {site === "korean" && !pathname.endsWith("/standards") && (
               <Link
                 href={href("/standards")}

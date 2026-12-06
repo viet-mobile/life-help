@@ -1,6 +1,7 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 import motionBySkill from "@/lib/learn/content/motion-by-skill.json";
 
 const MOTION = motionBySkill as Record<string, string[]>;
@@ -9,6 +10,21 @@ const MOTION = motionBySkill as Record<string, string[]>;
  *  Language-neutral chrome (poster + "10s"): the viewer page localizes the titles itself. */
 export function LessonMotion({ skillIds, locale, title = "" }: { skillIds: readonly string[]; locale: string; title?: string }) {
   const [open, setOpen] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setOpen(null);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener("keydown", onKey);
+    };
+  }, [open]);
+
   const ids = [...new Set(skillIds.flatMap((s) => MOTION[s] ?? []))].slice(0, 6);
   if (ids.length === 0) return null;
   // Accessible name of a clip: the lesson title (already in the learner's language) plus its number; the viewer page names each clip with its own localized title and description.
@@ -26,11 +42,21 @@ export function LessonMotion({ skillIds, locale, title = "" }: { skillIds: reado
           </button>
         ))}
       </div>
-      {open && (
-        <div role="dialog" aria-modal="true" aria-label={`▶ 10s · ${label(open)}`} data-testid="motion-dialog" style={{ position: "fixed", inset: 0, zIndex: 60, background: "rgba(0,0,0,.7)", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", padding: 12 }}>
-          <button type="button" onClick={() => setOpen(null)} aria-label="✕" data-testid="motion-close" style={{ alignSelf: "flex-end", fontSize: 28, color: "#fff", background: "transparent", border: 0, cursor: "pointer" }}>✕</button>
-          <iframe title={`▶ 10s · ${label(open)}`} src={`/math-motion/index.html?lang=${encodeURIComponent(locale)}#${open}`} style={{ width: "min(960px,100%)", height: "min(80vh,720px)", border: 0, borderRadius: 12, background: "#fff" }} allow="fullscreen" />
-        </div>
+      {open && typeof document !== "undefined" && createPortal(
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label={`▶ 10s · ${label(open)}`}
+          data-testid="motion-dialog"
+          onClick={(e) => { if (e.target === e.currentTarget) setOpen(null); }}
+          style={{ position: "fixed", inset: 0, width: "100vw", height: "100dvh", zIndex: 9999, background: "rgba(0,0,0,.78)", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", padding: 16, boxSizing: "border-box" }}
+        >
+          <div style={{ width: "min(960px, 100%)", display: "flex", flexDirection: "column", gap: 8 }}>
+            <button type="button" onClick={() => setOpen(null)} aria-label="✕" data-testid="motion-close" style={{ alignSelf: "flex-end", fontSize: 28, lineHeight: 1, color: "#fff", background: "transparent", border: 0, cursor: "pointer", padding: "4px 8px" }}>✕</button>
+            <iframe title={`▶ 10s · ${label(open)}`} src={`/math-motion/index.html?lang=${encodeURIComponent(locale)}#${open}`} style={{ width: "100%", height: "min(82dvh, 720px)", border: 0, borderRadius: 12, background: "#fff" }} allow="fullscreen" />
+          </div>
+        </div>,
+        document.body
       )}
     </section>
   );

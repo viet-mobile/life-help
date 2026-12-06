@@ -6,7 +6,7 @@ import Link from "next/link";
 import PrivacyNotice from "@/components/customer/PrivacyNotice";
 import { LanguageSwitcher } from "@/components/shared/LanguageSwitcher";
 import { BrandLogo } from "@/components/shared/BrandLogo";
-import { getService, services } from "@/lib/services";
+import { getService, getServiceName, isTutorService, services } from "@/lib/services";
 import { useLocale, translate, type Locale } from "@/lib/i18n/LocaleContext";
 import { useRegion } from "@/lib/region/RegionContext";
 import {
@@ -16,6 +16,8 @@ import {
   romanizeKoreanRegion,
 } from "@/lib/region/regionLocalization";
 import { ApiError, customerApi } from "@/lib/service/client";
+import type { SvcPublicHelper } from "@/lib/service/clientTypes";
+import { SERVICE_BASE_PRICES, DEFAULT_SERVICE_PRICE } from "@/lib/service/paymentSettlement";
 import { getProblemOptionsForService, fetchProblemOptions } from "@/lib/request/problemChecklists";
 import { languages } from "@/messages/registry";
 
@@ -31,6 +33,11 @@ const ORDERED_SERVICE_SLUGS = [
   "leak-plumbing",
   "bank-help",
   "insurance-help",
+  "korean-tutor",
+  "english-tutor",
+  "math-tutor",
+  "physics-tutor",
+  "chemistry-tutor",
 ] as const;
 
 interface ServiceTheme {
@@ -199,6 +206,76 @@ const SERVICE_THEMES: Record<string, ServiceTheme> = {
     selectedOptionText: "text-purple-950",
     badgeLabelKo: "보험·체류",
   },
+  "korean-tutor": {
+    colorName: "바이올렛",
+    cardBg: "bg-violet-50/85",
+    cardBorder: "border-violet-200/90",
+    textColor: "text-violet-950",
+    iconBg: "bg-violet-100/80 text-violet-700",
+    badgeBg: "bg-violet-100/90",
+    badgeText: "text-violet-900",
+    btnBg: "bg-violet-700 hover:bg-violet-800",
+    selectedOptionBg: "bg-violet-50/90",
+    selectedOptionBorder: "border-violet-600",
+    selectedOptionText: "text-violet-950",
+    badgeLabelKo: "한국어 선생님",
+  },
+  "english-tutor": {
+    colorName: "스카이",
+    cardBg: "bg-sky-50/85",
+    cardBorder: "border-sky-200/90",
+    textColor: "text-sky-950",
+    iconBg: "bg-sky-100/80 text-sky-700",
+    badgeBg: "bg-sky-100/90",
+    badgeText: "text-sky-900",
+    btnBg: "bg-sky-700 hover:bg-sky-800",
+    selectedOptionBg: "bg-sky-50/90",
+    selectedOptionBorder: "border-sky-600",
+    selectedOptionText: "text-sky-950",
+    badgeLabelKo: "영어 선생님",
+  },
+  "math-tutor": {
+    colorName: "에메랄드",
+    cardBg: "bg-emerald-50/85",
+    cardBorder: "border-emerald-200/90",
+    textColor: "text-emerald-950",
+    iconBg: "bg-emerald-100/80 text-emerald-700",
+    badgeBg: "bg-emerald-100/90",
+    badgeText: "text-emerald-900",
+    btnBg: "bg-emerald-700 hover:bg-emerald-800",
+    selectedOptionBg: "bg-emerald-50/90",
+    selectedOptionBorder: "border-emerald-600",
+    selectedOptionText: "text-emerald-950",
+    badgeLabelKo: "수학 선생님",
+  },
+  "physics-tutor": {
+    colorName: "인디고",
+    cardBg: "bg-indigo-50/85",
+    cardBorder: "border-indigo-200/90",
+    textColor: "text-indigo-950",
+    iconBg: "bg-indigo-100/80 text-indigo-700",
+    badgeBg: "bg-indigo-100/90",
+    badgeText: "text-indigo-900",
+    btnBg: "bg-indigo-700 hover:bg-indigo-800",
+    selectedOptionBg: "bg-indigo-50/90",
+    selectedOptionBorder: "border-indigo-600",
+    selectedOptionText: "text-indigo-950",
+    badgeLabelKo: "물리 선생님",
+  },
+  "chemistry-tutor": {
+    colorName: "틸",
+    cardBg: "bg-teal-50/85",
+    cardBorder: "border-teal-200/90",
+    textColor: "text-teal-950",
+    iconBg: "bg-teal-100/80 text-teal-700",
+    badgeBg: "bg-teal-100/90",
+    badgeText: "text-teal-900",
+    btnBg: "bg-teal-700 hover:bg-teal-800",
+    selectedOptionBg: "bg-teal-50/90",
+    selectedOptionBorder: "border-teal-600",
+    selectedOptionText: "text-teal-950",
+    badgeLabelKo: "화학 선생님",
+  },
 };
 
 // Normalization helper for legacy slugs
@@ -236,6 +313,7 @@ function RequestPageContent() {
   const setSelectedSlug = (slug: string) => {
     setUserSelectedSlug(slug);
     setSelectedProblemOptions([]);
+    setSelectedHelperId(null);
   };
 
   const [submitted, setSubmitted] = useState(false);
@@ -245,6 +323,61 @@ function RequestPageContent() {
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [created, setCreated] = useState<{ id: string; token: string; eligibleHelpers: number } | null>(null);
+
+  const isTutor = isTutorService(selectedSlug);
+  const durationOptions = useMemo(
+    () =>
+      isTutor
+        ? [
+            { id: "single-50m", ko: "1회 체험 (50분 수업)", en: "Single Trial (50-min lesson)" },
+            { id: "1w", ko: "1주 단기 (50분 × 주 2회)", en: "1 Week Short-term (2× 50-min)" },
+            { id: "2w", ko: "2주 단기 (50분 × 주 2회)", en: "2 Weeks Short-term (4× 50-min)" },
+            { id: "1m-weekly", ko: "1개월 과정 (주 1회 · 50분)", en: "1 Month (Weekly · 50-min)" },
+            { id: "1m-intensive", ko: "1개월 집중 (주 3회 · 50분)", en: "1 Month Intensive (3×/wk · 50-min)" },
+            { id: "3m", ko: "3개월 정규 과정", en: "3 Months Regular" },
+            { id: "6m", ko: "6개월 장기 과정", en: "6 Months Long-term" },
+            { id: "1y", ko: "1년 마스터 과정", en: "1 Year Master" },
+          ]
+        : [
+            { id: "single", ko: "1회 즉시 / 예약 이용", en: "Single Session" },
+            { id: "1w", ko: "1주 단기 케어", en: "1 Week Care" },
+            { id: "1m", ko: "1개월 정기 관리", en: "1 Month Regular" },
+            { id: "3m", ko: "3개월 정기 관리", en: "3 Months Regular" },
+            { id: "6m", ko: "6개월 장기 계약", en: "6 Months Contract" },
+          ],
+    [isTutor]
+  );
+  const [durationPlan, setDurationPlan] = useState<string>(isTutor ? "single-50m" : "single");
+  useEffect(() => {
+    setDurationPlan(isTutor ? "single-50m" : "single");
+  }, [isTutor]);
+
+  const [publicHelpers, setPublicHelpers] = useState<SvcPublicHelper[]>([]);
+  const [loadingHelpers, setLoadingHelpers] = useState(false);
+  const [selectedHelperId, setSelectedHelperId] = useState<string | null>(null);
+
+  useEffect(() => {
+    let alive = true;
+    setLoadingHelpers(true);
+    customerApi
+      .helpers(selectedSlug, {
+        country: selectedRegion.country || "KR",
+        sido: selectedRegion.sido,
+        gungu: selectedRegion.gungu,
+      })
+      .then((list) => {
+        if (alive) setPublicHelpers(list);
+      })
+      .catch(() => {
+        if (alive) setPublicHelpers([]);
+      })
+      .finally(() => {
+        if (alive) setLoadingHelpers(false);
+      });
+    return () => {
+      alive = false;
+    };
+  }, [selectedSlug, selectedRegion.country, selectedRegion.sido, selectedRegion.gungu]);
 
   // Active service and its assigned pastel theme
   const service = getService(selectedSlug);
@@ -330,6 +463,8 @@ function RequestPageContent() {
     // customer wrote it (in their language, tagged with that language); any translation happens later, for the reader, and never
     // replaces the original.
     const description = problemDescription.trim() || selectedProblemOptions.join(", ") || t("svc.req.defaultDescription");
+    const pickedHelper = selectedHelperId ? publicHelpers.find((h) => h.id === selectedHelperId) : null;
+    const pickedRate = pickedHelper?.priceKrw ?? (SERVICE_BASE_PRICES[selectedSlug] ?? DEFAULT_SERVICE_PRICE);
     try {
       const out = await customerApi.create({
         serviceSlug: selectedSlug,
@@ -340,6 +475,9 @@ function RequestPageContent() {
         description,
         locale,
         selectedOptions: selectedProblemOptions,
+        preferredHelperId: selectedHelperId ?? undefined,
+        durationPlan,
+        quotedPriceKrw: pickedRate,
       });
       setCreated({ id: out.request.id, token: out.token, eligibleHelpers: out.eligibleHelpers });
       setSubmitted(true);
@@ -545,7 +683,7 @@ function RequestPageContent() {
                   if (!s) return null;
                   return (
                     <option key={s.slug} value={s.slug}>
-                      {s.icon} {isKorean ? tKo(`service.${s.key}`) : t(`service.${s.key}`)}
+                      {s.icon} {getServiceName(s, isKorean ? "ko" : locale)}
                     </option>
                   );
                 })}
@@ -714,6 +852,108 @@ function RequestPageContent() {
               {t("request.photosNotUploaded")}
             </div>
           )}
+
+          {/* Duration Plan Selection */}
+          <div className="droplet-card border border-slate-200/90 bg-white/95 p-4 space-y-2.5 shadow-2xs" data-testid="request-duration-plan">
+            <div>
+              <p className="text-xs sm:text-sm font-black text-slate-900">
+                🗓️ {isKorean ? (isTutor ? "수업 기간 형태 선택 (50분 수업 단위)" : "서비스 이용 기간 형태 선택") : (isTutor ? "Select Lesson Duration Plan (50-min unit)" : "Select Service Duration")}
+              </p>
+              <p className="text-[11px] text-slate-500 mt-0.5">
+                {isKorean
+                  ? (isTutor ? "1회 체험부터 단기·1개월·3개월·6개월·1년 과정까지 원하는 기간을 선택하세요." : "1회 이용 또는 단기·정기 관리 기간 형태를 선택할 수 있습니다.")
+                  : (isTutor ? "Choose from a single 50-min trial lesson to weekly, monthly, or annual plans." : "Choose single service or recurring short/long-term care.")}
+              </p>
+            </div>
+            <div className="flex flex-wrap gap-2">
+              {durationOptions.map((opt) => {
+                const active = durationPlan === opt.id;
+                return (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    data-testid={`duration-plan-${opt.id}`}
+                    onClick={() => setDurationPlan(opt.id)}
+                    className={`droplet-pill px-3 py-1.5 text-xs font-bold transition cursor-pointer border ${
+                      active
+                        ? `${theme.btnBg} border-transparent text-white shadow-xs`
+                        : "border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100"
+                    }`}
+                  >
+                    {isKorean ? opt.ko : opt.en}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          {/* Public Helper / Tutor Directory with Published Rates */}
+          <div className="droplet-card border border-slate-200/90 bg-white/95 p-4 space-y-3 shadow-2xs" data-testid="request-helper-directory">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <p className="text-xs sm:text-sm font-black text-slate-900">
+                  {isTutor ? "👨‍🏫" : "🛠️"} {isKorean ? (isTutor ? "선생님 및 책정 수업료 선택 (50분 기준)" : "헬퍼 및 책정 요금 선택") : (isTutor ? "Choose a Tutor & Published 50-min Rate" : "Choose a Helper & Published Rate")}
+                </p>
+                <p className="text-[11px] text-slate-500 mt-0.5">
+                  {isKorean
+                    ? "각 선생님/헬퍼가 직접 책정한 공개 요금을 비교해 직접 선택하거나, 전체에게 요청할 수 있습니다."
+                    : "Compare published rates set by each helper/tutor or send to all eligible helpers."}
+                </p>
+              </div>
+              {selectedHelperId && (
+                <button
+                  type="button"
+                  onClick={() => setSelectedHelperId(null)}
+                  className="droplet-pill border border-slate-300 bg-slate-50 px-2.5 py-1 text-[11px] font-bold text-slate-700 hover:bg-slate-100 cursor-pointer"
+                >
+                  {isKorean ? "전체 자동 매칭으로 변경" : "Switch to all helpers"}
+                </button>
+              )}
+            </div>
+
+            {loadingHelpers ? (
+              <p className="text-xs text-slate-500 py-2">{isKorean ? "등록된 선생님/헬퍼 목록을 불러오는 중..." : "Loading helpers..."}</p>
+            ) : publicHelpers.length === 0 ? (
+              <p className="rounded-xl bg-slate-50 border border-slate-200 p-3 text-xs text-slate-600">
+                {isKorean
+                  ? `현재 이 분야에 공개 등록된 ${isTutor ? "선생님" : "헬퍼"}이 없습니다. 그대로 신청하시면 승인 대기 중인 ${isTutor ? "선생님" : "헬퍼"} 또는 운영진이 확인 후 연결해 드립니다.`
+                  : "No approved helpers listed yet. You can still submit your request for matching."}
+              </p>
+            ) : (
+              <div className="grid gap-2 sm:grid-cols-2">
+                {publicHelpers.map((h) => {
+                  const isPicked = selectedHelperId === h.id;
+                  const rate = h.priceKrw ?? (SERVICE_BASE_PRICES[selectedSlug] ?? DEFAULT_SERVICE_PRICE);
+                  const regionLabel = h.regions.map((r) => [r.sido, r.gungu].filter(Boolean).join(" ")).filter(Boolean).join(", ") || (isKorean ? "전국" : "All regions");
+                  return (
+                    <button
+                      key={h.id}
+                      type="button"
+                      data-testid={`pick-helper-${h.id}`}
+                      onClick={() => setSelectedHelperId(isPicked ? null : h.id)}
+                      className={`droplet-card text-left p-3 border transition cursor-pointer ${
+                        isPicked
+                          ? `${theme.selectedOptionBorder} ${theme.selectedOptionBg} ring-2 ring-blue-500/30`
+                          : "border-slate-200 bg-white hover:border-slate-300 hover:bg-slate-50"
+                      }`}
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-xs sm:text-sm font-black text-slate-900 truncate">
+                          {isPicked ? "✓ " : ""}{h.displayName}
+                        </span>
+                        <span className="shrink-0 rounded-full bg-emerald-100 text-emerald-900 px-2 py-0.5 font-mono text-xs font-black">
+                          ₩{rate.toLocaleString()}{isTutor ? (isKorean ? " / 50분" : " / 50m") : ""}
+                        </span>
+                      </div>
+                      <p className="mt-1 text-[11px] text-slate-500 truncate">
+                        📍 {regionLabel} · 🌐 {h.spokenLocales.join(", ") || h.primaryLocale}
+                      </p>
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+          </div>
 
           {/* Address with Region Auto-fill helper */}
           <div>

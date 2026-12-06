@@ -10,6 +10,7 @@ import { usePoll } from "@/lib/service/usePoll";
 import { getService } from "@/lib/services";
 import { ServiceChat } from "./ServiceChat";
 import { StatusBadge } from "./RequestStatus";
+import { getInviteCopy } from "@/lib/service/inviteI18n";
 
 const PANEL = "droplet-card border border-slate-800 bg-slate-900/70 p-5 sm:p-6 backdrop-blur-md";
 
@@ -18,8 +19,10 @@ const PANEL = "droplet-card border border-slate-800 bg-slate-900/70 p-5 sm:p-6 b
  * region and availability decided by the database), their own jobs, and the chat of the job they open. Nothing here is seeded.
  */
 export function HelperServicePanel() {
-  const { t } = useLocale();
+  const { t, locale } = useLocale();
+  const inviteCopy = getInviteCopy(locale);
   const { serverHelper, toggleActiveStatus, refresh } = useHelper();
+  const [inviteCopied, setInviteCopied] = useState<"code" | "link" | null>(null);
   const [data, setData] = useState<{ available: SvcRequest[]; mine: SvcRequest[] } | null>(null);
   const [earnings, setEarnings] = useState<HelperEarningsSummary | null>(null);
   const [openId, setOpenId] = useState<string | null>(null);
@@ -190,6 +193,44 @@ export function HelperServicePanel() {
             <button type="button" data-testid="helper-available-toggle" onClick={() => void toggleActiveStatus()} className={`rounded-xl px-4 py-2 text-xs font-black cursor-pointer ${serverHelper.isAvailable ? "bg-slate-700 text-white" : "bg-emerald-600 text-white"}`}>
               {serverHelper.isAvailable ? t("svc.helper.goOffline") : t("svc.helper.goOnline")}
             </button>
+          </div>
+        )}
+        {approved && serverHelper.inviteCode && (
+          <div className="mt-4 rounded-xl border border-amber-500/30 bg-amber-950/20 p-3.5 space-y-2" data-testid="helper-my-invite-card">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h3 className="text-xs font-black text-amber-300">🎟️ {inviteCopy.myInviteTitle}</h3>
+                <p className="mt-0.5 text-[11px] text-slate-400">{inviteCopy.myInviteDesc}</p>
+              </div>
+              <span data-testid="helper-my-invite-code" dir="ltr" className="rounded-lg border border-amber-500/40 bg-slate-900 px-3 py-1.5 font-mono text-sm font-black tracking-wider text-white select-all">
+                {serverHelper.inviteCode}
+              </span>
+            </div>
+            <div className="flex flex-wrap gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  void navigator.clipboard?.writeText(serverHelper.inviteCode ?? "");
+                  setInviteCopied("code");
+                  setTimeout(() => setInviteCopied(null), 2000);
+                }}
+                className="rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 px-3 py-1.5 text-[11px] font-black text-white cursor-pointer"
+              >
+                {inviteCopied === "code" ? inviteCopy.copied : inviteCopy.copyCode}
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  const link = typeof window !== "undefined" ? `${window.location.origin}/tech/register?invite=${serverHelper.inviteCode}` : "";
+                  void navigator.clipboard?.writeText(link);
+                  setInviteCopied("link");
+                  setTimeout(() => setInviteCopied(null), 2000);
+                }}
+                className="rounded-lg bg-amber-600 hover:bg-amber-500 px-3 py-1.5 text-[11px] font-black text-white cursor-pointer"
+              >
+                {inviteCopied === "link" ? inviteCopy.copied : inviteCopy.copyLink}
+              </button>
+            </div>
           </div>
         )}
         {notice && <p data-testid="helper-notice" className="mt-3 rounded-lg bg-blue-950/60 p-2 text-[11px] font-bold text-blue-200">🔔 {notice}</p>}

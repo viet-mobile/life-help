@@ -26,11 +26,22 @@ export interface MessageView {
 export interface RegionInput { country: string; sido?: string | null; gungu?: string | null }
 export interface CreateRequestInput {
   serviceSlug: unknown; country: unknown; sido: unknown; gungu?: unknown; address: unknown; description: unknown; locale: unknown; selectedOptions?: unknown;
+  preferredHelperId?: unknown; durationPlan?: unknown; quotedPriceKrw?: unknown;
 }
 
 const DAY_MS = 86_400_000;
 const text = (v: unknown, max: number) => (typeof v === "string" ? v.trim().slice(0, max) : "");
 const strings = (v: unknown, max: number, each: number) => (Array.isArray(v) ? v.filter((x): x is string => typeof x === "string").map((x) => x.trim().slice(0, each)).filter(Boolean).slice(0, max) : []);
+const cleanRates = (raw: unknown): Record<string, number> => {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return {};
+  const out: Record<string, number> = {};
+  for (const [k, v] of Object.entries(raw as Record<string, unknown>)) {
+    const slug = normalizeServiceSlug(k);
+    const n = typeof v === "number" ? Math.round(v) : typeof v === "string" ? Math.round(Number(v)) : NaN;
+    if (slug && Number.isFinite(n) && n > 0 && n <= 10_000_000) out[slug] = n;
+  }
+  return out;
+};
 
 /**
  * Orchestrates the svc_* database functions: turns raw credentials into hashes, creates credentials, adds machine translations
@@ -66,6 +77,7 @@ export class ServiceCore {
     const credential = isSecret(credRaw) ? credRaw : newSecret(); // a new anonymous customer gets a new credential
     const token = newSecret(); // the recovery LINK credential (shareable; exchanged for a session by claim)
     const session = newSecret(); // this browser's session credential (HttpOnly cookie)
+    const quoted = typeof input.quotedPriceKrw === "number" && Number.isFinite(input.quotedPriceKrw) && input.quotedPriceKrw > 0 ? Math.round(input.quotedPriceKrw) : null;
     const out = await this.db.rpc<{ request: any; eligibleHelpers: number }>("svc_c_create_request", {
       p_cred: await sha256Hex(credential),
       p_token: await sha256Hex(token),
@@ -78,6 +90,9 @@ export class ServiceCore {
       p_address: text(input.address, 300),
       p_description: text(input.description, 2000),
       p_options: strings(input.selectedOptions, 20, 80),
+      p_preferred_helper: uuidOrNull(input.preferredHelperId),
+      p_duration_plan: text(input.durationPlan, 64) || null,
+      p_quoted_price_krw: quoted,
     });
 
     if (out?.request?.id) {
@@ -124,10 +139,21 @@ export class ServiceCore {
     return this.db.rpc<any>("svc_c_cancel_request", { p_cred: await this.hash(credRaw), p_token: await this.hash(tokenRaw), p_request: id });
   }
 
+  async listPublicHelpers(serviceSlug: unknown, country?: unknown, sido?: unknown, gungu?: unknown) {
+    const slug = normalizeServiceSlug(serviceSlug);
+    if (!slug) throw new ServiceError("INVALID_INPUT");
+    return this.db.rpc<any[]>("svc_c_list_helpers", {
+      p_service: slug,
+      p_country: text(country, 2).toUpperCase() || null,
+      p_sido: text(sido, 60) || null,
+      p_gungu: text(gungu, 60) || null,
+    });
+  }
+
   /* ------------------------------------------------------------------ helper */
 
-  /** Registers an applicant (PENDING). The credential is created here, shown once, and only its hash is stored. */
-  async registerHelper(input: { name: unknown; primaryLocale: unknown; spokenLocales?: unknown; services: unknown; regions: unknown; email?: unknown }) {
+  /** Registers an applicant (PENDING). Requires a valid inviteCode from an APPROVED helper or an active admin invite code. */
+  async registerHelper(input: { name: unknown; primaryLocale: unknown; spokenLocales?: unknown; services: unknown; regions: unknown; email?: unknown; inviteCode?: unknown; serviceRates?: unknown }) {
     const capabilities = [...new Set(strings(input.services, 30, 64).map(normalizeServiceSlug).filter((s): s is string => !!s))];
     const regions = (Array.isArray(input.regions) ? input.regions : []).slice(0, 50).map((r: any) => ({
       country: text(r?.country ?? "KR", 2).toUpperCase(), sido: text(r?.sido, 60) || null, gungu: text(r?.gungu, 60) || null,
@@ -142,6 +168,8 @@ export class ServiceCore {
       p_capabilities: capabilities,
       p_regions: regions,
       p_email: text(input.email, 120) || null,
+      p_invite_code: text(input.inviteCode, 32).toUpperCase(),
+      p_service_rates: cleanRates(input.serviceRates),
     });
     return { helper, credential };
   }
@@ -151,7 +179,7 @@ export class ServiceCore {
   async setAvailable(credRaw: string | null, available: boolean) {
     return this.db.rpc<any>("svc_h_set_available", { p_cred: await this.helperCred(credRaw), p_available: !!available });
   }
-  async updateHelperProfile(credRaw: string | null, patch: { name?: unknown; primaryLocale?: unknown; spokenLocales?: unknown; services?: unknown; regions?: unknown }) {
+  async updateHelperProfile(credRaw: string | null, patch: { name?: unknown; primaryLocale?: unknown; spokenLocales?: unknown; services?: unknown; regions?: unknown; serviceRates?: unknown }) {
     const caps = patch.services === undefined ? null : [...new Set(strings(patch.services, 30, 64).map(normalizeServiceSlug).filter((s): s is string => !!s))];
     return this.db.rpc<any>("svc_h_update_profile", {
       p_cred: await this.helperCred(credRaw),
@@ -160,6 +188,7 @@ export class ServiceCore {
       p_spoken: patch.spokenLocales === undefined ? null : strings(patch.spokenLocales, 20, 16),
       p_capabilities: caps,
       p_regions: patch.regions === undefined ? null : (patch.regions as any[]).map((r) => ({ country: text(r?.country ?? "KR", 2).toUpperCase(), sido: text(r?.sido, 60) || null, gungu: text(r?.gungu, 60) || null })),
+      p_service_rates: patch.serviceRates === undefined ? null : cleanRates(patch.serviceRates),
     });
   }
   async listHelperRequests(credRaw: string | null) {
@@ -376,5 +405,75 @@ export class ServiceCore {
   }
   async adminNotifications(after: number) {
     return this.db.rpc<any[]>("svc_a_notifications_list", { p_after: after });
+  }
+  async adminListInviteCodes(admin: string) {
+    return this.db.rpc<any[]>("svc_a_list_invite_codes", { p_admin: admin });
+  }
+  async adminCreateInviteCode(admin: string, code?: unknown, label?: unknown) {
+    const cleanCode = text(code, 32).toUpperCase();
+    const cleanLabel = text(label, 80);
+    return this.db.rpc<any>("svc_a_create_invite_code", { p_admin: admin, p_code: cleanCode || null, p_label: cleanLabel || null });
+  }
+  async adminToggleInviteCode(admin: string, id: string, active: boolean) {
+    return this.db.rpc<any>("svc_a_toggle_invite_code", { p_admin: admin, p_id: id, p_active: active });
+  }
+  async adminListStaff(admin: string) {
+    return this.db.rpc<any[]>("svc_a_list_staff", { p_admin: admin });
+  }
+  async adminCreateStaff(admin: string, input: { displayName: unknown; role: unknown; allowedCountries?: unknown; allowedLanguages?: unknown }) {
+    const credential = newSecret();
+    const staff = await this.db.rpc<any>("svc_a_create_staff", {
+      p_admin: admin,
+      p_cred: await sha256Hex(credential),
+      p_expires: new Date(this.now() + 90 * DAY_MS).toISOString(),
+      p_name: text(input.displayName, 60),
+      p_role: text(input.role, 32).toUpperCase(),
+      p_countries: strings(input.allowedCountries, 50, 4).map((c) => c.toUpperCase()),
+      p_languages: strings(input.allowedLanguages, 50, 16),
+    });
+    return { staff, credential };
+  }
+  async adminUpdateStaff(admin: string, staffId: string, patch: { status?: unknown; role?: unknown; allowedCountries?: unknown; allowedLanguages?: unknown }) {
+    return this.db.rpc<any>("svc_a_update_staff", {
+      p_admin: admin,
+      p_staff: staffId,
+      p_status: patch.status === undefined ? null : text(patch.status, 32).toUpperCase(),
+      p_role: patch.role === undefined ? null : text(patch.role, 32).toUpperCase(),
+      p_countries: patch.allowedCountries === undefined ? null : strings(patch.allowedCountries, 50, 4).map((c) => c.toUpperCase()),
+      p_languages: patch.allowedLanguages === undefined ? null : strings(patch.allowedLanguages, 50, 16),
+    });
+  }
+
+  /* --------------------------------------------------------- staff/counselor */
+
+  async staffMe(credRaw: string | null) {
+    return this.db.rpc<any>("svc_s_me", { p_cred: await this.helperCred(credRaw) });
+  }
+  async staffListRequests(credRaw: string | null, status: string | null) {
+    const list = await this.db.rpc<any[]>("svc_s_list_requests", { p_cred: await this.helperCred(credRaw), p_status: status });
+    for (const r of list.filter((x) => x.sourceLocale !== "ko").slice(0, 8)) await this.describe(r, "ko", 1);
+    return list;
+  }
+  async staffGetRequest(credRaw: string | null, id: string) {
+    const out = await this.db.rpc<any>("svc_s_get_request", { p_cred: await this.helperCred(credRaw), p_request: id });
+    await this.describe(out.request, "ko", 1);
+    return out;
+  }
+  async staffListMessages(credRaw: string | null, id: string, after: number, readerLocale: string) {
+    const rows = await this.db.rpc<any[]>("svc_s_msg_list", { p_cred: await this.helperCred(credRaw), p_request: id, p_after: after, p_target_locale: readerLocale });
+    return this.withTranslations(rows, "ADMIN", readerLocale);
+  }
+  async staffSendMessage(credRaw: string | null, id: string, body: unknown, locale: unknown, clientId?: unknown) {
+    const m = await this.db.rpc<any>("svc_s_msg_send", { p_cred: await this.helperCred(credRaw), p_request: id, p_body: text(body, 2000), p_locale: text(locale, 16), p_client_id: uuidOrNull(clientId) });
+    return { ...m, own: true, translation: null, translationStatus: "NONE" as TranslationStatus } as MessageView;
+  }
+  async staffListHelpers(credRaw: string | null, status: string | null) {
+    return this.db.rpc<any[]>("svc_s_list_helpers", { p_cred: await this.helperCred(credRaw), p_status: status });
+  }
+  async staffSetHelperStatus(credRaw: string | null, helperId: string, status: string) {
+    return this.db.rpc<any>("svc_s_set_helper_status", { p_cred: await this.helperCred(credRaw), p_helper: helperId, p_status: status });
+  }
+  async staffAssign(credRaw: string | null, requestId: string, helperId: string) {
+    return this.db.rpc<any>("svc_s_assign", { p_cred: await this.helperCred(credRaw), p_request: requestId, p_helper: helperId });
   }
 }

@@ -85,11 +85,12 @@ interface HelperContextType {
   remainingDays: number;
   /** Signs in with the access code the server issued at registration. */
   verifyAccessKey: (code: string) => Promise<HelperAuthResult>;
-  /** Registers an applicant (PENDING until staff approve). Returns the access code, shown once. */
-  register: (data: { name: string; email?: string; primaryLocale: string; spokenLocales?: string[]; services: string[]; regions: HelperRegionItem[] }) => Promise<{ success: true; credential: string } | { success: false; error: string }>;
+  /** Registers an applicant (PENDING until staff approve). Requires an inviteCode. Returns the access code, shown once. */
+  register: (data: { name: string; email?: string; primaryLocale: string; spokenLocales?: string[]; services: string[]; regions: HelperRegionItem[]; inviteCode: string; serviceRates?: Record<string, number> }) => Promise<{ success: true; credential: string } | { success: false; error: string }>;
   saveContract: (contract: Omit<HelperContract, "email" | "phone" | "signedAt"> & { email?: string; phone?: string }) => Promise<void>;
   toggleActiveStatus: () => Promise<HelperAuthResult>;
   updateServices: (services: string[]) => Promise<HelperAuthResult>;
+  updateServiceRates: (serviceRates: Record<string, number>) => Promise<HelperAuthResult>;
   updateRegions: (regions: HelperRegionItem[]) => Promise<HelperAuthResult>;
   updateSchedule: (days: string[], hours: string, dayHours?: Record<string, string>, excludedDates?: string[], extraWorkDates?: string[]) => void;
   refresh: () => Promise<void>;
@@ -145,7 +146,7 @@ export function HelperProvider({ children }: { children: React.ReactNode }) {
     try {
       const { helper, credential } = await helperApi.register({
         name: data.name, email: data.email, primaryLocale: data.primaryLocale, spokenLocales: data.spokenLocales ?? [data.primaryLocale],
-        services: data.services, regions: toRegions(data.regions),
+        services: data.services, regions: toRegions(data.regions), inviteCode: data.inviteCode, serviceRates: data.serviceRates,
       });
       // the session cookie is already set; the helper context is refreshed when the person confirms they saved the code, so the pages
       // do not navigate away from the one-time code screen
@@ -175,6 +176,7 @@ export function HelperProvider({ children }: { children: React.ReactNode }) {
     }
   }, []);
   const updateServices = useCallback((services: string[]) => patch({ services }), [patch]);
+  const updateServiceRates = useCallback((serviceRates: Record<string, number>) => patch({ serviceRates }), [patch]);
   const updateRegions = useCallback((regions: HelperRegionItem[]) => patch({ regions: toRegions(regions) }), [patch]);
 
   const updateSchedule = useCallback<HelperContextType["updateSchedule"]>((days, hours, dayHours, excludedDates, extraWorkDates) => {
@@ -230,7 +232,7 @@ export function HelperProvider({ children }: { children: React.ReactNode }) {
 
   const value: HelperContextType = {
     helper, serverHelper, sessionState, isLoggedIn: !!serverHelper, hasContract: !!serverHelper, remainingDays,
-    verifyAccessKey, register, saveContract, toggleActiveStatus, updateServices, updateRegions, updateSchedule, refresh, logout,
+    verifyAccessKey, register, saveContract, toggleActiveStatus, updateServices, updateServiceRates, updateRegions, updateSchedule, refresh, logout,
   };
   return <HelperContext.Provider value={value}>{children}</HelperContext.Provider>;
 }

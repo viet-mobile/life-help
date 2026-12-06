@@ -41,12 +41,21 @@ class Agent {
   }
   get = (p: string, h?: Record<string, string>) => this.call("GET", p, undefined, h);
   post = (p: string, b: unknown = {}, h?: Record<string, string>) => this.call("POST", p, b, h);
+  patch = (p: string, b: unknown = {}, h?: Record<string, string>) => this.call("PATCH", p, b, h);
 }
 
 const newRequest = { serviceSlug: "clog-clearing", ...IKSAN, address: "전북특별자치도 익산시 신동 대학로 123", description: "Bồn cầu bị tắc nghẽn", locale: "vi", selectedOptions: ["urgent"] };
 
+async function issueAdminInviteCode(label = "test-invite"): Promise<string> {
+  const admin = new Agent("admin", true);
+  const res = await admin.post("/a/invite-codes", { label });
+  expect(res.status).toBe(201);
+  return res.body.inviteCode.code as string;
+}
+
 async function approvedHelper(agent: Agent, over: Record<string, unknown> = {}) {
-  const reg = await agent.post("/h/register", { name: "Helper A", primaryLocale: "ko", spokenLocales: ["ko", "vi"], services: ["clog-clearing"], regions: [IKSAN], ...over });
+  const inviteCode = typeof over.inviteCode === "string" ? over.inviteCode : await issueAdminInviteCode();
+  const reg = await agent.post("/h/register", { name: "Helper A", primaryLocale: "ko", spokenLocales: ["ko", "vi"], services: ["clog-clearing"], regions: [IKSAN], inviteCode, ...over });
   expect(reg.status).toBe(201);
   const admin = new Agent("admin", true);
   expect((await admin.post(`/a/helpers/${reg.body.helper.id}/status`, { status: "APPROVED" })).status).toBe(200);
@@ -151,7 +160,7 @@ describe("service API: three separate clients, one server", { timeout: 60_000 },
 
   it("helpers: unapproved / unrelated / forged credentials get nothing", async () => {
     const pendingAgent = new Agent("pending"), good = new Agent("good"), other = new Agent("other"), customer = new Agent("c");
-    const reg = await pendingAgent.post("/h/register", { name: "Pending", primaryLocale: "ko", services: ["housing"], regions: [IKSAN] });
+    const reg = await pendingAgent.post("/h/register", { name: "Pending", primaryLocale: "ko", services: ["housing"], regions: [IKSAN], inviteCode: await issueAdminInviteCode() });
     expect(reg.body.helper.status).toBe("PENDING");
     const { body } = await customer.post("/c/requests", { ...newRequest, serviceSlug: "housing" });
     const id = body.request.id;
@@ -463,5 +472,201 @@ describe("request access credentials: link and session are separate, with server
     let last = 0;
     for (let i = 0; i < 21; i++) { resetLimits(); last = (await claim(new Agent(`s${i}`), id, link)).status; }
     expect(last).toBe(429);
+  });
+});
+
+describe("helper registration invite code enforcement", { timeout: 60_000 }, () => {
+  it("rejects helper registration without a valid invite code (missing, unknown, deactivated admin code)", async () => {
+    const admin = new Agent("admin", true);
+    const anon = new Agent("no-code");
+
+    // 1. Missing invite code
+    const missing = await anon.post("/h/register", { name: "NoCode", primaryLocale: "ko", services: ["clog-clearing"], regions: [IKSAN] });
+    expect([missing.status, missing.body.error]).toEqual([403, "INVALID_INVITE_CODE"]);
+
+    // 2. Non-existent invite code
+    const unknown = await new Agent("bad-code").post("/h/register", { name: "BadCode", primaryLocale: "ko", services: ["clog-clearing"], regions: [IKSAN], inviteCode: "NO-SUCH-CODE" });
+    expect([unknown.status, unknown.body.error]).toEqual([403, "INVALID_INVITE_CODE"]);
+
+    // 3. Deactivated admin invite code
+    const created = await admin.post("/a/invite-codes", { code: "DEACT-1234", label: "temp" });
+    expect(created.status).toBe(201);
+    const toggled = await admin.patch(`/a/invite-codes/${created.body.inviteCode.id}`, { isActive: false });
+    expect(toggled.status).toBe(200);
+    expect(toggled.body.inviteCode.isActive).toBe(false);
+
+    const deactivated = await new Agent("off-code").post("/h/register", { name: "OffCode", primaryLocale: "ko", services: ["clog-clearing"], regions: [IKSAN], inviteCode: "DEACT-1234" });
+    expect([deactivated.status, deactivated.body.error]).toEqual([403, "INVALID_INVITE_CODE"]);
+  });
+
+  it("allows registration via an active admin code, issues personal inviteCode on APPROVED, and allows referring multiple new helpers while revoking referral power when SUSPENDED", async () => {
+    const admin = new Agent("admin", true);
+    const created = await admin.post("/a/invite-codes", { label: "founders" });
+    expect(created.status).toBe(201);
+    const adminCode = created.body.inviteCode.code as string;
+
+    // Helper 1 registers using admin invite code (case-insensitive input normalized)
+    const h1 = new Agent("helper-1");
+    const reg1 = await h1.post("/h/register", { name: "Founder Helper", primaryLocale: "ko", services: ["clog-clearing"], regions: [IKSAN], inviteCode: adminCode.toLowerCase() });
+    expect(reg1.status).toBe(201);
+    expect(reg1.body.helper.status).toBe("PENDING");
+    expect(reg1.body.helper.inviteCode).toBeNull();
+    expect(reg1.body.helper.referredByCode).toBe(adminCode);
+
+    // Admin approves Helper 1 -> personal inviteCode is auto-issued
+    const approved = await admin.post(`/a/helpers/${reg1.body.helper.id}/status`, { status: "APPROVED" });
+    expect(approved.status).toBe(200);
+    const h1InviteCode = approved.body.helper.inviteCode as string;
+    expect(h1InviteCode).toMatch(/^H-[A-Z0-9]{8}$/);
+
+    // Helper 1 can see their own inviteCode via /h/me
+    const me1 = await h1.get("/h/me");
+    expect(me1.status).toBe(200);
+    expect(me1.body.helper.inviteCode).toBe(h1InviteCode);
+
+    // Helper 2 & Helper 3 register using Helper 1's personal multi-use invite code
+    const h2 = new Agent("helper-2");
+    const reg2 = await h2.post("/h/register", { name: "Referred 1", primaryLocale: "ko", services: ["clog-clearing"], regions: [IKSAN], inviteCode: h1InviteCode });
+    expect(reg2.status).toBe(201);
+    expect(reg2.body.helper.referredByCode).toBe(h1InviteCode);
+
+    const h3 = new Agent("helper-3");
+    const reg3 = await h3.post("/h/register", { name: "Referred 2", primaryLocale: "ko", services: ["clog-clearing"], regions: [IKSAN], inviteCode: h1InviteCode });
+    expect(reg3.status).toBe(201);
+    expect(reg3.body.helper.referredByCode).toBe(h1InviteCode);
+
+    // If Helper 1 is SUSPENDED, their invite code can no longer be used to register
+    await admin.post(`/a/helpers/${reg1.body.helper.id}/status`, { status: "SUSPENDED" });
+    const h4 = new Agent("helper-4");
+    const reg4 = await h4.post("/h/register", { name: "Blocked", primaryLocale: "ko", services: ["clog-clearing"], regions: [IKSAN], inviteCode: h1InviteCode });
+    expect([reg4.status, reg4.body.error]).toEqual([403, "INVALID_INVITE_CODE"]);
+
+    // Admin list shows usedCount incremented for the admin code
+    const codesList = await admin.get("/a/invite-codes");
+    expect(codesList.status).toBe(200);
+    const found = codesList.body.inviteCodes.find((c: any) => c.code === adminCode);
+    expect(found.usedCount).toBe(1);
+  });
+});
+
+describe("tutor services, published per-service rates, duration plans, and helper selection", { timeout: 60_000 }, () => {
+  it("supports registering as korean/english/math/physics/chemistry tutors with per-service rates, updating rates, listing public helpers, and booking with durationPlan & preferredHelperId", async () => {
+    const admin = new Agent("admin", true);
+    const inviteCode = await issueAdminInviteCode("tutor-test");
+    const tutor = new Agent("math-tutor");
+
+    // 1. Register as math-tutor and clog-clearing with custom published rates
+    const reg = await tutor.post("/h/register", {
+      name: "Teacher Kim",
+      primaryLocale: "ko",
+      spokenLocales: ["ko", "en"],
+      services: ["math-tutor", "korean-tutor", "english-tutor", "physics-tutor", "chemistry-tutor", "clog-clearing"],
+      regions: [IKSAN],
+      inviteCode,
+      serviceRates: { "math-tutor": 45000, "clog-clearing": 65000 },
+    });
+    expect(reg.status).toBe(201);
+    expect(reg.body.helper.serviceRates).toEqual({ "math-tutor": 45000, "clog-clearing": 65000 });
+
+    // Before approval, helper does not appear in public directory
+    const beforeApprove = await new Agent("student-0").get("/c/helpers?service=math-tutor");
+    expect(beforeApprove.status).toBe(200);
+    expect(beforeApprove.body.helpers.some((h: any) => h.id === reg.body.helper.id)).toBe(false);
+
+    // 2. Approve helper -> appears in public directory with published rate
+    expect((await admin.post(`/a/helpers/${reg.body.helper.id}/status`, { status: "APPROVED" })).status).toBe(200);
+    const dir = await new Agent("student-1").get(`/c/helpers?service=math-tutor&sido=${encodeURIComponent(IKSAN.sido)}`);
+    expect(dir.status).toBe(200);
+    const listed = dir.body.helpers.find((h: any) => h.id === reg.body.helper.id);
+    expect(listed).toBeDefined();
+    expect(listed.priceKrw).toBe(45000);
+    expect(listed.matchesRegion).toBe(true);
+
+    // 3. Helper updates their published rate via PATCH /h/me
+    const patched = await tutor.patch("/h/me", { serviceRates: { "math-tutor": 48000, "clog-clearing": 70000 } });
+    expect(patched.status).toBe(200);
+    expect(patched.body.helper.serviceRates["math-tutor"]).toBe(48000);
+
+    // 4. Student books this specific tutor with a duration plan
+    const student = new Agent("student-2");
+    const created = await student.post("/c/requests", {
+      serviceSlug: "math-tutor",
+      ...IKSAN,
+      address: "전북특별자치도 익산시",
+      description: "수학 50분 수업 신청합니다",
+      locale: "ko",
+      selectedOptions: [],
+      preferredHelperId: reg.body.helper.id,
+      durationPlan: "3m",
+    });
+    expect(created.status).toBe(201);
+    expect(created.body.request.preferredHelperId).toBe(reg.body.helper.id);
+    expect(created.body.request.durationPlan).toBe("3m");
+    expect(created.body.request.quotedPriceKrw).toBe(48000);
+
+    // Payment record uses the tutor's published rate (48,000 KRW)
+    const payInfo = await student.get(`/c/requests/${created.body.request.id}/payment`);
+    expect(payInfo.status).toBe(200);
+    expect(payInfo.body.payment.baseAmountKrw).toBe(48000);
+  });
+});
+
+describe("staff / counselor RBAC (COUNTRY_ADMIN & COUNSELOR)", { timeout: 60_000 }, () => {
+  it("enforces country & language scopes and restricts helper approval/assignment to COUNTRY_ADMIN", async () => {
+    const admin = new Agent("admin", true);
+
+    // 1. Create a Vietnamese-language COUNSELOR and a KR COUNTRY_ADMIN
+    const resCounselor = await admin.post("/a/staff", {
+      displayName: "Vi Counselor",
+      role: "COUNSELOR",
+      allowedCountries: ["KR"],
+      allowedLanguages: ["vi"],
+    });
+    expect(resCounselor.status).toBe(201);
+    const counselorCred = resCounselor.body.credential as string;
+
+    const resCountryAdmin = await admin.post("/a/staff", {
+      displayName: "KR Ops Admin",
+      role: "COUNTRY_ADMIN",
+      allowedCountries: ["KR"],
+      allowedLanguages: [],
+    });
+    expect(resCountryAdmin.status).toBe(201);
+    const countryAdminCred = resCountryAdmin.body.credential as string;
+
+    // 2. Create one vi request and one ko request in KR
+    const cVi = new Agent("c-vi");
+    const rVi = (await cVi.post("/c/requests", { ...newRequest, locale: "vi" })).body.request;
+    const cKo = new Agent("c-ko");
+    const rKo = (await cKo.post("/c/requests", { ...newRequest, locale: "ko", description: "한국어 요청" })).body.request;
+
+    // 3. Counselor logs in -> sees vi request, cannot see ko request, can chat on vi request, cannot approve helpers
+    const counselor = new Agent("counselor");
+    expect((await counselor.post("/s/login", { credential: counselorCred })).status).toBe(200);
+    const cReqs = await counselor.get("/s/requests");
+    expect(cReqs.status).toBe(200);
+    expect(cReqs.body.requests.some((r: any) => r.id === rVi.id)).toBe(true);
+    expect(cReqs.body.requests.some((r: any) => r.id === rKo.id)).toBe(false);
+    expect((await counselor.get(`/s/requests/${rKo.id}`)).status).toBe(404);
+    expect((await counselor.post(`/s/requests/${rVi.id}/messages`, { body: "Xin chào, tôi là tư vấn viên", locale: "vi" })).status).toBe(201);
+    expect((await counselor.get("/s/helpers")).status).toBe(403);
+
+    // 4. Country Admin logs in -> sees both requests, can approve pending KR helper, and suspended staff is locked out
+    const krAdmin = new Agent("kr-admin");
+    expect((await krAdmin.post("/s/login", { credential: countryAdminCred })).status).toBe(200);
+    const krReqs = await krAdmin.get("/s/requests");
+    expect(krReqs.body.requests.some((r: any) => r.id === rVi.id)).toBe(true);
+    expect(krReqs.body.requests.some((r: any) => r.id === rKo.id)).toBe(true);
+
+    const invite = await issueAdminInviteCode("rbactest");
+    const hAgent = new Agent("pending-kr");
+    const regH = await hAgent.post("/h/register", { name: "KR Helper", primaryLocale: "ko", services: ["clog-clearing"], regions: [IKSAN], inviteCode: invite });
+    const approved = await krAdmin.post(`/s/helpers/${regH.body.helper.id}/status`, { status: "APPROVED" });
+    expect(approved.status).toBe(200);
+    expect(approved.body.helper.status).toBe("APPROVED");
+
+    // 5. Super Admin suspends counselor -> counselor is immediately rejected
+    expect((await admin.patch(`/a/staff/${resCounselor.body.staff.id}`, { status: "SUSPENDED" })).status).toBe(200);
+    expect((await counselor.get("/s/me")).status).toBe(403);
   });
 });

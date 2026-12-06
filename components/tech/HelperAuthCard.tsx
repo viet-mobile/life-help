@@ -1,13 +1,14 @@
 "use client";
 
-import { useState, useMemo } from "react";
+import { useState, useMemo, useEffect } from "react";
 import { useHelper } from "@/lib/helper/HelperContext";
 import { useLocale, translate, type Locale } from "@/lib/i18n/LocaleContext";
-import { services } from "@/lib/services";
+import { services, isTutorService } from "@/lib/services";
 import { koreanRegions } from "@/lib/region/regions";
 import { getLocalizedSidoList, getLocalizedGunguList } from "@/lib/region/regionLocalization";
 import { CANONICAL_SERVICE_SLUGS } from "@/lib/service/catalog";
 import { MenuChevronUpDown } from "@/components/learn/MenuChevronUpDown";
+import { getInviteCopy } from "@/lib/service/inviteI18n";
 
 interface HelperAuthCardProps {
   defaultTab?: "register" | "login";
@@ -20,6 +21,7 @@ const ERROR_KEY: Record<string, string> = {
   SERVICE_UNAVAILABLE: "svc.auth.errUnavailable",
   FORBIDDEN: "svc.auth.errCode",
   INVALID_INPUT: "svc.auth.errInput",
+  INVALID_INVITE_CODE: "INVALID_INVITE_CODE",
 };
 
 /**
@@ -37,11 +39,24 @@ export function HelperAuthCard({ defaultTab = "register", initialServices, onSuc
   const [picked, setPicked] = useState<string[]>(initialServices && initialServices.length > 0 ? initialServices : []);
   const [sido, setSido] = useState(koreanRegions[0]?.name ?? "");
   const [gungu, setGungu] = useState("");
+  const [inviteCode, setInviteCode] = useState("");
+  const [serviceRates, setServiceRates] = useState<Record<string, string>>({});
   const [code, setCode] = useState("");
   const [issued, setIssued] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
   const [errorCode, setErrorCode] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+
+  const inviteCopy = useMemo(() => getInviteCopy(locale), [locale]);
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const params = new URLSearchParams(window.location.search);
+    const q = (params.get("invite") ?? params.get("ref") ?? "").trim().toUpperCase();
+    if (q && /^[A-Z0-9-]{4,32}$/.test(q)) {
+      setInviteCode(q);
+    }
+  }, []);
 
   const activeSecondaryLocales: Locale[] = useMemo(() => {
     if (!isBilingual) return [];
@@ -60,10 +75,17 @@ export function HelperAuthCard({ defaultTab = "register", initialServices, onSuc
   const submitRegister = async (e: React.FormEvent) => {
     e.preventDefault();
     if (busy) return;
+    const cleanInvite = inviteCode.trim().toUpperCase();
+    if (!cleanInvite) return setErrorCode("INVALID_INVITE_CODE");
     if (!name.trim() || picked.length === 0) return setErrorCode("svc.auth.errInput");
     setErrorCode(null);
     setBusy(true);
-    const res = await register({ name: name.trim(), email: email.trim() || undefined, primaryLocale: locale, services: picked, regions: [{ sido, gungu }] });
+    const parsedRates: Record<string, number> = {};
+    for (const slug of picked) {
+      const n = Math.round(Number(serviceRates[slug]));
+      if (Number.isFinite(n) && n > 0) parsedRates[slug] = n;
+    }
+    const res = await register({ name: name.trim(), email: email.trim() || undefined, primaryLocale: locale, services: picked, regions: [{ sido, gungu }], inviteCode: cleanInvite, serviceRates: parsedRates });
     setBusy(false);
     if (res.success) setIssued(res.credential);
     else fail(res.error);
@@ -268,9 +290,9 @@ export function HelperAuthCard({ defaultTab = "register", initialServices, onSuc
         <div role="alert" data-testid="helper-auth-error" className="mb-4 droplet-card bg-red-950/50 border border-red-800/80 p-3 text-xs font-bold text-red-200 space-y-1">
           <div className="flex items-center gap-1.5">
             <span>⚠️</span>
-            <span>{t(errorCode)}</span>
+            <span>{errorCode === "INVALID_INVITE_CODE" ? inviteCopy.errInvalidInviteCode : t(errorCode)}</span>
           </div>
-          {isBilingual && (
+          {isBilingual && errorCode !== "INVALID_INVITE_CODE" && (
             <div className="pl-5 space-y-0.5">
               {activeSecondaryLocales.map((secLoc) => {
                 const sec = translate(secLoc, errorCode);
@@ -332,6 +354,28 @@ export function HelperAuthCard({ defaultTab = "register", initialServices, onSuc
         </form>
       ) : (
         <form onSubmit={submitRegister} className="space-y-4">
+          {/* Invite / Referral Code (Required) */}
+          <label className="block text-xs font-bold text-amber-300">
+            <span className="flex items-center gap-1.5 flex-wrap">
+              <span>🎟️ {inviteCopy.inviteCodeLabel}</span>
+            </span>
+            <p className="mt-0.5 text-[11px] font-normal text-slate-400">
+              {inviteCopy.inviteCodeHint}
+            </p>
+            <input
+              data-testid="helper-invite-code"
+              required
+              maxLength={32}
+              value={inviteCode}
+              onChange={(e) => setInviteCode(e.target.value.toUpperCase())}
+              autoComplete="off"
+              spellCheck={false}
+              dir="ltr"
+              placeholder={inviteCopy.inviteCodePlaceholder}
+              className="mt-1.5 w-full h-12 min-h-12 droplet-input border border-amber-500/50 bg-slate-800 px-3.5 font-mono text-sm font-black tracking-wider text-white outline-none focus:border-amber-400"
+            />
+          </label>
+
           {/* Helper Name */}
           <label className="block text-xs font-bold text-slate-300">
             <span className="flex items-center gap-1.5 flex-wrap">
@@ -399,7 +443,8 @@ export function HelperAuthCard({ defaultTab = "register", initialServices, onSuc
             </legend>
             <div className="mt-2 grid gap-2 sm:grid-cols-2 items-stretch">
               {canonical.map((s) => {
-                const primaryTitle = t(`service.${s.key}`);
+                const rawTitle = t(`service.${s.key}`);
+                const primaryTitle = rawTitle && !rawTitle.startsWith("service.") ? rawTitle : (locale === "ko" ? s.ko : s.vi);
                 const isChecked = picked.includes(s.slug);
                 return (
                   <label
@@ -442,6 +487,57 @@ export function HelperAuthCard({ defaultTab = "register", initialServices, onSuc
               })}
             </div>
           </fieldset>
+
+          {/* Per-service published pricing (50-min lesson for tutors / per-service rate for all services) */}
+          {picked.length > 0 && (
+            <div className="droplet-card border border-emerald-500/30 bg-emerald-950/20 p-3.5 space-y-2.5">
+              <div>
+                <p className="text-xs font-black text-emerald-300">
+                  💰 {locale === "ko" ? "서비스별 희망 요금 책정 (고객에게 공개)" : "Your Published Rate per Service (KRW)"}
+                </p>
+                <p className="mt-0.5 text-[11px] text-slate-400">
+                  {locale === "ko"
+                    ? "선생님은 50분 수업 기준, 기타 서비스는 1회 기준 요금을 원화로 입력해 주세요. 등록 후에도 워크스페이스에서 언제든 변경할 수 있습니다."
+                    : "Enter your rate in KRW (per 50-min lesson for tutors, per session for other services). Customers see this when choosing a helper."}
+                </p>
+              </div>
+              <div className="space-y-2">
+                {picked.map((slug) => {
+                  const srv = canonical.find((c) => c.slug === slug);
+                  if (!srv) return null;
+                  const titleRaw = t(`service.${srv.key}`);
+                  const title = titleRaw && !titleRaw.startsWith("service.") ? titleRaw : (locale === "ko" ? srv.ko : srv.vi);
+                  const tutor = isTutorService(slug);
+                  return (
+                    <label key={slug} className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 rounded-xl border border-slate-700/80 bg-slate-900/70 px-3 py-2 text-xs">
+                      <span className="font-bold text-slate-200">
+                        {srv.icon} {title}
+                        <span className="ml-1.5 text-[10px] text-emerald-400 font-semibold">
+                          ({tutor ? (locale === "ko" ? "50분 수업당" : "per 50-min lesson") : (locale === "ko" ? "1회 기준" : "per service")})
+                        </span>
+                      </span>
+                      <div className="flex items-center gap-1.5 shrink-0">
+                        <span className="text-slate-400 font-bold">₩</span>
+                        <input
+                          type="number"
+                          min={1000}
+                          max={10000000}
+                          step={1000}
+                          dir="ltr"
+                          data-testid={`helper-rate-${slug}`}
+                          value={serviceRates[slug] ?? ""}
+                          onChange={(e) => setServiceRates((prev) => ({ ...prev, [slug]: e.target.value }))}
+                          placeholder={tutor ? "35000" : "50000"}
+                          className="w-28 rounded-lg border border-slate-700 bg-slate-800 px-2.5 py-1.5 text-right font-mono text-xs font-bold text-white outline-none focus:border-emerald-400"
+                        />
+                        <span className="text-[11px] text-slate-400">{locale === "ko" ? "원" : "KRW"}</span>
+                      </div>
+                    </label>
+                  );
+                })}
+              </div>
+            </div>
+          )}
 
           {/* Operating Region: Principle 1: Diagonal Asymmetric Rounding, Principle 2: Equal Height (h-12 min-h-12) */}
           <div>

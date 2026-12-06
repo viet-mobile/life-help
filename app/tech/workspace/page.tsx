@@ -4,7 +4,7 @@ import { useState, useEffect, useCallback } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useHelper, type HelperContract } from "@/lib/helper/HelperContext";
-import { services } from "@/lib/services";
+import { services, isTutorService } from "@/lib/services";
 import { koreanRegions } from "@/lib/region/regions";
 import { LanguageSwitcher } from "@/components/shared/LanguageSwitcher";
 import { BrandLogo } from "@/components/shared/BrandLogo";
@@ -40,16 +40,31 @@ export default function TechWorkspacePage() {
   const isKorean = locale === "ko";
   const {
     helper,
+    serverHelper,
     isLoggedIn,
     sessionState,
     hasContract,
     remainingDays,
     toggleActiveStatus,
     updateServices,
+    updateServiceRates,
     updateRegions,
     updateSchedule,
     logout,
   } = useHelper();
+
+  const [rateDraft, setRateDraft] = useState<Record<string, string>>({});
+  const [rateSaving, setRateSaving] = useState(false);
+
+  useEffect(() => {
+    if (serverHelper?.serviceRates) {
+      const next: Record<string, string> = {};
+      for (const [k, v] of Object.entries(serverHelper.serviceRates)) {
+        next[k] = String(v);
+      }
+      setRateDraft(next);
+    }
+  }, [serverHelper?.serviceRates]);
 
   // Region adding state
   const [addSido, setAddSido] = useState("전북특별자치도");
@@ -390,6 +405,77 @@ export default function TechWorkspacePage() {
             })}
           </div>
         </section>
+
+        {/* 3.5 Per-service Published Rates */}
+        {contract.services.length > 0 && (
+          <section className="droplet-card border border-emerald-500/30 bg-slate-900/70 p-6 backdrop-blur-md">
+            <div className="flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
+              <div>
+                <h3 className="text-base font-extrabold text-white flex items-center gap-2">
+                  💰 {isKorean ? "서비스별 요금 책정 및 공개 설정" : "Published Service Rates (KRW)"}
+                </h3>
+                <p className="mt-0.5 text-xs text-slate-400">
+                  {isKorean
+                    ? "선생님은 50분 수업 단위, 그 외 서비스는 1회 기준으로 요금을 책정하면 고객/학생이 비교 후 선택할 수 있습니다."
+                    : "Set your rate per 50-min lesson (tutors) or per session (other services) so customers can choose you."}
+                </p>
+              </div>
+              <button
+                type="button"
+                disabled={rateSaving}
+                onClick={() => {
+                  const clean: Record<string, number> = {};
+                  for (const slug of contract.services) {
+                    const n = Math.round(Number(rateDraft[slug]));
+                    if (Number.isFinite(n) && n > 0) clean[slug] = n;
+                  }
+                  setRateSaving(true);
+                  void updateServiceRates(clean).then((res) => {
+                    setRateSaving(false);
+                    setFeedbackMsg(res.success ? (isKorean ? "요금이 저장 및 공개되었습니다." : "Rates saved.") : (isKorean ? "요금 저장에 실패했습니다." : "Failed to save rates."));
+                    setTimeout(() => setFeedbackMsg(""), 3000);
+                  });
+                }}
+                className="droplet-btn bg-emerald-600 hover:bg-emerald-500 px-4 py-2 text-xs font-black text-white cursor-pointer disabled:opacity-50"
+              >
+                {rateSaving ? (isKorean ? "저장 중..." : "Saving...") : (isKorean ? "요금 저장" : "Save Rates")}
+              </button>
+            </div>
+            <div className="mt-4 grid gap-2.5 sm:grid-cols-2">
+              {contract.services.map((slug) => {
+                const srv = services.find((s) => s.slug === slug);
+                if (!srv) return null;
+                const tutor = isTutorService(slug);
+                const rawTitle = t(`service.${srv.key}`);
+                const title = rawTitle && !rawTitle.startsWith("service.") ? rawTitle : (isKorean ? srv.ko : srv.vi);
+                return (
+                  <label key={slug} className="flex items-center justify-between gap-2 rounded-xl border border-slate-800 bg-slate-800/50 px-3.5 py-2.5 text-xs">
+                    <span className="font-bold text-slate-200 truncate">
+                      {srv.icon} {title}
+                      <span className="block text-[10px] text-emerald-400 font-semibold">
+                        {tutor ? (isKorean ? "50분 수업당" : "per 50-min lesson") : (isKorean ? "1회 기준" : "per service")}
+                      </span>
+                    </span>
+                    <div className="flex items-center gap-1.5 shrink-0">
+                      <span className="text-slate-400 font-bold">₩</span>
+                      <input
+                        type="number"
+                        min={1000}
+                        max={10000000}
+                        step={1000}
+                        dir="ltr"
+                        value={rateDraft[slug] ?? ""}
+                        onChange={(e) => setRateDraft((prev) => ({ ...prev, [slug]: e.target.value }))}
+                        placeholder={tutor ? "35000" : "50000"}
+                        className="w-24 rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1.5 text-right font-mono text-xs font-bold text-white outline-none focus:border-emerald-400"
+                      />
+                    </div>
+                  </label>
+                );
+              })}
+            </div>
+          </section>
+        )}
 
         {/* 4. Service Regions Real-Time Manager */}
         <section className="droplet-card border border-slate-800 bg-slate-900/70 p-6 backdrop-blur-md">

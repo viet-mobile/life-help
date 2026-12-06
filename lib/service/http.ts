@@ -1,4 +1,4 @@
-import { CUSTOMER_COOKIE, HELPER_COOKIE, REQUEST_TOKEN_COOKIE, clearCookieHeader, isSecret, readCookie, setCookieHeader } from "./credentials";
+import { CUSTOMER_COOKIE, HELPER_COOKIE, REQUEST_TOKEN_COOKIE, STAFF_COOKIE, clearCookieHeader, isSecret, readCookie, setCookieHeader } from "./credentials";
 import type { CreateRequestInput, ServiceCore } from "./core";
 import { ServiceError } from "./errors";
 import {
@@ -130,19 +130,29 @@ export function createServiceHandler(deps: HttpDeps) {
           if (hit[2] === "link/revoke") return json(await core.revokeLink(cred, reqId));
           return json(await core.revokeAllAccess(cred, reqId));
         }
+        if (route === "/c/helpers" && method === "GET") {
+          return json({
+            helpers: await core.listPublicHelpers(
+              url.searchParams.get("service"),
+              url.searchParams.get("country"),
+              url.searchParams.get("sido"),
+              url.searchParams.get("gungu")
+            ),
+          });
+        }
         if (route === "/c/requests" && method === "GET") {
           const list = await core.listCustomerRequests(cred);
-          return json({ requests: list.map((r: any) => ({ ...r, payment: getOrCreatePaymentRecord(r.id, r.serviceSlug, r.helper?.id) })) });
+          return json({ requests: list.map((r: any) => ({ ...r, payment: getOrCreatePaymentRecord(r.id, r.serviceSlug, r.helper?.id, undefined, 0, r.quotedPriceKrw) })) });
         }
         if ((hit = m(/^\/c\/requests\/([^/]+)$/)) && method === "GET") {
           const out = await core.getCustomerRequest(cred, tokenFor(id(hit[1])), id(hit[1]));
-          const payment = getOrCreatePaymentRecord(out.request.id, out.request.serviceSlug, out.request.helper?.id);
+          const payment = getOrCreatePaymentRecord(out.request.id, out.request.serviceSlug, out.request.helper?.id, undefined, 0, out.request.quotedPriceKrw);
           return json({ ...out, request: { ...out.request, payment } });
         }
         if ((hit = m(/^\/c\/requests\/([^/]+)\/payment$/)) && method === "GET") {
           const reqId = id(hit[1]);
           const out = await core.getCustomerRequest(cred, tokenFor(reqId), reqId);
-          return json({ payment: getOrCreatePaymentRecord(reqId, out.request.serviceSlug, out.request.helper?.id) });
+          return json({ payment: getOrCreatePaymentRecord(reqId, out.request.serviceSlug, out.request.helper?.id, undefined, 0, out.request.quotedPriceKrw) });
         }
         if ((hit = m(/^\/c\/requests\/([^/]+)\/pay$/)) && method === "POST") {
           limit(`pay:${cred ?? ip}`, 30, 60_000, t);
@@ -232,12 +242,12 @@ export function createServiceHandler(deps: HttpDeps) {
         }
         if (route === "/h/requests" && method === "GET") {
           const out = await core.listHelperRequests(cred);
-          const mapReq = (r: any) => ({ ...r, payment: getOrCreatePaymentRecord(r.id, r.serviceSlug, r.helperId ?? r.helper?.id) });
+          const mapReq = (r: any) => ({ ...r, payment: getOrCreatePaymentRecord(r.id, r.serviceSlug, r.helperId ?? r.helper?.id, undefined, 0, r.quotedPriceKrw) });
           return json({ available: out.available.map(mapReq), mine: out.mine.map(mapReq) });
         }
         if ((hit = m(/^\/h\/requests\/([^/]+)$/)) && method === "GET") {
           const r = await core.getHelperRequest(cred, id(hit[1]));
-          const payment = getOrCreatePaymentRecord(r.id, r.serviceSlug, r.helperId ?? r.helper?.id);
+          const payment = getOrCreatePaymentRecord(r.id, r.serviceSlug, r.helperId ?? r.helper?.id, undefined, 0, r.quotedPriceKrw);
           return json({ request: { ...r, payment } });
         }
         if ((hit = m(/^\/h\/requests\/([^/]+)\/(accept|start|complete)$/)) && method === "POST") {
@@ -284,6 +294,64 @@ export function createServiceHandler(deps: HttpDeps) {
         if ((hit = m(/^\/a\/helpers\/([^/]+)\/status$/)) && method === "POST") return json({ helper: await core.adminSetHelperStatus(admin, id(hit[1]), String((await readBody(request)).status ?? "")) });
         if ((hit = m(/^\/a\/helpers\/([^/]+)$/)) && method === "PATCH") return json({ helper: await core.adminUpdateHelper(admin, id(hit[1]), await readBody(request)) });
         if (route === "/a/notifications" && method === "GET") return json({ notifications: await core.adminNotifications(intParam(url.searchParams.get("after"))) });
+        if (route === "/a/invite-codes") {
+          if (method === "GET") return json({ inviteCodes: await core.adminListInviteCodes(admin) });
+          if (method === "POST") {
+            const body = await readBody(request);
+            return json({ inviteCode: await core.adminCreateInviteCode(admin, body.code, body.label) }, 201);
+          }
+        }
+        if ((hit = m(/^\/a\/invite-codes\/([^/]+)$/)) && method === "PATCH") {
+          const body = await readBody(request);
+          return json({ inviteCode: await core.adminToggleInviteCode(admin, id(hit[1]), body.isActive === true) });
+        }
+        if (route === "/a/staff") {
+          if (method === "GET") return json({ staff: await core.adminListStaff(admin) });
+          if (method === "POST") {
+            const body = await readBody(request);
+            return json(await core.adminCreateStaff(admin, body as Parameters<ServiceCore["adminCreateStaff"]>[1]), 201);
+          }
+        }
+        if ((hit = m(/^\/a\/staff\/([^/]+)$/)) && method === "PATCH") {
+          return json({ staff: await core.adminUpdateStaff(admin, id(hit[1]), await readBody(request)) });
+        }
+      }
+
+      /* ----------------------------------------------------- staff/counselor */
+      if (route.startsWith("/s/")) {
+        const cred = readCookie(request, STAFF_COOKIE);
+        const readerLocale = locale(url.searchParams.get("locale"), "ko");
+        if (route === "/s/login" && method === "POST") {
+          limit(`slogin:${ip}`, 20, 600_000, t);
+          const body = await readBody(request);
+          const credential = typeof body.credential === "string" ? body.credential.trim().toLowerCase() : "";
+          if (!isSecret(credential)) throw new ServiceError("FORBIDDEN");
+          const staff = await core.staffMe(credential);
+          return json({ staff }, 200, [setCookieHeader(STAFF_COOKIE, credential, { maxAgeSec: 90 * 86_400, secure })]);
+        }
+        if (route === "/s/logout" && method === "POST") return json({ ok: true }, 200, [clearCookieHeader(STAFF_COOKIE, secure)]);
+        if (route === "/s/me" && method === "GET") {
+          if (!cred) return json({ staff: null });
+          return json({ staff: await core.staffMe(cred) });
+        }
+        if (route === "/s/requests" && method === "GET") return json({ requests: await core.staffListRequests(cred, url.searchParams.get("status")) });
+        if ((hit = m(/^\/s\/requests\/([^/]+)$/)) && method === "GET") return json(await core.staffGetRequest(cred, id(hit[1])));
+        if ((hit = m(/^\/s\/requests\/([^/]+)\/assign$/)) && method === "POST") {
+          const body = await readBody(request);
+          return json({ request: await core.staffAssign(cred, id(hit[1]), id(String(body.helperId ?? ""))) });
+        }
+        if ((hit = m(/^\/s\/requests\/([^/]+)\/messages$/))) {
+          if (method === "GET") return json({ messages: await core.staffListMessages(cred, id(hit[1]), intParam(url.searchParams.get("after")), readerLocale) });
+          if (method === "POST") {
+            limit(`smsg:${cred ?? ip}`, 60, 60_000, t);
+            const body = await readBody(request);
+            return json({ message: await core.staffSendMessage(cred, id(hit[1]), body.body, locale(body.locale, "ko"), body.clientId) }, 201);
+          }
+        }
+        if (route === "/s/helpers" && method === "GET") return json({ helpers: await core.staffListHelpers(cred, url.searchParams.get("status")) });
+        if ((hit = m(/^\/s\/helpers\/([^/]+)\/status$/)) && method === "POST") {
+          return json({ helper: await core.staffSetHelperStatus(cred, id(hit[1]), String((await readBody(request)).status ?? "")) });
+        }
       }
 
       throw new ServiceError("NOT_FOUND");
