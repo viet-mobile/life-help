@@ -87,7 +87,17 @@ def next_task(now: float, peek: bool, worker_id: str, lang_names: dict[str, str]
             (WORK_DIR / f"{key}.json").write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
             return key
 
-    visa_slugs = [e["slug"] for e in json.loads(VISA_PATH.read_text(encoding="utf-8")) if e.get("slug") != "korea"]
+    raw_slugs = [e["slug"] for e in json.loads(VISA_PATH.read_text(encoding="utf-8")) if e.get("slug") != "korea"]
+    priority_slugs = [
+        "china", "vietnam", "thailand", "us", "uzbek", "philippines", "indonesia",
+        "cambodia", "mongol", "myanmar", "japan", "russia", "bangladesh", "srilanka",
+        "kazakh", "pakistan", "india", "canada", "australia", "uk", "france",
+        "malaysia", "singapore", "brazil", "mexico", "egypt", "turkiye", "iran",
+        "italia", "poland", "ukraina", "nigeria", "ethiopia", "drcongo", "tanzania",
+        "southafrica", "kenya", "colombia", "argentina", "peru", "chile", "saudiarabia", "uae",
+    ]
+    raw_set = set(raw_slugs)
+    visa_slugs = [s for s in priority_slugs if s in raw_set] + [s for s in raw_slugs if s not in set(priority_slugs)]
 
     # Priority 2 (Codex): Translate country profiles (120 vars + unique_100 when ko_v2 is ready, or v1 remaining)
     for slug in visa_slugs:
