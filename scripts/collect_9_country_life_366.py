@@ -84,7 +84,6 @@ def call_anthropic(api_key: str, prompt: str) -> list[dict]:
                 data=json.dumps({
                     "model": "claude-haiku-5-5",
                     "max_tokens": 8192,
-                    "temperature": 0.4,
                     "messages": [{"role": "user", "content": prompt}],
                 }).encode("utf-8"),
                 headers={

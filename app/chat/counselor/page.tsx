@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useLocale } from "@/lib/i18n/LocaleContext";
 import { ApiError, staffApi } from "@/lib/service/client";
-import type { SvcHelper, SvcMessage, SvcRequest, SvcStaff } from "@/lib/service/clientTypes";
+import type { SvcHelper, SvcInviteCode, SvcMessage, SvcRequest, SvcStaff } from "@/lib/service/clientTypes";
 import { getService } from "@/lib/services";
 
 export default function CounselorPortalPage() {
@@ -20,6 +20,9 @@ export default function CounselorPortalPage() {
   const [tab, setTab] = useState<"requests" | "helpers">("requests");
   const [requests, setRequests] = useState<SvcRequest[]>([]);
   const [helpers, setHelpers] = useState<SvcHelper[]>([]);
+  const [inviteCodes, setInviteCodes] = useState<SvcInviteCode[]>([]);
+  const [inviteLabel, setInviteLabel] = useState("");
+  const [inviteBusy, setInviteBusy] = useState(false);
   const [openReqId, setOpenReqId] = useState<string | null>(null);
   const [messages, setMessages] = useState<SvcMessage[]>([]);
   const [msgText, setMsgText] = useState("");
@@ -46,6 +49,7 @@ export default function CounselorPortalPage() {
       setRequests(reqs);
       if (me.role === "COUNTRY_ADMIN") {
         setHelpers(await staffApi.helpers());
+        setInviteCodes(await staffApi.inviteCodes());
       }
     } catch {
       /* ignore transient */
@@ -286,7 +290,56 @@ export default function CounselorPortalPage() {
             </section>
           </div>
         ) : (
-          <section className="space-y-3" data-testid="country-admin-helpers">
+          <section className="space-y-4" data-testid="country-admin-helpers">
+            <div className="rounded-2xl border border-amber-500/30 bg-slate-900/80 p-4 space-y-3" data-testid="country-admin-invite-codes">
+              <div>
+                <h2 className="text-sm font-black text-amber-300">🎟️ {ko ? "국가 관리자 헬퍼 초대 코드 발급" : "Issue Helper Invite Codes"}</h2>
+                <p className="mt-0.5 text-[11px] text-slate-400">
+                  {ko ? "혼동 방지를 위해 I, O, 1, 0을 제외한 7자리 초대 코드가 랜덤 생성됩니다." : "7-character invite codes (excluding I, O, 1, 0) are randomly generated."}
+                </p>
+              </div>
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  if (inviteBusy) return;
+                  setInviteBusy(true);
+                  void staffApi.createInviteCode({ label: inviteLabel.trim() || undefined }).then(() => {
+                    setInviteLabel("");
+                    return staffApi.inviteCodes().then(setInviteCodes);
+                  }).finally(() => setInviteBusy(false));
+                }}
+                className="flex flex-wrap gap-2"
+              >
+                <input
+                  value={inviteLabel}
+                  onChange={(e) => setInviteLabel(e.target.value)}
+                  placeholder={ko ? "메모 (예: 서울 파트너)" : "Label"}
+                  className="flex-1 min-w-40 rounded-xl border border-slate-700 bg-slate-800 px-3 py-2 text-xs text-white outline-none"
+                />
+                <button type="submit" disabled={inviteBusy} className="rounded-xl bg-amber-600 hover:bg-amber-500 px-4 py-2 text-xs font-black text-white cursor-pointer disabled:opacity-50">
+                  {ko ? "7자리 코드 발급" : "Issue 7-Char Code"}
+                </button>
+              </form>
+              {inviteCodes.length > 0 && (
+                <ul className="space-y-1.5">
+                  {inviteCodes.map((c) => (
+                    <li key={c.id} className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-800 bg-slate-950/60 px-3 py-2 text-xs">
+                      <span className="font-mono font-black text-white">{c.code} {c.label ? <span className="font-sans font-normal text-slate-400">({c.label})</span> : null}</span>
+                      <div className="flex items-center gap-2">
+                        <span className="text-[11px] text-slate-400">{c.usedCount}x</span>
+                        <button
+                          type="button"
+                          onClick={() => void staffApi.toggleInviteCode(c.id, !c.isActive).then(() => staffApi.inviteCodes().then(setInviteCodes))}
+                          className={`rounded-lg px-2.5 py-1 text-[11px] font-bold cursor-pointer ${c.isActive ? "bg-slate-700 text-slate-200" : "bg-emerald-700 text-white"}`}
+                        >
+                          {c.isActive ? (ko ? "비활성화" : "Disable") : (ko ? "활성화" : "Enable")}
+                        </button>
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
             <h2 className="text-sm font-black text-slate-300">{ko ? "담당 국가/언어 헬퍼 승인 관리" : "Scoped Helper Approvals"}</h2>
             {helpers.map((h) => (
               <div key={h.id} className="rounded-2xl border border-slate-800 bg-slate-900/70 p-4 flex flex-wrap items-center justify-between gap-3">

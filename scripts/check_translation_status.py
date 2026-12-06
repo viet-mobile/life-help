@@ -127,7 +127,8 @@ def country_190_stats(countries: list[str], target_locales: list[str], cutoff_10
     recent_30m = 0
     v2_countries = 0
     v1_countries = 0
-    active_countries = []
+    completed_countries = []
+    incomplete_countries = []
 
     for slug in countries:
         cdir = PUB / slug
@@ -142,6 +143,9 @@ def country_190_stats(countries: list[str], target_locales: list[str], cutoff_10
             v2_pairs += loc_done
             if loc_done == len(target_locales):
                 v2_countries += 1
+                completed_countries.append(slug)
+            else:
+                incomplete_countries.append((slug, loc_done, loc_done, 0, 0.0))
             continue
 
         p_ko = cdir / "profile_ko.json"
@@ -195,11 +199,13 @@ def country_190_stats(countries: list[str], target_locales: list[str], cutoff_10
         v1_pairs += (loc_any - loc_v2)
         if loc_v2 == len(target_locales):
             v2_countries += 1
+            completed_countries.append(slug)
         else:
             if loc_total_any == len(target_locales):
                 v1_countries += 1
+            incomplete_countries.append((slug, loc_total_any, loc_v2, c_recent_10m, latest_mt))
             if c_recent_10m > 0 or loc_v2 > 0 or 0 < loc_total_any < len(target_locales):
-                active_countries.append((slug, loc_total_any, loc_v2, c_recent_10m, latest_mt))
+                pass
 
     unique_items_translated = (v2_pairs * 100) + ((v1_pairs + legacy_only_pairs) * 30)
     unique_items_total = len(countries) * len(target_locales) * 100
@@ -222,7 +228,8 @@ def country_190_stats(countries: list[str], target_locales: list[str], cutoff_10
         "recent_30m": recent_30m,
         "v2_countries": v2_countries,
         "v1_countries": v1_countries,
-        "active_countries": sorted(active_countries, key=lambda x: (-x[3], -x[4], -x[2], -x[1])),
+        "completed_countries": sorted(completed_countries),
+        "incomplete_countries": sorted(incomplete_countries, key=lambda x: (-x[3], -x[2], -x[4], -x[1], x[0])),
     }
 
 
@@ -241,6 +248,14 @@ def load_active_claims(now: float) -> list[tuple[str, str, int]]:
     return sorted(claims, key=lambda x: x[2])
 
 
+def format_grid(items: list[str], cols: int = 4, col_width: int = 23, color: str = "32") -> list[str]:
+    lines = []
+    for i in range(0, len(items), cols):
+        row = "".join(c_text(f"{item:<{col_width}}", color) for item in items[i : i + cols])
+        lines.append(f"      {row.rstrip()}")
+    return lines
+
+
 def render():
     now = time.time()
     cutoff_10m = now - 600
@@ -250,28 +265,12 @@ def render():
     n_loc = len(target_locales)
     n_countries = len(countries)
 
-    tpl_st = master_266_stats(target_locales, cutoff_10m, cutoff_30m)
     c_st = country_190_stats(countries, target_locales, cutoff_10m, cutoff_30m)
 
     now_str = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
     print()
     print(f"  {c_text(f'LIFE.HELP {n_countries}개국 생활정보(366건) 번역 현황', '1;37')}  {c_text(now_str, '90')}")
-    print(f"  {c_text('Gold v2 구조: [1] 266 마스터 템플릿(공통100 + 120변수 제도166) + [2] 국가별 120사실변수 + 고유100건 (덱 $0)', '90')}")
-    print()
-
-    # Stage 1: 266 Master Templates
-    tpl_rem = tpl_st["total_langs"] - tpl_st["done_langs"]
-    tpl_eta = format_eta(tpl_rem, tpl_st["recent_30m"])
-    tpl_rate = c_text(f"최근 10분: +{tpl_st['recent_10m']}언어", "36" if tpl_st["recent_10m"] > 0 else "90")
-    print(f"  {c_text('1단계 · 266 마스터 템플릿 (공통100 + 120변수 제도166 × 88언어)', '1;36')}   {tpl_rate}   완료 예상: {tpl_eta}")
-    print(f"    언어  {bar(tpl_st['done_langs'], tpl_st['total_langs'])}  ({tpl_st['done_langs']}/{tpl_st['total_langs']} 언어)")
-    print(f"    문항  {bar(tpl_st['total_items'], tpl_st['max_items'])}  ({tpl_st['total_items']:,}/{tpl_st['max_items']:,} 문항 · 8,800공통 이식완료)")
-    print()
-
-    # Stage 2: 190-country Korean source (v2 120 vars + unique_100 vs v1 20 vars + unique_30)
-    print(f"  {c_text(f'2단계 · {n_countries}개국 한국어 원문 작성 (안 담당: 120사실변수 + 고유100건)', '1;35')}")
-    print(f"    기본366 {bar(c_st['ko_done'], n_countries)}  ({c_st['ko_done']}/{n_countries} 개국)")
-    print(f"    고유100 {bar(c_st['ko_unique_items'], c_st['ko_unique_total'])}  ({c_st['ko_unique_items']:,}/{c_st['ko_unique_total']:,}건 · v2완비:{c_st['v2_ko_done']}, v1(30건):{c_st['v1_ko_done']})")
+    print(f"  {c_text('1·2단계(266 템플릿 / 190개국 한국어 원문) 완료 · 3단계 다국어 번역 현황', '90')}")
     print()
 
     # Stage 3: 190-country × 88-language hybrid profile translations (Codex)
@@ -286,13 +285,39 @@ def render():
     if active_claims:
         claim_strs = [f"{k}({w}, {age}s)" for k, w, age in active_claims[:6]]
         print(f"    {c_text('실시간 덱 작업 중 (Claim):', '33')} {', '.join(claim_strs)}")
-    if c_st["active_countries"]:
-        print(f"    {c_text('진행 중 국가 (최근 작업순):', '90')}")
-        for slug, any_cnt, v2_cnt, r10, lmt in c_st["active_countries"][:10]:
+    print()
+
+    completed = c_st["completed_countries"]
+    incomplete = c_st["incomplete_countries"]
+    v2_in_progress = [x for x in incomplete if x[2] > 0 or x[3] > 0]
+    v1_waiting = [x for x in incomplete if x[2] == 0 and x[3] == 0 and x[1] > 0]
+    not_started = [x[0] for x in incomplete if x[2] == 0 and x[3] == 0 and x[1] == 0]
+
+    print(f"  {c_text(f'✅ 완주 국가 ({len(completed)}개국)', '1;32')}")
+    if completed:
+        for line in format_grid(completed, cols=4, col_width=23, color="32"):
+            print(line)
+    else:
+        print(f"      {c_text('없음', '90')}")
+    print()
+
+    print(f"  {c_text(f'⏳ 미완주 국가 ({len(incomplete)}개국 · v2진행 {len(v2_in_progress)} / v1보유대기 {len(v1_waiting)} / 미시작 {len(not_started)})', '1;33')}")
+    if v2_in_progress:
+        print(f"    {c_text('[v2 진행 중]', '33')}")
+        for slug, any_cnt, v2_cnt, r10, lmt in v2_in_progress:
             r10_txt = c_text(f" (+{r10})", "32") if r10 > 0 else ""
             ago_m = int((now - lmt) / 60) if lmt > 0 else -1
             ago_txt = c_text(f" [{ago_m}분 전]" if ago_m >= 0 else "", "90")
-            print(f"      {slug:<15} {mini_bar(v2_cnt, n_loc)}  v2:{v2_cnt:>2}/{n_loc} (전체:{any_cnt:>2}){r10_txt}{ago_txt}")
+            print(f"      {slug:<22} {mini_bar(v2_cnt, n_loc)}  v2:{v2_cnt:>2}/{n_loc} (보유:{any_cnt:>2}){r10_txt}{ago_txt}")
+    if v1_waiting:
+        print(f"    {c_text(f'[v1 보유 · v2 대기 ({len(v1_waiting)}개국)]', '36')}")
+        v1_labels = [f"{slug}({any_cnt})" for slug, any_cnt, *_ in sorted(v1_waiting, key=lambda x: x[0])]
+        for line in format_grid(v1_labels, cols=4, col_width=23, color="36"):
+            print(line)
+    if not_started:
+        print(f"    {c_text(f'[미시작 대기 ({len(not_started)}개국)]', '90')}")
+        for line in format_grid(not_started, cols=4, col_width=23, color="90"):
+            print(line)
     print()
 
     grand_v2_done = c_st["v2_ko_done"] + c_st["v2_pairs"]

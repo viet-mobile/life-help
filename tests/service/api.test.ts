@@ -513,11 +513,12 @@ describe("helper registration invite code enforcement", { timeout: 60_000 }, () 
     expect(reg1.body.helper.inviteCode).toBeNull();
     expect(reg1.body.helper.referredByCode).toBe(adminCode);
 
-    // Admin approves Helper 1 -> personal inviteCode is auto-issued
+    // Admin approves Helper 1 -> personal 7-char inviteCode (no I, O, 1, 0) is auto-issued
     const approved = await admin.post(`/a/helpers/${reg1.body.helper.id}/status`, { status: "APPROVED" });
     expect(approved.status).toBe(200);
     const h1InviteCode = approved.body.helper.inviteCode as string;
-    expect(h1InviteCode).toMatch(/^H-[A-Z0-9]{8}$/);
+    expect(h1InviteCode).toMatch(/^[ABCDEFGHJKLMNPQRSTUVWXYZ23456789]{7}$/);
+    expect(adminCode).toMatch(/^[ABCDEFGHJKLMNPQRSTUVWXYZ23456789]{7}$/);
 
     // Helper 1 can see their own inviteCode via /h/me
     const me1 = await h1.get("/h/me");
@@ -664,6 +665,12 @@ describe("staff / counselor RBAC (COUNTRY_ADMIN & COUNSELOR)", { timeout: 60_000
     const approved = await krAdmin.post(`/s/helpers/${regH.body.helper.id}/status`, { status: "APPROVED" });
     expect(approved.status).toBe(200);
     expect(approved.body.helper.status).toBe("APPROVED");
+
+    // Country Admin can also issue helper invite codes; Counselor cannot
+    const krInvite = await krAdmin.post("/s/invite-codes", { label: "kr-branch" });
+    expect(krInvite.status).toBe(201);
+    expect(krInvite.body.inviteCode.code).toMatch(/^[ABCDEFGHJKLMNPQRSTUVWXYZ23456789]{7}$/);
+    expect((await counselor.post("/s/invite-codes", { label: "denied" })).status).toBe(403);
 
     // 5. Super Admin suspends counselor -> counselor is immediately rejected
     expect((await admin.patch(`/a/staff/${resCounselor.body.staff.id}`, { status: "SUSPENDED" })).status).toBe(200);

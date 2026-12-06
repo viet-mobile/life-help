@@ -57,30 +57,52 @@ def check_55_questions(today_str=None):
             breakdown[s] = breakdown.get(s, 0) + 1
         result["breakdown"] = breakdown
         
-        # Check 89-language translation subdirectories
+        # Check 89-language translation subdirectories & verify non-ko files are actually translated
+        ko_questions = {}
+        ko_file = q_dir / "ko" / f"{today_str}.json"
+        if ko_file.exists():
+            try:
+                for it in json.loads(ko_file.read_text(encoding="utf-8")):
+                    if isinstance(it, dict) and it.get("id"):
+                        ko_questions[it["id"]] = str(it.get("question", "")).strip()
+            except Exception:
+                pass
+
         trans_count = 0
         total_items = 0
+        untranslated_langs = []
         if q_dir.exists():
             for child in q_dir.iterdir():
                 if child.is_dir() and not child.name.startswith("."):
                     lang_file = child / f"{today_str}.json"
                     if lang_file.exists():
-                        trans_count += 1
                         try:
-                            with open(lang_file, "r", encoding="utf-8") as lf:
-                                total_items += len(json.load(lf))
-                        except:
+                            items = json.loads(lang_file.read_text(encoding="utf-8"))
+                            total_items += len(items)
+                            if child.name != "ko" and ko_questions:
+                                translated_items = sum(
+                                    1 for it in items
+                                    if isinstance(it, dict) and str(it.get("question", "")).strip() != ko_questions.get(it.get("id"), "")
+                                )
+                                if translated_items == 0:
+                                    untranslated_langs.append(child.name)
+                                    continue
+                            trans_count += 1
+                        except Exception:
                             pass
         result["translated_languages"] = trans_count
         result["total_translated_items"] = total_items
-        
-        if len(data) == 55 and trans_count >= 89:
+        result["untranslated_languages"] = untranslated_langs
+
+        if len(data) == 55 and trans_count >= 89 and not untranslated_langs:
             result["valid"] = True
         else:
             if len(data) != 55:
                 result["errors"].append(f"Question count mismatch: expected 55, got {len(data)}")
             if trans_count < 89:
                 result["errors"].append(f"Translated languages count mismatch: expected >= 89, got {trans_count}")
+            if untranslated_langs:
+                result["errors"].append(f"Untranslated (Korean fallback) languages: {len(untranslated_langs)} ({', '.join(untranslated_langs[:5])}...)")
     except Exception as e:
         result["errors"].append(str(e))
         

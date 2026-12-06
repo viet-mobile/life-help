@@ -118,6 +118,11 @@ export const staffApi = {
   helpers: (status?: string) => call<{ helpers: SvcHelper[] }>("GET", `/s/helpers${status ? `?status=${status}` : ""}`).then((r) => r.helpers),
   setHelperStatus: (id: string, status: string) => call<{ helper: SvcHelper }>("POST", `/s/helpers/${id}/status`, { status }).then((r) => r.helper),
   assign: (requestId: string, helperId: string) => call<{ request: SvcRequest }>("POST", `/s/requests/${requestId}/assign`, { helperId }).then((r) => r.request),
+  inviteCodes: () => call<{ inviteCodes: SvcInviteCode[] }>("GET", "/s/invite-codes").then((r) => r.inviteCodes),
+  createInviteCode: (input: { code?: string; label?: string }) =>
+    call<{ inviteCode: SvcInviteCode }>("POST", "/s/invite-codes", input).then((r) => r.inviteCode),
+  toggleInviteCode: (id: string, isActive: boolean) =>
+    call<{ inviteCode: SvcInviteCode }>("PATCH", `/s/invite-codes/${id}`, { isActive }).then((r) => r.inviteCode),
 };
 
 export const paymentApi = {

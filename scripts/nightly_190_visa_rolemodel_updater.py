@@ -114,7 +114,6 @@ def _call_anthropic_json(api_key: str, prompt: str) -> dict | None:
             data=json.dumps({
                 "model": "claude-haiku-5-5",
                 "max_tokens": 1500,
-                "temperature": 0.2,
                 "messages": [{"role": "user", "content": prompt}],
             }).encode("utf-8"),
             headers={

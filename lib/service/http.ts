@@ -352,6 +352,17 @@ export function createServiceHandler(deps: HttpDeps) {
         if ((hit = m(/^\/s\/helpers\/([^/]+)\/status$/)) && method === "POST") {
           return json({ helper: await core.staffSetHelperStatus(cred, id(hit[1]), String((await readBody(request)).status ?? "")) });
         }
+        if (route === "/s/invite-codes") {
+          if (method === "GET") return json({ inviteCodes: await core.staffListInviteCodes(cred) });
+          if (method === "POST") {
+            const body = await readBody(request);
+            return json({ inviteCode: await core.staffCreateInviteCode(cred, body.code, body.label) }, 201);
+          }
+        }
+        if ((hit = m(/^\/s\/invite-codes\/([^/]+)$/)) && method === "PATCH") {
+          const body = await readBody(request);
+          return json({ inviteCode: await core.staffToggleInviteCode(cred, id(hit[1]), body.isActive === true) });
+        }
       }
 
       throw new ServiceError("NOT_FOUND");

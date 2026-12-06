@@ -59,7 +59,7 @@ def request_json(keys,prompt):
     if keys.get("ANTHROPIC_API_KEY"):
         for attempt in range(3):
             try:
-                req=urllib.request.Request("https://api.anthropic.com/v1/messages",data=json.dumps({"model":"claude-haiku-5-5","max_tokens":8192,"temperature":0.2,"messages":[{"role":"user","content":prompt}]}).encode(),headers={"x-api-key":keys["ANTHROPIC_API_KEY"],"anthropic-version":"2023-06-01","content-type":"application/json"})
+                req=urllib.request.Request("https://api.anthropic.com/v1/messages",data=json.dumps({"model":"claude-haiku-5-5","max_tokens":8192,"messages":[{"role":"user","content":prompt}]}).encode(),headers={"x-api-key":keys["ANTHROPIC_API_KEY"],"anthropic-version":"2023-06-01","content-type":"application/json"})
                 with urllib.request.urlopen(req,timeout=180) as r: data=json.load(r)
                 return parse_array("".join(x.get("text","") for x in data.get("content",[]) if x.get("type")=="text"))
             except Exception as e:

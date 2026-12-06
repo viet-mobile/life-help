@@ -11,13 +11,14 @@ export const SERVICE_PUSH_AVAILABILITY = "202611210045_service_helper_push_and_a
 export const SERVICE_INVITE_CODES = "202612060048_helper_invite_codes.sql";
 export const SERVICE_RATES_AND_TUTORS = "202612060049_helper_rates_and_tutor_requests.sql";
 export const SERVICE_STAFF_RBAC = "202612060050_staff_counselor_rbac.sql";
+export const SERVICE_INVITE_7CHAR = "202612070051_invite_code_7char_and_country_admin.sql";
 export const sha = (s: string) => createHash("sha256").update(s).digest("hex");
 export const secret = () => randomBytes(24).toString("hex");
 
 /** Supabase-compatible base plus ONLY the service-core migration (it has no other dependency). */
 export async function newServiceDb(): Promise<PGlite> {
   const db = await newBase();
-  await apply(db, [SERVICE_CORE, SERVICE_ACCESS, SERVICE_LOCKDOWN, SERVICE_PUSH_AVAILABILITY, SERVICE_INVITE_CODES, SERVICE_RATES_AND_TUTORS, SERVICE_STAFF_RBAC]);
+  await apply(db, [SERVICE_CORE, SERVICE_ACCESS, SERVICE_LOCKDOWN, SERVICE_PUSH_AVAILABILITY, SERVICE_INVITE_CODES, SERVICE_RATES_AND_TUTORS, SERVICE_STAFF_RBAC, SERVICE_INVITE_7CHAR]);
   return db;
 }
 

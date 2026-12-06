@@ -65,25 +65,23 @@ export function StudyChooser({ open, onClose }: { open: boolean; onClose: () => 
                 href={`/request?service=${o.id}-tutor`}
                 data-testid={`study-tutor-link-${o.id}`}
                 className="droplet-pill shrink-0 border border-emerald-300 bg-emerald-50 hover:bg-emerald-100 px-2.5 py-1.5 text-[11px] font-black text-emerald-900 transition whitespace-nowrap"
-                title={locale === "ko" ? "1:1 선생님 신청" : "Book 1:1 Tutor"}
+                title={t("study.chooser.tutorCta")}
               >
-                👨‍🏫 {locale === "ko" ? "선생님 신청" : "Tutor"}
+                👨‍🏫 {t("study.chooser.tutorBtn")}
               </a>
             </div>
           ))}
         </div>
         <div className="mt-4 border-t border-slate-200 pt-3 flex flex-wrap items-center justify-between gap-2">
           <p className="text-xs font-semibold text-slate-600">
-            {locale === "ko"
-              ? "50분 수업 단위로 선생님의 수업료를 비교해 직접 신청할 수 있습니다."
-              : "Compare 50-min lesson rates set by tutors and book directly."}
+            {t("study.chooser.tutorBanner")}
           </p>
           <a
             href="/request?service=korean-tutor"
             data-testid="study-chooser-tutor-cta"
             className="droplet-pill bg-blue-600 hover:bg-blue-700 px-3.5 py-1.5 text-xs font-black text-white transition"
           >
-            👨‍🏫 {locale === "ko" ? "선생님 신청하기 →" : "Request a Tutor →"}
+            👨‍🏫 {t("study.chooser.tutorCta")}
           </a>
         </div>
       </div>

@@ -476,4 +476,15 @@ export class ServiceCore {
   async staffAssign(credRaw: string | null, requestId: string, helperId: string) {
     return this.db.rpc<any>("svc_s_assign", { p_cred: await this.helperCred(credRaw), p_request: requestId, p_helper: helperId });
   }
+  async staffListInviteCodes(credRaw: string | null) {
+    return this.db.rpc<any[]>("svc_s_list_invite_codes", { p_cred: await this.helperCred(credRaw) });
+  }
+  async staffCreateInviteCode(credRaw: string | null, code?: unknown, label?: unknown) {
+    const cleanCode = text(code, 32).toUpperCase();
+    const cleanLabel = text(label, 80);
+    return this.db.rpc<any>("svc_s_create_invite_code", { p_cred: await this.helperCred(credRaw), p_code: cleanCode || null, p_label: cleanLabel || null });
+  }
+  async staffToggleInviteCode(credRaw: string | null, id: string, active: boolean) {
+    return this.db.rpc<any>("svc_s_toggle_invite_code", { p_cred: await this.helperCred(credRaw), p_id: id, p_active: active });
+  }
 }

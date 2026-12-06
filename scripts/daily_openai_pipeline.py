@@ -18,6 +18,7 @@ import os
 import re
 import subprocess
 import sys
+import urllib.error
 import urllib.request
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from datetime import datetime
@@ -102,10 +103,33 @@ def parse_json_object(text: str) -> dict:
     if cleaned.startswith("```"):
         cleaned = re.sub(r"^```(?:json)?\s*", "", cleaned)
         cleaned = re.sub(r"\s*```$", "", cleaned)
-    return json.loads(cleaned)
+    start = cleaned.find("{")
+    end = cleaned.rfind("}")
+    if start != -1 and end > start:
+        cleaned = cleaned[start : end + 1]
+    try:
+        return json.loads(cleaned, strict=False)
+    except json.JSONDecodeError:
+        # Fix unescaped LaTeX backslashes (e.g., \frac, \times, \alpha) inside JSON strings
+        fixed = re.sub(r'\\(?!["\\/bfnrtu])', r"\\\\", cleaned)
+        return json.loads(fixed, strict=False)
+
+_PROVIDER_DEAD = {"openai": False, "anthropic": False}
+
+def _log_provider_err(provider: str, err: Exception):
+    msg = str(err)
+    if isinstance(err, urllib.error.HTTPError):
+        try:
+            body = err.read().decode("utf-8", errors="replace")[:240]
+        except Exception:
+            body = ""
+        msg = f"HTTP {err.code} {body}"
+        if err.code in (401, 402, 403, 404) or (err.code == 429 and "insufficient_quota" in body):
+            _PROVIDER_DEAD[provider] = True
+    print(f"  [WARN] {provider} API error: {msg}", file=sys.stderr)
 
 def call_openai(api_key: str, lang: str, lang_name: str, items_payload: dict) -> dict:
-    if not api_key:
+    if not api_key or _PROVIDER_DEAD["openai"]:
         return {}
     prompt = build_translation_prompt(lang, lang_name, items_payload)
     for attempt in range(4):
@@ -123,13 +147,17 @@ def call_openai(api_key: str, lang: str, lang_name: str, items_payload: dict) ->
             with urllib.request.urlopen(req, timeout=75) as r:
                 data = json.load(r)
             return parse_json_object(data["choices"][0]["message"]["content"])
-        except Exception:
-            if attempt == 3:
+        except Exception as e:
+            if isinstance(e, urllib.error.HTTPError) and e.code in (400, 401, 402, 403, 404):
+                _log_provider_err("openai", e)
+                return {}
+            if attempt == 3 or _PROVIDER_DEAD["openai"]:
+                _log_provider_err("openai", e)
                 return {}
     return {}
 
 def call_anthropic(api_key: str, lang: str, lang_name: str, items_payload: dict) -> dict:
-    if not api_key:
+    if not api_key or _PROVIDER_DEAD["anthropic"]:
         return {}
     prompt = build_translation_prompt(lang, lang_name, items_payload)
     for attempt in range(4):
@@ -138,8 +166,7 @@ def call_anthropic(api_key: str, lang: str, lang_name: str, items_payload: dict)
                 "https://api.anthropic.com/v1/messages",
                 data=json.dumps({
                     "model": "claude-haiku-5-5",
-                    "max_tokens": 8192,
-                    "temperature": 0.2,
+                    "max_tokens": 16384,
                     "messages": [{"role": "user", "content": prompt}],
                 }).encode("utf-8"),
                 headers={
@@ -152,8 +179,12 @@ def call_anthropic(api_key: str, lang: str, lang_name: str, items_payload: dict)
                 data = json.load(r)
             text = "".join(b.get("text", "") for b in data.get("content", []) if b.get("type") == "text")
             return parse_json_object(text)
-        except Exception:
-            if attempt == 3:
+        except Exception as e:
+            if isinstance(e, urllib.error.HTTPError) and e.code in (400, 401, 402, 403, 404):
+                _log_provider_err("anthropic", e)
+                return {}
+            if attempt == 3 or _PROVIDER_DEAD["anthropic"]:
+                _log_provider_err("anthropic", e)
                 return {}
     return {}
 
@@ -238,13 +269,13 @@ def translate_date(date_str: str, keys: dict[str, str], locales: list[str], lang
     if not todo_langs:
         return
 
-    # Build chunks per language (12 missing items per chunk)
+    # Build chunks per language (4 missing items per chunk for reliable JSON output)
     chunks_by_lang: dict[str, dict[str, dict]] = {lang: dict(existing_by_lang[lang]) for lang in todo_langs}
     tasks = []
     for lang in todo_langs:
         missing_items = missing_by_lang[lang]
-        for i in range(0, len(missing_items), 12):
-            batch = missing_items[i : i + 12]
+        for i in range(0, len(missing_items), 4):
+            batch = missing_items[i : i + 4]
             payload = {
                 it["id"]: {
                     "title": it.get("title", ""),
@@ -272,9 +303,12 @@ def translate_date(date_str: str, keys: dict[str, str], locales: list[str], lang
             if done % 100 == 0 or done == len(tasks):
                 print(f"  [{date_str}] {done}/{len(tasks)} chunks")
 
+    completed_langs = 0
+    incomplete_langs = []
     for lang in todo_langs:
         tr_map = chunks_by_lang[lang]
         localized = []
+        valid_cnt = 0
         for it in source_items:
             loc = dict(it)
             tr = tr_map.get(it["id"], {})
@@ -284,13 +318,24 @@ def translate_date(date_str: str, keys: dict[str, str], locales: list[str], lang
             for arr_f in ("options", "hints"):
                 if isinstance(tr.get(arr_f), list) and len(tr[arr_f]) == len(it.get(arr_f, [])):
                     loc[arr_f] = [str(x) for x in tr[arr_f]]
+            if is_item_valid(lang, it, loc):
+                valid_cnt += 1
             localized.append(loc)
+        if valid_cnt == 0:
+            incomplete_langs.append((lang, 0))
+            continue
+        if valid_cnt < len(source_items):
+            incomplete_langs.append((lang, valid_cnt))
+        else:
+            completed_langs += 1
         lang_dir = date_dir / lang
         lang_dir.mkdir(parents=True, exist_ok=True)
         (lang_dir / f"{date_str}.json").write_text(json.dumps(localized, ensure_ascii=False, indent=2), encoding="utf-8")
         (learn_date_dir / f"{lang}.json").write_text(json.dumps(localized, ensure_ascii=False, indent=2), encoding="utf-8")
 
-    print(f"[{date_str}] Completed {len(todo_langs)} languages!")
+    print(f"[{date_str}] Translated {completed_langs}/{len(todo_langs)} languages completely! (incomplete/failed: {len(incomplete_langs)})")
+    if incomplete_langs:
+        print(f"[{date_str}] Incomplete sample: {incomplete_langs[:10]}", file=sys.stderr)
 
 def main():
     keys = load_env_keys()

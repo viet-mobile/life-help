@@ -25,7 +25,7 @@ export interface InviteCopy {
 const KO: InviteCopy = {
   inviteCodeLabel: "소개 코드 (초대 코드 · 필수)",
   inviteCodeHint: "기존 승인된 헬퍼 또는 운영진에게 받은 초대 코드가 있어야 등록할 수 있습니다.",
-  inviteCodePlaceholder: "예: H-A1B2C3D4 또는 LH-XXXXXXXX",
+  inviteCodePlaceholder: "예: K7M9P2X",
   errInvalidInviteCode: "유효하지 않거나 비활성화된 소개 코드입니다. 코드를 가진 사람의 소개를 통해서만 헬퍼 등록이 가능합니다.",
   myInviteTitle: "내 헬퍼 소개 코드",
   myInviteDesc: "새로운 헬퍼를 소개할 때 이 코드나 링크를 공유하세요. 이 코드로만 새 헬퍼가 등록할 수 있습니다.",
@@ -49,7 +49,7 @@ const KO: InviteCopy = {
 const EN: InviteCopy = {
   inviteCodeLabel: "Referral / Invite Code (Required)",
   inviteCodeHint: "Helper registration is only available through an invite code from an approved helper or staff.",
-  inviteCodePlaceholder: "e.g. H-A1B2C3D4 or LH-XXXXXXXX",
+  inviteCodePlaceholder: "e.g. K7M9P2X",
   errInvalidInviteCode: "Invalid or inactive invite code. Helper registration is only possible with a valid code.",
   myInviteTitle: "Your Helper Invite Code",
   myInviteDesc: "Share this code or link when referring a new helper. New helpers can only register with a valid invite code.",
