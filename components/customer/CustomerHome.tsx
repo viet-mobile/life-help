@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useMemo } from "react";
+import { useState, useMemo, useEffect } from "react";
 import Link from "next/link";
 import { LanguageSwitcher } from "@/components/shared/LanguageSwitcher";
 import { BrandLogo } from "@/components/shared/BrandLogo";
@@ -336,7 +336,14 @@ export function CustomerHome() {
   // Mobile smart tabs: default "all" so that all 10 services are visible on the first screen
   const [activeTab, setActiveTab] = useState<"all" | "repair" | "support">("all");
   const [studyOpen, setStudyOpen] = useState(false);
-  const [insightDomain, setInsightDomain] = useState<DomainType>("korean");
+  const [insightDomain, setInsightDomain] = useState<DomainType>(() => (country === "korea" ? "korean" : "life"));
+  const [userPickedInsight, setUserPickedInsight] = useState(false);
+
+  useEffect(() => {
+    if (!userPickedInsight) {
+      setInsightDomain(country === "korea" ? "korean" : "life");
+    }
+  }, [country, userPickedInsight]);
   const countOf = (c: "repair" | "support") => allServices.filter((x) => x.category === c).length;
 
   const displayedServices =
@@ -566,7 +573,10 @@ export function CustomerHome() {
                 <button
                   key={d.id}
                   type="button"
-                  onClick={() => setInsightDomain(d.id as DomainType)}
+                  onClick={() => {
+                    setUserPickedInsight(true);
+                    setInsightDomain(d.id as DomainType);
+                  }}
                   className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] sm:text-xs font-black transition cursor-pointer ${
                     insightDomain === d.id
                       ? "bg-slate-900 text-white shadow-2xs"
