@@ -45,6 +45,11 @@ def check_lang_text(lang: str, item: dict) -> bool:
     return True
 
 
+def _norm_tpl(s: str) -> str:
+    s = re.sub(r"\{[^}]+\}", "", s or "")
+    return re.sub(r"[\s\[\]\(\)（）【】·.,:;!?\"'-]+", " ", s).strip().lower()
+
+
 def validate_tpl(key: str, work: dict, cand: dict) -> None:
     lang = work["lang"]
     ko_266 = json.loads((TPL_DIR / "ko_266.json").read_text(encoding="utf-8"))
@@ -59,7 +64,17 @@ def validate_tpl(key: str, work: dict, cand: dict) -> None:
         for f in FIELDS:
             if sorted(PLACEHOLDER_RE.findall(ko_map[tid][f])) != sorted(PLACEHOLDER_RE.findall(d[f])):
                 raise ValueError(f"Placeholder mismatch in {tid}.{f}")
+        if "【】" in d["title"]:
+            raise ValueError(f"Empty brackets in {tid}.title")
         ex[tid] = {f: d[f].strip() for f in FIELDS}
+
+    # Reject generic boilerplate repeated > 2 times across templates
+    from collections import Counter
+    tc = Counter(_norm_tpl(v.get("title", "")) for v in ex.values())
+    sc = Counter(_norm_tpl(v.get("summary", "")) for v in ex.values())
+    for tid in work["items"]:
+        if tc[_norm_tpl(ex[tid]["title"])] > 2 or sc[_norm_tpl(ex[tid]["summary"])] > 2:
+            raise ValueError(f"Boilerplate/duplicate template detected for {tid}")
 
     ordered = {x["id"]: ex[x["id"]] for x in ko_266 if x["id"] in ex}
     tfile.write_text(json.dumps(ordered, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
