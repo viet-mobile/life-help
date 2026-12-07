@@ -17,11 +17,19 @@ interface Props {
   isKo: boolean;
 }
 
-const BTN_BASE = "px-2 py-1 rounded-lg text-[10px] font-bold transition cursor-pointer border";
+const BTN_BASE = "px-1.5 py-0.5 rounded-md text-[10px] font-bold transition cursor-pointer border whitespace-nowrap shrink-0";
 const BTN_ON = "bg-indigo-600 border-indigo-600 text-white shadow-2xs";
-const BTN_OFF = "bg-white border-slate-200 text-slate-600 hover:bg-slate-50";
+const BTN_OFF = "bg-white dark:bg-slate-800 border-slate-200 dark:border-slate-600 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-700";
 
-export function PhoneticSelectorSection({ isKo }: Props) {
+const ZH_CODES = new Set(["zh-Hans", "zh-Hant", "zh", "zt", "zs", "yue"]);
+const NON_LATIN_CODES = new Set([
+  "gu", "el", "ne", "ru", "mr", "ml", "mn", "my", "bn", "si",
+  "ar", "am", "ur", "uk", "fa", "arz", "kk", "kn", "km", "ta",
+  "th", "te", "pa", "he", "hi", "ka", "bg", "tg", "as", "az",
+  "mk", "ps", "sd", "sr", "uz",
+]);
+
+export function usePhoneticPrefs() {
   const [prefs, setPrefs] = useState<PhoneticPrefs>(DEFAULT_PHONETIC_PREFS);
 
   useEffect(() => {
@@ -31,11 +39,126 @@ export function PhoneticSelectorSection({ isKo }: Props) {
     return () => window.removeEventListener(PHONETIC_CHANGE_EVENT, onChange);
   }, []);
 
-  const update = (patch: Partial<PhoneticPrefs>) => {
+  const updatePrefs = (patch: Partial<PhoneticPrefs>) => {
     const next = { ...prefs, ...patch };
     setPrefs(next);
     writePhoneticPrefs(next);
   };
+
+  return { prefs, updatePrefs };
+}
+
+interface InlinePhoneticButtonsProps {
+  langCode: string;
+  isKo: boolean;
+  prefs: PhoneticPrefs;
+  onUpdate: (patch: Partial<PhoneticPrefs>) => void;
+}
+
+export function InlinePhoneticButtons({ langCode, isKo, prefs, onUpdate }: InlinePhoneticButtonsProps) {
+  if (ZH_CODES.has(langCode)) {
+    const opts: Array<[Exclude<ZhPhoneticMode, "none">, string]> = [
+      ["pinyin", isKo ? "병음" : "Pinyin"],
+      ["bopomofo", isKo ? "보포모포" : "ㄅㄆㄇㄈ"],
+    ];
+    return (
+      <div className="flex items-center gap-1 shrink-0" data-no-ruby="1">
+        {opts.map(([mode, label]) => {
+          const active = prefs.zh === mode;
+          return (
+            <button
+              key={mode}
+              type="button"
+              data-testid={`phonetic-zh-${mode}`}
+              aria-pressed={active}
+              onClick={(e) => {
+                e.stopPropagation();
+                onUpdate({ zh: active ? "none" : mode });
+              }}
+              className={`${BTN_BASE} ${active ? BTN_ON : BTN_OFF}`}
+            >
+              {label}
+            </button>
+          );
+        })}
+      </div>
+    );
+  }
+
+  if (langCode === "ja") {
+    const opts: Array<[Exclude<JaPhoneticMode, "none">, string]> = [
+      ["furigana", isKo ? "히라가나" : "ふりがな"],
+      ["romaji", isKo ? "로마자" : "Romaji"],
+    ];
+    return (
+      <div className="flex items-center gap-1 shrink-0" data-no-ruby="1">
+        {opts.map(([mode, label]) => {
+          const active = prefs.ja === mode;
+          return (
+            <button
+              key={mode}
+              type="button"
+              data-testid={`phonetic-ja-${mode}`}
+              aria-pressed={active}
+              onClick={(e) => {
+                e.stopPropagation();
+                onUpdate({ ja: active ? "none" : mode });
+              }}
+              className={`${BTN_BASE} ${active ? BTN_ON : BTN_OFF}`}
+            >
+              {label}
+            </button>
+          );
+        })}
+      </div>
+    );
+  }
+
+  if (langCode === "ko") {
+    const active = prefs.ko === "romanization";
+    return (
+      <div className="flex items-center gap-1 shrink-0" data-no-ruby="1">
+        <button
+          type="button"
+          data-testid="phonetic-ko-romanization"
+          aria-pressed={active}
+          onClick={(e) => {
+            e.stopPropagation();
+            onUpdate({ ko: active ? "none" : "romanization" });
+          }}
+          className={`${BTN_BASE} ${active ? BTN_ON : BTN_OFF}`}
+        >
+          {isKo ? "로마자" : "Roman"}
+        </button>
+      </div>
+    );
+  }
+
+  if (NON_LATIN_CODES.has(langCode)) {
+    const active = prefs.nonLatin === "romanization";
+    return (
+      <div className="flex items-center gap-1 shrink-0" data-no-ruby="1">
+        <button
+          type="button"
+          data-testid={`phonetic-nonlatin-${langCode}`}
+          aria-pressed={active}
+          onClick={(e) => {
+            e.stopPropagation();
+            onUpdate({ nonLatin: active ? "none" : "romanization" });
+          }}
+          className={`${BTN_BASE} ${active ? BTN_ON : BTN_OFF}`}
+        >
+          {isKo ? "로마자" : "A-Z"}
+        </button>
+      </div>
+    );
+  }
+
+  return null;
+}
+
+export function PhoneticSelectorSection({ isKo }: Props) {
+  const { prefs, updatePrefs: update } = usePhoneticPrefs();
 
   return (
     <div className="mt-2.5 pt-2.5 border-t border-slate-100 space-y-2" data-testid="phonetic-selector-section" data-no-ruby="1">

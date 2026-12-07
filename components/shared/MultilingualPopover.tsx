@@ -4,7 +4,7 @@ import React, { useMemo, useState, useRef, useEffect } from "react";
 import { useLocale } from "@/lib/i18n/LocaleContext";
 import { type Locale, languages, formatLanguageName, getSortedLanguages } from "@/messages/registry";
 import { getCatalogI18n } from "@/lib/learn/dailyInsights/catalogI18n";
-import { PhoneticSelectorSection } from "@/components/shared/PhoneticSelectorSection";
+import { InlinePhoneticButtons, usePhoneticPrefs } from "@/components/shared/PhoneticSelectorSection";
 
 interface MultilingualPopoverProps {
   currentLocale: Locale;
@@ -21,6 +21,7 @@ export function MultilingualPopover({
   const [secOpen, setSecOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const secDropdownRef = useRef<HTMLDivElement>(null);
+  const { prefs, updatePrefs } = usePhoneticPrefs();
 
   // Close secondary popover on outside click
   useEffect(() => {
@@ -159,36 +160,50 @@ export function MultilingualPopover({
           <div className="max-h-56 overflow-y-auto space-y-1 pr-1 overscroll-contain">
             {filteredLanguages.map((lang) => {
               const isSelected = context.secondaryLocales.includes(lang.code);
+              const isDisabled = !isSelected && context.secondaryLocales.length >= 4;
               const displayName = formatLanguageName(lang, currentLocale, false);
+              const handleToggle = () => {
+                if (isSelected) {
+                  context.toggleSecondaryLocale(lang.code);
+                } else if (context.secondaryLocales.length < 4) {
+                  context.toggleSecondaryLocale(lang.code);
+                }
+              };
               return (
-                <button
+                <div
                   key={lang.code}
-                  type="button"
-                  onClick={() => {
-                    if (context.secondaryLocales.includes(lang.code)) {
-                      context.toggleSecondaryLocale(lang.code);
-                    } else if (context.secondaryLocales.length < 4) {
-                      context.toggleSecondaryLocale(lang.code);
-                    }
-                  }}
-                  disabled={!context.secondaryLocales.includes(lang.code) && context.secondaryLocales.length >= 4}
-                  className={`w-full flex items-center justify-between droplet-btn px-3 py-2 text-left text-xs transition cursor-pointer ${
+                  className={`w-full flex items-center justify-between gap-1.5 droplet-btn px-2.5 py-1.5 text-left text-xs transition ${
                     isSelected
                       ? "bg-blue-50 text-blue-900 font-extrabold border border-blue-200 shadow-2xs"
                       : "text-slate-700 hover:bg-slate-100 font-semibold"
                   }`}
                 >
-                  <span className="truncate pr-2 whitespace-pre leading-tight">
+                  <button
+                    type="button"
+                    onClick={handleToggle}
+                    disabled={isDisabled}
+                    className="flex-1 min-w-0 text-left truncate whitespace-pre leading-tight cursor-pointer disabled:cursor-not-allowed py-0.5"
+                  >
                     {displayName}
-                  </span>
-                  <span
-                    className={`shrink-0 flex h-4 w-4 items-center justify-center rounded-full text-[10px] font-black ${
+                  </button>
+                  <InlinePhoneticButtons
+                    langCode={lang.code}
+                    isKo={isKo}
+                    prefs={prefs}
+                    onUpdate={updatePrefs}
+                  />
+                  <button
+                    type="button"
+                    onClick={handleToggle}
+                    disabled={isDisabled}
+                    aria-label={displayName}
+                    className={`shrink-0 flex h-4 w-4 items-center justify-center rounded-full text-[10px] font-black cursor-pointer disabled:cursor-not-allowed ${
                       isSelected ? "bg-blue-600 text-white" : "text-slate-400"
                     }`}
                   >
                     {isSelected ? "✓" : "+"}
-                  </span>
-                </button>
+                  </button>
+                </div>
               );
             })}
             {filteredLanguages.length === 0 && (
@@ -197,8 +212,6 @@ export function MultilingualPopover({
               </p>
             )}
           </div>
-
-          <PhoneticSelectorSection isKo={isKo} />
 
           {/* Footer with Done button */}
           <div className="mt-2.5 pt-2 border-t border-slate-100 flex items-center justify-between">

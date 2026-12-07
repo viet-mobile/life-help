@@ -7,7 +7,7 @@ import { splitLocalePrefix } from "@/lib/learn/i18n/path";
 import { useSite } from "./LearnerProvider";
 import { getCatalogI18n } from "@/lib/learn/dailyInsights/catalogI18n";
 import { MenuChevronUpDown } from "./MenuChevronUpDown";
-import { PhoneticSelectorSection } from "@/components/shared/PhoneticSelectorSection";
+import { InlinePhoneticButtons, usePhoneticPrefs } from "@/components/shared/PhoneticSelectorSection";
 
 interface LearnMultilingualPopoverProps {
   currentLocale: Locale;
@@ -49,6 +49,7 @@ export function LearnMultilingualPopover({
   const { secondaryLocale, secondaryLocales = [] } = useSite();
   const [secOpen, setSecOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
+  const { prefs, updatePrefs } = usePhoneticPrefs();
   const [mounted, setMounted] = useState(false);
   const [coords, setCoords] = useState<{ top: number; left: number; width: number } | null>(null);
 
@@ -296,35 +297,45 @@ export function LearnMultilingualPopover({
           <div className="max-h-60 overflow-y-auto space-y-1 pr-1 overscroll-contain">
             {filteredLanguages.map((lang) => {
               const isSelected = activeSecLocales.includes(lang.code);
+              const displayName = formatLanguageName(lang, currentLocale, false);
               return (
-                <button
+                <div
                   key={lang.code}
-                  type="button"
-                  onClick={() => toggleLocale(lang.code)}
-                  className={`w-full flex items-center justify-between droplet-btn px-3 py-2 text-left text-xs transition cursor-pointer ${
+                  className={`w-full flex items-center justify-between gap-1.5 droplet-btn px-2.5 py-1.5 text-left text-xs transition ${
                     isSelected
                       ? "bg-blue-50 dark:bg-blue-950/60 text-blue-900 dark:text-blue-200 font-bold border border-blue-200 dark:border-blue-800"
                       : "hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200"
                   }`}
                 >
-                  <div className="flex flex-col min-w-0 pr-2">
-                    <span className="truncate">{formatLanguageName(lang, currentLocale, false)}</span>
-                  </div>
-                  <span
-                    className={`h-4 w-4 rounded-full flex items-center justify-center shrink-0 border text-[10px] ${
+                  <button
+                    type="button"
+                    onClick={() => toggleLocale(lang.code)}
+                    className="flex-1 min-w-0 text-left truncate cursor-pointer py-0.5"
+                  >
+                    {displayName}
+                  </button>
+                  <InlinePhoneticButtons
+                    langCode={lang.code}
+                    isKo={isKo}
+                    prefs={prefs}
+                    onUpdate={updatePrefs}
+                  />
+                  <button
+                    type="button"
+                    onClick={() => toggleLocale(lang.code)}
+                    aria-label={displayName}
+                    className={`h-4 w-4 rounded-full flex items-center justify-center shrink-0 border text-[10px] cursor-pointer ${
                       isSelected
                         ? "bg-blue-600 border-blue-600 text-white font-black"
                         : "border-slate-300 dark:border-slate-600 text-transparent"
                     }`}
                   >
                     ✓
-                  </span>
-                </button>
+                  </button>
+                </div>
               );
             })}
           </div>
-
-          <PhoneticSelectorSection isKo={isKo} />
 
           {/* Footer with Done button */}
           <div className="mt-2.5 pt-2 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between">
