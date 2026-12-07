@@ -228,7 +228,7 @@ export function LocaleSwitch({ compact = false }: { compact?: boolean }) {
                     {displayName.split("\n").map((line, i) => (
                       <span
                         key={i}
-                        lang={i === 0 ? code : locale}
+                        lang={i === 0 ? locale : code}
                         className={i === 0 ? "block" : "block text-[10px] opacity-75"}
                       >
                         {line}

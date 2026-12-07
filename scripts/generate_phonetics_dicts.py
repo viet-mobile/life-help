@@ -56,6 +56,14 @@ def extract_zh_tokens() -> list[str]:
                 tokens.add(w)
                 for ch in w:
                     tokens.add(ch)
+    for dt_name in ("zh-Hans.json", "zh-Hant.json", "yue.json"):
+        for p2 in (ROOT / "public" / "daily-tips").glob(dt_name):
+            for w in KANJI_RE.findall(p2.read_text(encoding="utf-8")):
+                tokens.add(w)
+                for ch in w:
+                    tokens.add(ch)
+    for cp in range(0x4E00, 0x9FFF + 1):
+        tokens.add(chr(cp))
     return sorted(tokens)
 
 
@@ -88,6 +96,13 @@ def extract_ja_tokens() -> list[str]:
                 tokens.add(w)
                 for ch in w:
                     tokens.add(ch)
+    for p2 in (ROOT / "public" / "daily-tips").glob("ja.json"):
+        for w in KANJI_RE.findall(p2.read_text(encoding="utf-8")):
+            tokens.add(w)
+            for ch in w:
+                tokens.add(ch)
+    for cp in range(0x4E00, 0x9FFF + 1):
+        tokens.add(chr(cp))
     return sorted(tokens)
 
 

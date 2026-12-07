@@ -315,7 +315,7 @@ export function LearnMultilingualPopover({
                     {displayName.split("\n").map((line, i) => (
                       <span
                         key={i}
-                        lang={i === 0 ? lang.code : currentLocale}
+                        lang={i === 0 ? currentLocale : lang.code}
                         className={i === 0 ? "block" : "block text-[10px] opacity-75"}
                       >
                         {line}
