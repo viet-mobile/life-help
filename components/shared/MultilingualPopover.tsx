@@ -4,6 +4,7 @@ import React, { useMemo, useState, useRef, useEffect } from "react";
 import { useLocale } from "@/lib/i18n/LocaleContext";
 import { type Locale, languages, formatLanguageName, getSortedLanguages } from "@/messages/registry";
 import { getCatalogI18n } from "@/lib/learn/dailyInsights/catalogI18n";
+import { PhoneticSelectorSection } from "@/components/shared/PhoneticSelectorSection";
 
 interface MultilingualPopoverProps {
   currentLocale: Locale;
@@ -196,6 +197,8 @@ export function MultilingualPopover({
               </p>
             )}
           </div>
+
+          <PhoneticSelectorSection isKo={isKo} />
 
           {/* Footer with Done button */}
           <div className="mt-2.5 pt-2 border-t border-slate-100 flex items-center justify-between">

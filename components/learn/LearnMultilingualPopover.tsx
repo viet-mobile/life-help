@@ -7,6 +7,7 @@ import { splitLocalePrefix } from "@/lib/learn/i18n/path";
 import { useSite } from "./LearnerProvider";
 import { getCatalogI18n } from "@/lib/learn/dailyInsights/catalogI18n";
 import { MenuChevronUpDown } from "./MenuChevronUpDown";
+import { PhoneticSelectorSection } from "@/components/shared/PhoneticSelectorSection";
 
 interface LearnMultilingualPopoverProps {
   currentLocale: Locale;
@@ -322,6 +323,8 @@ export function LearnMultilingualPopover({
               );
             })}
           </div>
+
+          <PhoneticSelectorSection isKo={isKo} />
 
           {/* Footer with Done button */}
           <div className="mt-2.5 pt-2 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between">

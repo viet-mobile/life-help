@@ -16,6 +16,7 @@ import {
 } from "@/lib/i18n/siteMetadata";
 
 import { TopPwaBar } from "@/components/pwa/TopPwaBar";
+import { RubyPhoneticManager } from "@/components/shared/RubyPhoneticManager";
 import { RouteProgressBar } from "@/components/shared/RouteProgressBar";
 import { isJiuHost, jiuMetadata } from "@/lib/jiu/brand";
 import { PwaRegister } from "@/components/pwa/PwaRegister";
@@ -115,6 +116,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
           <LocaleProvider initialLocale={lang as any}>
             <RegionProvider initialCountry={country}>
               <PwaRegister />
+              <RubyPhoneticManager />
               {!["learn", "jiu"].includes(headersList.get("x-life-portal") ?? "") && <TopPwaBar />}
               {children}
             </RegionProvider>
