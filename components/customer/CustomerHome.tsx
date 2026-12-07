@@ -527,7 +527,7 @@ export function CustomerHome() {
             <h1 className={`text-sm xs:text-base sm:text-2xl lg:text-3xl ${headingWeight} tracking-tight text-slate-900 dark:text-slate-50 leading-snug`}>
               {t("customer.tagline")}
               {isBilingual && (
-                <span className="block mt-0.5 text-xs sm:text-sm font-bold text-slate-600 dark:text-sky-200">
+                <span lang={secondaryLocale ?? "ko"} className="block mt-0.5 text-xs sm:text-sm font-bold text-slate-600 dark:text-sky-200">
                   {tSecondary("customer.tagline") || tKo("customer.tagline")}
                 </span>
               )}
@@ -659,7 +659,7 @@ export function CustomerHome() {
                       const text = trans || (secLoc === "ko" ? svc.ko : "");
                       if (!text || text === t(`service.${svc.key}`)) return null;
                       return (
-                        <p key={secLoc} className="mt-0.5 text-xs sm:text-[13px] font-bold text-slate-500 leading-snug line-clamp-2">
+                        <p key={secLoc} lang={secLoc} className="mt-0.5 text-xs sm:text-[13px] font-bold text-slate-500 leading-snug line-clamp-2">
                           {text}
                         </p>
                       );
@@ -710,7 +710,7 @@ export function CustomerHome() {
                 {t("customer.helperMasterBanner")}
               </h2>
               {isBilingual && (
-                <p className="mt-0.5 text-xs sm:text-sm font-bold text-amber-300">
+                <p lang={secondaryLocale ?? "ko"} className="mt-0.5 text-xs sm:text-sm font-bold text-amber-300">
                   {tSecondary("customer.helperMasterBanner") || tKo("customer.helperMasterBanner")}
                 </p>
               )}
@@ -786,7 +786,7 @@ export function CustomerHome() {
                   {t(`customer.${key}`)}
                 </span>
                 {isBilingual && (
-                  <span className="mt-0.5 text-[10px] font-bold text-blue-700 truncate">
+                  <span lang={secondaryLocale ?? "ko"} className="mt-0.5 text-[10px] font-bold text-blue-700 truncate">
                     {tSecondary(`customer.${key}`) || tKo(`customer.${key}`)}
                   </span>
                 )}

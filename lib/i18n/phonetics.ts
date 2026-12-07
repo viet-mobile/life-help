@@ -7,14 +7,18 @@ export type KoPhoneticMode = "none" | "romanization";
 export type NonLatinPhoneticMode = "none" | "romanization";
 
 export interface PhoneticPrefs {
-  zh: ZhPhoneticMode;
+  zhHans: ZhPhoneticMode;
+  zhHant: ZhPhoneticMode;
+  yue: ZhPhoneticMode;
   ja: JaPhoneticMode;
   ko: KoPhoneticMode;
   nonLatin: NonLatinPhoneticMode;
 }
 
 export const DEFAULT_PHONETIC_PREFS: PhoneticPrefs = {
-  zh: "none",
+  zhHans: "none",
+  zhHant: "none",
+  yue: "none",
   ja: "none",
   ko: "none",
   nonLatin: "none",
@@ -43,9 +47,13 @@ export function readPhoneticPrefs(): PhoneticPrefs {
   return DEFAULT_PHONETIC_PREFS;
 }
 
-function normalizePrefs(p: Partial<PhoneticPrefs>): PhoneticPrefs {
+function normalizePrefs(p: Partial<PhoneticPrefs> & { zh?: ZhPhoneticMode }): PhoneticPrefs {
+  const validZh = (v: unknown): ZhPhoneticMode => (v === "pinyin" || v === "bopomofo" ? v : "none");
+  const legacyZh = validZh(p.zh);
   return {
-    zh: p.zh === "pinyin" || p.zh === "bopomofo" ? p.zh : "none",
+    zhHans: p.zhHans !== undefined ? validZh(p.zhHans) : legacyZh,
+    zhHant: p.zhHant !== undefined ? validZh(p.zhHant) : legacyZh,
+    yue: p.yue !== undefined ? validZh(p.yue) : legacyZh,
     ja: p.ja === "furigana" || p.ja === "romaji" ? p.ja : "none",
     ko: p.ko === "romanization" ? "romanization" : "none",
     nonLatin: p.nonLatin === "romanization" ? "romanization" : "none",
@@ -302,18 +310,58 @@ function lookupLongest(word: string, dict: Record<string, string>): Array<{ text
   return out;
 }
 
+function hasAnyZhPref(prefs: PhoneticPrefs): boolean {
+  return prefs.zhHans !== "none" || prefs.zhHant !== "none" || prefs.yue !== "none";
+}
+
+function resolveHanMode(
+  prefs: PhoneticPrefs,
+  input: string,
+  contextLang?: string
+): { kind: "ja"; mode: Exclude<JaPhoneticMode, "none"> } | { kind: "zh"; mode: Exclude<ZhPhoneticMode, "none"> } | null {
+  const cl = (contextLang || "").toLowerCase();
+  if (cl === "ja" || cl.startsWith("ja-")) {
+    return prefs.ja !== "none" ? { kind: "ja", mode: prefs.ja } : null;
+  }
+  if (cl === "zh-hant" || cl === "zt" || cl.startsWith("zh-hant-") || cl === "zh-tw" || cl === "zh-hk") {
+    return prefs.zhHant !== "none" ? { kind: "zh", mode: prefs.zhHant } : null;
+  }
+  if (cl === "zh-hans" || cl === "zs" || cl === "zh" || cl.startsWith("zh-hans-") || cl === "zh-cn" || cl === "zh-sg") {
+    return prefs.zhHans !== "none" ? { kind: "zh", mode: prefs.zhHans } : null;
+  }
+  if (cl === "yue" || cl.startsWith("yue-")) {
+    return prefs.yue !== "none" ? { kind: "zh", mode: prefs.yue } : null;
+  }
+
+  // Fallback when contextLang is neutral (e.g. "en") or omitted
+  if (prefs.ja !== "none" && (HAS_KANA_RE.test(input) || !hasAnyZhPref(prefs))) {
+    return { kind: "ja", mode: prefs.ja };
+  }
+  if (prefs.zhHant !== "none" && prefs.zhHans === "none") {
+    return { kind: "zh", mode: prefs.zhHant };
+  }
+  if (prefs.zhHans !== "none") {
+    return { kind: "zh", mode: prefs.zhHans };
+  }
+  if (prefs.yue !== "none") {
+    return { kind: "zh", mode: prefs.yue };
+  }
+  if (prefs.ja !== "none") {
+    return { kind: "ja", mode: prefs.ja };
+  }
+  return null;
+}
+
 export function annotateTextWithPhonetics(
   input: string,
   prefs: PhoneticPrefs,
   dicts: PhoneticDicts,
   contextLang?: string
 ): RubySegment[] {
-  if (!input || (prefs.zh === "none" && prefs.ja === "none" && prefs.ko === "none" && prefs.nonLatin === "none")) {
+  if (!input || (!hasAnyZhPref(prefs) && prefs.ja === "none" && prefs.ko === "none" && prefs.nonLatin === "none")) {
     return [{ text: input }];
   }
-  const preferJa =
-    prefs.ja !== "none" &&
-    (contextLang === "ja" || HAS_KANA_RE.test(input) || prefs.zh === "none");
+  const hanMode = resolveHanMode(prefs, input, contextLang);
 
   const segments: RubySegment[] = [];
   let lastIndex = 0;
@@ -337,24 +385,36 @@ export function annotateTextWithPhonetics(
       } else {
         segments.push({ text: token });
       }
-    } else if (preferJa && prefs.ja !== "none") {
+    } else if (hanMode?.kind === "ja") {
       for (const piece of lookupLongest(token, dicts.ja)) {
         if (piece.reading) {
           segments.push({
             text: piece.text,
-            ruby: prefs.ja === "romaji" ? hiraganaToRomaji(piece.reading) : piece.reading,
+            ruby: hanMode.mode === "romaji" ? hiraganaToRomaji(piece.reading) : piece.reading,
           });
         } else {
           segments.push({ text: piece.text });
         }
       }
-    } else if (prefs.zh !== "none") {
+    } else if (hanMode?.kind === "zh") {
       for (const piece of lookupLongest(token, dicts.zh)) {
         if (piece.reading) {
-          segments.push({
-            text: piece.text,
-            ruby: prefs.zh === "bopomofo" ? pinyinToBopomofo(piece.reading) : piece.reading,
-          });
+          const chars = Array.from(piece.text);
+          const syllables = piece.reading.trim().split(/\s+/).filter(Boolean);
+          if (chars.length > 1 && syllables.length === chars.length) {
+            for (let k = 0; k < chars.length; k++) {
+              const syl = syllables[k];
+              segments.push({
+                text: chars[k],
+                ruby: hanMode.mode === "bopomofo" ? pinyinToBopomofo(syl) : syl,
+              });
+            }
+          } else {
+            segments.push({
+              text: piece.text,
+              ruby: hanMode.mode === "bopomofo" ? pinyinToBopomofo(piece.reading) : piece.reading,
+            });
+          }
         } else {
           segments.push({ text: piece.text });
         }

@@ -37,16 +37,29 @@ describe("phonetic conversion & Ruby annotation", () => {
     expect(romanizeNonLatinWord("ሰላም")).toBe("selam");
   });
 
-  it("annotates Korean, Chinese (Pinyin/Bopomofo), Japanese (Furigana/Romaji), and other scripts", () => {
-    const prefsAll: PhoneticPrefs = { zh: "bopomofo", ja: "romaji", ko: "romanization", nonLatin: "romanization" };
+  it("annotates Korean, Chinese (Pinyin/Bopomofo per-char), Japanese (Furigana/Romaji), and other scripts without cross-contamination", () => {
+    const prefsAll: PhoneticPrefs = {
+      zhHans: "pinyin",
+      zhHant: "bopomofo",
+      yue: "none",
+      ja: "romaji",
+      ko: "romanization",
+      nonLatin: "romanization",
+    };
     const koSegs = annotateTextWithPhonetics("한국어 공부", prefsAll, DICTS, "ko");
     expect(koSegs.filter((s) => s.ruby).map((s) => s.ruby)).toEqual(["Hangukeo", "Gongbu"]);
 
-    const zhSegs = annotateTextWithPhonetics("學習韓文", { ...prefsAll, ja: "none" }, DICTS, "zh-Hant");
-    expect(zhSegs.filter((s) => s.ruby).map((s) => s.ruby)).toEqual(["ㄒㄩㄝˊ ㄒㄧˊ", "ㄏㄢˊ ㄨㄣˊ"]);
+    const zhHantSegs = annotateTextWithPhonetics("學習韓文", prefsAll, DICTS, "zh-Hant");
+    expect(zhHantSegs.filter((s) => s.ruby).map((s) => s.ruby)).toEqual(["ㄒㄩㄝˊ", "ㄒㄧˊ", "ㄏㄢˊ", "ㄨㄣˊ"]);
+
+    const zhHansSegs = annotateTextWithPhonetics("學習韓文", prefsAll, DICTS, "zh-Hans");
+    expect(zhHansSegs.filter((s) => s.ruby).map((s) => s.ruby)).toEqual(["xué", "xí", "hán", "wén"]);
 
     const jaSegs = annotateTextWithPhonetics("日本語を学ぶ", prefsAll, DICTS, "ja");
     expect(jaSegs.filter((s) => s.ruby).map((s) => s.ruby)).toEqual(["nippongo", "mana"]);
+
+    const jaOnlyKanji = annotateTextWithPhonetics("日本語", { ...prefsAll, ja: "furigana" }, DICTS, "ja");
+    expect(jaOnlyKanji.filter((s) => s.ruby).map((s) => s.ruby)).toEqual(["にっぽんご"]);
 
     const ruSegs = annotateTextWithPhonetics("Привет мир", prefsAll, DICTS, "ru");
     expect(ruSegs.filter((s) => s.ruby).map((s) => s.ruby)).toEqual(["privet", "mir"]);

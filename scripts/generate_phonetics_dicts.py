@@ -50,6 +50,12 @@ def extract_zh_tokens() -> list[str]:
                 tokens.add(w)
                 for ch in w:
                     tokens.add(ch)
+    for extra in (ROOT / "messages" / "registry.ts", ROOT / "lib" / "learn" / "dailyInsights" / "multilingualPopover89.json"):
+        if extra.exists():
+            for w in KANJI_RE.findall(extra.read_text(encoding="utf-8")):
+                tokens.add(w)
+                for ch in w:
+                    tokens.add(ch)
     return sorted(tokens)
 
 
@@ -76,6 +82,12 @@ def extract_ja_tokens() -> list[str]:
             tokens.add(w)
             for ch in w:
                 tokens.add(ch)
+    for extra in (ROOT / "messages" / "registry.ts", ROOT / "lib" / "learn" / "dailyInsights" / "multilingualPopover89.json"):
+        if extra.exists():
+            for w in KANJI_RE.findall(extra.read_text(encoding="utf-8")):
+                tokens.add(w)
+                for ch in w:
+                    tokens.add(ch)
     return sorted(tokens)
 
 

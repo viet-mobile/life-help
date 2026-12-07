@@ -411,7 +411,7 @@ export function DailyInsightCard({
           </h3>
           {isBilingual && secondaryInsights.map(({ locale: secLoc, insight: secInsight }) => (
             secInsight?.title && (secInsight.title !== insight.title || secLoc !== activeLocale) ? (
-              <p key={secLoc} suppressHydrationWarning className="mt-1 text-xs sm:text-sm font-bold text-slate-500 flex items-baseline gap-1.5">
+              <p key={secLoc} lang={secLoc} suppressHydrationWarning className="mt-1 text-xs sm:text-sm font-bold text-slate-500 flex items-baseline gap-1.5">
                 
                 <span>{secInsight.title}</span>
               </p>
@@ -425,7 +425,7 @@ export function DailyInsightCard({
           </p>
           {isBilingual && secondaryInsights.map(({ locale: secLoc, insight: secInsight }) => (
             secInsight?.summary && (secInsight.summary !== insight.summary || secLoc !== activeLocale) ? (
-              <p key={secLoc} suppressHydrationWarning className="mt-1 text-xs text-slate-500 font-medium leading-relaxed flex items-baseline gap-1.5">
+              <p key={secLoc} lang={secLoc} suppressHydrationWarning className="mt-1 text-xs text-slate-500 font-medium leading-relaxed flex items-baseline gap-1.5">
                 
                 <span>{secInsight.summary}</span>
               </p>
@@ -449,7 +449,7 @@ export function DailyInsightCard({
           </div>
           {isBilingual && secondaryInsights.map(({ locale: secLoc, insight: secInsight }) => (
             secInsight?.principle && (secInsight.principle !== insight.principle || secLoc !== activeLocale) ? (
-              <p key={secLoc} suppressHydrationWarning className="text-xs font-semibold text-slate-500 flex items-baseline gap-1.5">
+              <p key={secLoc} lang={secLoc} suppressHydrationWarning className="text-xs font-semibold text-slate-500 flex items-baseline gap-1.5">
                 
                 <span><RichText text={secInsight.principle} /></span>
               </p>
@@ -460,7 +460,7 @@ export function DailyInsightCard({
           </div>
           {isBilingual && secondaryInsights.map(({ locale: secLoc, insight: secInsight }) => (
             secInsight?.example && (secInsight.example !== insight.example || secLoc !== activeLocale) ? (
-              <p key={`${secLoc}-example`} suppressHydrationWarning className="text-xs font-normal text-slate-500 flex items-baseline gap-1.5">
+              <p key={`${secLoc}-example`} lang={secLoc} suppressHydrationWarning className="text-xs font-normal text-slate-500 flex items-baseline gap-1.5">
                 
                 <span><RichText text={secInsight.example} /></span>
               </p>
@@ -499,7 +499,7 @@ export function DailyInsightCard({
                 </span>
                 {isBilingual && secondaryInsights.map(({ locale: secLoc, insight: secInsight }) => (
                   secInsight?.actionItem && (secInsight.actionItem !== insight.actionItem || secLoc !== activeLocale) ? (
-                    <span key={secLoc} suppressHydrationWarning className="block text-xs font-medium text-amber-200/90 mt-1 flex items-baseline gap-1.5">
+                    <span key={secLoc} lang={secLoc} suppressHydrationWarning className="block text-xs font-medium text-amber-200/90 mt-1 flex items-baseline gap-1.5">
                       {effectiveSecondaryLocales.length > 1 && (
                         <span className="inline-block text-[9px] font-black uppercase px-1 py-0.2 rounded bg-amber-500/30 text-amber-200 border border-amber-400/30 shrink-0">
                           {secLoc}

@@ -182,9 +182,17 @@ export function MultilingualPopover({
                     type="button"
                     onClick={handleToggle}
                     disabled={isDisabled}
-                    className="flex-1 min-w-0 text-left truncate whitespace-pre leading-tight cursor-pointer disabled:cursor-not-allowed py-0.5"
+                    className="flex-1 min-w-0 text-left leading-relaxed cursor-pointer disabled:cursor-not-allowed py-0.5 break-words"
                   >
-                    {displayName}
+                    {displayName.split("\n").map((line, i) => (
+                      <span
+                        key={i}
+                        lang={i === 0 ? lang.code : currentLocale}
+                        className={i === 0 ? "block" : "block text-[10px] opacity-75"}
+                      >
+                        {line}
+                      </span>
+                    ))}
                   </button>
                   <InlinePhoneticButtons
                     langCode={lang.code}

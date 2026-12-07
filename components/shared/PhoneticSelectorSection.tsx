@@ -21,7 +21,9 @@ const BTN_BASE = "px-1.5 py-0.5 rounded-md text-[10px] font-bold transition curs
 const BTN_ON = "bg-blue-600 border-blue-600 text-white shadow-2xs";
 const BTN_OFF = "bg-white dark:bg-slate-800 border-blue-200 dark:border-blue-700 text-blue-600 dark:text-blue-400 hover:bg-blue-50 dark:hover:bg-slate-700";
 
-const ZH_CODES = new Set(["zh-Hans", "zh-Hant", "zh", "zt", "zs", "yue"]);
+const ZH_HANS_CODES = new Set(["zh-Hans", "zh", "zs"]);
+const ZH_HANT_CODES = new Set(["zh-Hant", "zt"]);
+const YUE_CODES = new Set(["yue"]);
 const NON_LATIN_CODES = new Set([
   "gu", "el", "ne", "ru", "mr", "ml", "mn", "my", "bn", "si",
   "ar", "am", "ur", "uk", "fa", "arz", "kk", "kn", "km", "ta",
@@ -56,7 +58,15 @@ interface InlinePhoneticButtonsProps {
 }
 
 export function InlinePhoneticButtons({ langCode, isKo, prefs, onUpdate }: InlinePhoneticButtonsProps) {
-  if (ZH_CODES.has(langCode)) {
+  const zhKey: "zhHans" | "zhHant" | "yue" | null = ZH_HANS_CODES.has(langCode)
+    ? "zhHans"
+    : ZH_HANT_CODES.has(langCode)
+      ? "zhHant"
+      : YUE_CODES.has(langCode)
+        ? "yue"
+        : null;
+
+  if (zhKey) {
     const opts: Array<[Exclude<ZhPhoneticMode, "none">, string]> = [
       ["pinyin", isKo ? "병음" : "Pinyin"],
       ["bopomofo", isKo ? "보포모포" : "ㄅㄆㄇㄈ"],
@@ -64,16 +74,16 @@ export function InlinePhoneticButtons({ langCode, isKo, prefs, onUpdate }: Inlin
     return (
       <div className="flex items-center gap-1 shrink-0" data-no-ruby="1">
         {opts.map(([mode, label]) => {
-          const active = prefs.zh === mode;
+          const active = prefs[zhKey] === mode;
           return (
             <button
               key={mode}
               type="button"
-              data-testid={`phonetic-zh-${mode}`}
+              data-testid={`phonetic-${zhKey}-${mode}`}
               aria-pressed={active}
               onClick={(e) => {
                 e.stopPropagation();
-                onUpdate({ zh: active ? "none" : mode });
+                onUpdate({ [zhKey]: active ? "none" : mode });
               }}
               className={`${BTN_BASE} ${active ? BTN_ON : BTN_OFF}`}
             >
@@ -180,8 +190,8 @@ export function PhoneticSelectorSection({ isKo }: Props) {
               key={mode}
               type="button"
               data-testid={`phonetic-zh-${mode}`}
-              onClick={() => update({ zh: mode })}
-              className={`${BTN_BASE} ${prefs.zh === mode ? BTN_ON : BTN_OFF}`}
+              onClick={() => update({ zhHans: mode, zhHant: mode, yue: mode })}
+              className={`${BTN_BASE} ${prefs.zhHans === mode ? BTN_ON : BTN_OFF}`}
             >
               {label}
             </button>

@@ -87,12 +87,13 @@ export function RubyPhoneticManager() {
       try {
         const prefs = readPhoneticPrefs();
         prefsRef.current = prefs;
-        const anyActive = prefs.zh !== "none" || prefs.ja !== "none" || prefs.ko !== "none" || prefs.nonLatin !== "none";
+        const anyZh = prefs.zhHans !== "none" || prefs.zhHant !== "none" || prefs.yue !== "none";
+        const anyActive = anyZh || prefs.ja !== "none" || prefs.ko !== "none" || prefs.nonLatin !== "none";
         observer?.disconnect();
         unwrapAllRuby();
         if (!anyActive) return;
 
-        dictsRef.current = await loadPhoneticDicts(prefs.zh !== "none", prefs.ja !== "none");
+        dictsRef.current = await loadPhoneticDicts(anyZh, prefs.ja !== "none");
         if (disposed) return;
         walkAndAnnotate(document.body, prefs, dictsRef.current);
         observer?.observe(document.body, { childList: true, subtree: true, characterData: true });
@@ -104,7 +105,7 @@ export function RubyPhoneticManager() {
     observer = new MutationObserver((mutations) => {
       if (applyingRef.current) return;
       const prefs = prefsRef.current;
-      if (prefs.zh === "none" && prefs.ja === "none" && prefs.ko === "none" && prefs.nonLatin === "none") return;
+      if (prefs.zhHans === "none" && prefs.zhHant === "none" && prefs.yue === "none" && prefs.ja === "none" && prefs.ko === "none" && prefs.nonLatin === "none") return;
       applyingRef.current = true;
       observer?.disconnect();
       try {
