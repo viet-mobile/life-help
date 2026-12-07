@@ -85,8 +85,8 @@ interface HelperContextType {
   remainingDays: number;
   /** Signs in with the access code the server issued at registration. */
   verifyAccessKey: (code: string) => Promise<HelperAuthResult>;
-  /** Registers an applicant (PENDING until staff approve). Requires an inviteCode. Returns the access code, shown once. */
-  register: (data: { name: string; email?: string; primaryLocale: string; spokenLocales?: string[]; services: string[]; regions: HelperRegionItem[]; inviteCode: string; serviceRates?: Record<string, number> }) => Promise<{ success: true; credential: string } | { success: false; error: string }>;
+  /** Registers an applicant (PENDING until staff approve). Invite code is optional. Returns the access code, shown once. */
+  register: (data: { name: string; email?: string; primaryLocale: string; spokenLocales?: string[]; services: string[]; regions: HelperRegionItem[]; inviteCode?: string; serviceRates?: Record<string, number> }) => Promise<{ success: true; credential: string } | { success: false; error: string }>;
   saveContract: (contract: Omit<HelperContract, "email" | "phone" | "signedAt"> & { email?: string; phone?: string }) => Promise<void>;
   toggleActiveStatus: () => Promise<HelperAuthResult>;
   updateServices: (services: string[]) => Promise<HelperAuthResult>;

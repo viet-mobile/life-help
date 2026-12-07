@@ -1018,6 +1018,10 @@ export function getCatalogI18n(locale: string = "ko") {
     multilingualDesc: string;
     singleClear: string;
     searchMultilingual: string;
+    primaryLanguage?: string;
+    searchLanguage?: string;
+    selectedCount?: string;
+    done?: string;
   }>;
   const popover = popoverMap[locale] || popoverMap.en || popoverMap.ko;
   const titlesMap = CATALOG_TITLES as Record<string, { title: string; subtitle: string }>;
@@ -1037,6 +1041,10 @@ export function getCatalogI18n(locale: string = "ko") {
     multilingualTitle: popover?.multilingualTitle || entry.multilingualTitle || (isKo ? "다중 병기 언어" : "Multilingual Languages"),
     multilingualDesc: popover?.multilingualDesc || entry.multilingualDesc || (isKo ? "선택된 언어를 다시 누르면 해제됩니다" : "Click selected language to remove"),
     searchMultilingual: popover?.searchMultilingual || entry.searchMultilingual || (isKo ? "병기할 언어 검색..." : "Search multilingual language..."),
+    primaryLanguage: popover?.primaryLanguage || (isKo ? "주 언어 선택" : "Primary Language"),
+    searchLanguage: popover?.searchLanguage || (isKo ? "언어 검색..." : "Search language..."),
+    selectedCount: popover?.selectedCount || (isKo ? "{count}개 병기 언어 선택됨" : "{count} selected"),
+    done: popover?.done || (isKo ? "선택 완료" : "Done"),
     catalogBadge: entry.catalogBadge || (isKo ? "366일 전과목 실천 가이드" : "366-Day Complete Catalog"),
     searchPlaceholder: entry.searchPlaceholder || (isKo ? "팁 제목, 원리, 행동 또는 Day 번호 검색..." : "Search title, principle, action, or day #..."),
     allCategories: entry.allCategories || (isKo ? "전체 분야" : "All Categories"),

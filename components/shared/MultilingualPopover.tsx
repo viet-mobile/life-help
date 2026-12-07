@@ -216,14 +216,14 @@ export function MultilingualPopover({
           {/* Footer with Done button */}
           <div className="mt-2.5 pt-2 border-t border-slate-100 flex items-center justify-between">
             <span className="text-[11px] font-bold text-slate-500">
-              {isKo ? `${secondaryCount}개 병기 언어 선택됨` : `${secondaryCount} selected`}
+              {catalogI18n.selectedCount.replace("{count}", String(secondaryCount))}
             </span>
             <button
               type="button"
               onClick={() => setSecOpen(false)}
               className="droplet-btn bg-blue-600 hover:bg-blue-700 px-3.5 py-1.5 text-xs font-black text-white shadow-2xs transition cursor-pointer"
             >
-              {isKo ? "선택 완료" : "Done"}
+              {catalogI18n.done}
             </button>
           </div>
         </div>

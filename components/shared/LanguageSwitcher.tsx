@@ -6,6 +6,7 @@ import { type Locale, isValidLocale, formatLanguageName, getSortedLanguages } fr
 import { isDualScriptLocale, DUAL_SCRIPT_LANGUAGES } from "@/lib/i18n/scriptConverter";
 import { MultilingualPopover } from "./MultilingualPopover";
 import { InlinePhoneticButtons, usePhoneticPrefs } from "./PhoneticSelectorSection";
+import { getCatalogI18n } from "@/lib/learn/dailyInsights/catalogI18n";
 
 interface LanguageSwitcherProps {
   locale?: Locale;
@@ -103,6 +104,7 @@ export function LanguageSwitcher({
   };
 
   const isKo = currentLocale === "ko";
+  const catalogI18n = getCatalogI18n(currentLocale);
 
   return (
     <div dir="ltr" className={`inline-flex items-center gap-1 sm:gap-1.5 shrink-0 max-w-full ${className}`}>
@@ -158,7 +160,7 @@ export function LanguageSwitcher({
             <div className="flex items-center justify-between border-b border-slate-100 pb-2 mb-2">
               <h4 className="text-xs font-black text-slate-900 flex items-center gap-1.5">
                 <span>🌐</span>
-                <span>{isKo ? "주 언어 선택" : "Primary Language"}</span>
+                <span>{catalogI18n.primaryLanguage}</span>
               </h4>
               <button
                 type="button"
@@ -175,7 +177,7 @@ export function LanguageSwitcher({
                 type="text"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder={isKo ? "언어 검색..." : "Search language..."}
+                placeholder={catalogI18n.searchLanguage}
                 className="droplet-input w-full border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-800 placeholder-slate-400 focus:border-blue-500 focus:outline-none"
               />
             </div>

@@ -18,8 +18,8 @@ interface Props {
 }
 
 const BTN_BASE = "px-1.5 py-0.5 rounded-md text-[10px] font-bold transition cursor-pointer border whitespace-nowrap shrink-0";
-const BTN_ON = "bg-indigo-600 border-indigo-600 text-white shadow-2xs";
-const BTN_OFF = "bg-white dark:bg-slate-800 border-slate-200 dark:border-slate-600 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-700";
+const BTN_ON = "bg-blue-600 border-blue-600 text-white shadow-2xs";
+const BTN_OFF = "bg-white dark:bg-slate-800 border-blue-200 dark:border-blue-700 text-blue-600 dark:text-blue-400 hover:bg-blue-50 dark:hover:bg-slate-700";
 
 const ZH_CODES = new Set(["zh-Hans", "zh-Hant", "zh", "zt", "zs", "yue"]);
 const NON_LATIN_CODES = new Set([
@@ -148,7 +148,7 @@ export function InlinePhoneticButtons({ langCode, isKo, prefs, onUpdate }: Inlin
           }}
           className={`${BTN_BASE} ${active ? BTN_ON : BTN_OFF}`}
         >
-          {isKo ? "로마자" : "A-Z"}
+          {isKo ? "로마자" : "Roman"}
         </button>
       </div>
     );
@@ -238,7 +238,7 @@ export function PhoneticSelectorSection({ isKo }: Props) {
         <div className="flex items-center gap-1 flex-wrap justify-end">
           {([
             ["none", isKo ? "끄기" : "Off"],
-            ["romanization", isKo ? "로마자 표기" : "Roman (A-Z)"],
+            ["romanization", isKo ? "로마자 표기" : "Roman"],
           ] as Array<[NonLatinPhoneticMode, string]>).map(([mode, label]) => (
             <button
               key={mode}

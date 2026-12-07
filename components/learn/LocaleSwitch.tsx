@@ -10,6 +10,7 @@ import { useSite } from "./LearnerProvider";
 import { LearnMultilingualPopover } from "./LearnMultilingualPopover";
 import { MenuChevronUpDown } from "./MenuChevronUpDown";
 import { InlinePhoneticButtons, usePhoneticPrefs } from "@/components/shared/PhoneticSelectorSection";
+import { getCatalogI18n } from "@/lib/learn/dailyInsights/catalogI18n";
 
 /**
  * Language picker over registry locales, each named in its own script so a learner can always find their language.
@@ -26,6 +27,7 @@ export function LocaleSwitch({ compact = false }: { compact?: boolean }) {
   const panelRef = useRef<HTMLDivElement>(null);
   const { prefs, updatePrefs } = usePhoneticPrefs();
   const isKo = locale === "ko";
+  const catalogI18n = getCatalogI18n(locale);
 
   useEffect(() => {
     if (!open) return;
@@ -177,7 +179,7 @@ export function LocaleSwitch({ compact = false }: { compact?: boolean }) {
           <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-2 mb-2">
             <h4 className="text-xs font-black text-slate-900 dark:text-slate-100 flex items-center gap-1.5">
               <span>🌐</span>
-              <span>{isKo ? "주 언어 선택" : "Primary Language"}</span>
+              <span>{catalogI18n.primaryLanguage}</span>
             </h4>
             <button
               type="button"
@@ -192,7 +194,7 @@ export function LocaleSwitch({ compact = false }: { compact?: boolean }) {
           <div className="relative mb-2">
             <input
               type="text"
-              placeholder={isKo ? "언어 검색..." : "Search language..."}
+              placeholder={catalogI18n.searchLanguage}
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               className="droplet-input w-full border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2 text-xs text-slate-800 dark:text-slate-100 placeholder-slate-400 dark:placeholder-slate-500 focus:border-blue-500 focus:bg-white dark:focus:bg-slate-900 focus:outline-hidden"
