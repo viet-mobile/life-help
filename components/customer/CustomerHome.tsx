@@ -357,7 +357,7 @@ export function CustomerHome() {
   };
 
   return (
-    <main className="min-h-screen bg-linear-to-b from-sky-50/45 via-amber-50/25 via-pink-50/25 to-indigo-50/35 text-slate-900 overflow-x-hidden relative selection:bg-blue-100">
+    <main className="min-h-screen bg-linear-to-b from-sky-50/45 via-amber-50/25 via-pink-50/25 to-indigo-50/35 dark:from-slate-950 dark:via-slate-900 dark:to-slate-950 text-slate-900 dark:text-slate-100 overflow-x-hidden relative selection:bg-blue-100">
       {/* Soft translucent pastel ambient glow */}
       <div className="pointer-events-none fixed inset-0 -z-10 overflow-hidden" aria-hidden="true">
         <div className="absolute -top-24 -left-20 w-80 h-80 rounded-full bg-sky-200/35 blur-3xl" />
@@ -524,10 +524,10 @@ export function CustomerHome() {
         <div className="mx-auto max-w-6xl">
           {/* Main Tagline Title positioned directly above Daily Life Help */}
           <div className="mb-2.5">
-            <h1 className={`text-sm xs:text-base sm:text-2xl lg:text-3xl ${headingWeight} tracking-tight text-slate-900 leading-snug`}>
+            <h1 className={`text-sm xs:text-base sm:text-2xl lg:text-3xl ${headingWeight} tracking-tight text-slate-900 dark:text-slate-50 leading-snug`}>
               {t("customer.tagline")}
               {isBilingual && (
-                <span className="block mt-0.5 text-xs sm:text-sm font-bold text-slate-500">
+                <span className="block mt-0.5 text-xs sm:text-sm font-bold text-slate-600 dark:text-sky-200">
                   {tSecondary("customer.tagline") || tKo("customer.tagline")}
                 </span>
               )}
@@ -541,7 +541,7 @@ export function CustomerHome() {
                 className="group inline-flex items-center gap-1 hover:opacity-85 transition cursor-pointer"
                 title={locale === "ko" ? "인생 도움 전체 팁 도감 바로가기" : "View All Daily Life Help Tips"}
               >
-                <span className="text-xs sm:text-sm font-black text-slate-900 group-hover:underline">
+                <span className="text-xs sm:text-sm font-black text-slate-900 dark:text-slate-100 group-hover:underline">
                   ✨ {t("customer.daily_solution_title")}
                 </span>
                 <span className="text-[11px] text-slate-400 group-hover:text-blue-600 transition" aria-hidden="true">

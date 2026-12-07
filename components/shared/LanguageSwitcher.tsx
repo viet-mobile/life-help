@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useMemo } from "react";
-import { useLocale, resolveLocaleFromPath } from "@/lib/i18n/LocaleContext";
+import { useLocale, resolveLocaleFromPath, resolveSecondaryLocalesFromPath } from "@/lib/i18n/LocaleContext";
 import { type Locale, isValidLocale, formatLanguageName, getSortedLanguages } from "@/messages/registry";
 import { isDualScriptLocale, DUAL_SCRIPT_LANGUAGES } from "@/lib/i18n/scriptConverter";
 import { MultilingualPopover } from "./MultilingualPopover";
@@ -45,15 +45,25 @@ export function LanguageSwitcher({
         const search = window.location.search || "";
         const hash = window.location.hash || "";
 
+        const urlSecs = currentUrlLang ? resolveSecondaryLocalesFromPath(pathname) : [];
+        const activeSecs = urlSecs.length > 0 ? urlSecs : context.secondaryLocales;
+        const nextSecs = activeSecs.filter((l) => l !== val);
+        if (nextSecs.length !== activeSecs.length) {
+          context.setSecondaryLocales(nextSecs);
+        }
+
         if (currentUrlLang) {
-          const stripped = pathname.replace(new RegExp(`^/${currentUrlLang}(?=/|$)`, "i"), "") || "/";
-          const targetPath = val === "ko" ? stripped : `/${val}${stripped === "/" ? "" : stripped}`;
-          window.location.href = `${targetPath}${search}${hash}`;
-        } else if (val !== "ko") {
-          const targetPath = `/${val}${pathname === "/" ? "" : pathname}`;
+          const segments = pathname.split("/").filter(Boolean);
+          const restSegments = urlSecs.length > 0 ? segments.slice(2) : segments.slice(1);
+          const restPath = restSegments.length > 0 ? `/${restSegments.join("/")}` : "";
+          const secPart = nextSecs.length > 0 ? `/${nextSecs.join("+")}` : "";
+          const targetPath = `/${val}${secPart}${restPath}` || "/";
           window.location.href = `${targetPath}${search}${hash}`;
         } else {
-          window.location.href = `${pathname}${search}${hash}`;
+          const secPart = nextSecs.length > 0 ? `/${nextSecs.join("+")}` : "";
+          const restPath = pathname === "/" ? "" : pathname;
+          const targetPath = `/${val}${secPart}${restPath}` || "/";
+          window.location.href = `${targetPath}${search}${hash}`;
         }
       }
     }
