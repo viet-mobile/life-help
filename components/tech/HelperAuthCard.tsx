@@ -76,7 +76,6 @@ export function HelperAuthCard({ defaultTab = "register", initialServices, onSuc
     e.preventDefault();
     if (busy) return;
     const cleanInvite = inviteCode.trim().toUpperCase();
-    if (!cleanInvite) return setErrorCode("INVALID_INVITE_CODE");
     if (!name.trim() || picked.length === 0) return setErrorCode("svc.auth.errInput");
     setErrorCode(null);
     setBusy(true);
@@ -85,7 +84,7 @@ export function HelperAuthCard({ defaultTab = "register", initialServices, onSuc
       const n = Math.round(Number(serviceRates[slug]));
       if (Number.isFinite(n) && n > 0) parsedRates[slug] = n;
     }
-    const res = await register({ name: name.trim(), email: email.trim() || undefined, primaryLocale: locale, services: picked, regions: [{ sido, gungu }], inviteCode: cleanInvite, serviceRates: parsedRates });
+    const res = await register({ name: name.trim(), email: email.trim() || undefined, primaryLocale: locale, services: picked, regions: [{ sido, gungu }], inviteCode: cleanInvite || undefined, serviceRates: parsedRates });
     setBusy(false);
     if (res.success) setIssued(res.credential);
     else fail(res.error);
@@ -354,8 +353,8 @@ export function HelperAuthCard({ defaultTab = "register", initialServices, onSuc
         </form>
       ) : (
         <form onSubmit={submitRegister} className="space-y-4">
-          {/* Invite / Referral Code (Required) */}
-          <label className="block text-xs font-bold text-amber-300">
+          {/* Invite / Referral Code (Optional) */}
+          <label className="block text-xs font-bold text-slate-300">
             <span className="flex items-center gap-1.5 flex-wrap">
               <span>🎟️ {inviteCopy.inviteCodeLabel}</span>
             </span>
@@ -364,7 +363,6 @@ export function HelperAuthCard({ defaultTab = "register", initialServices, onSuc
             </p>
             <input
               data-testid="helper-invite-code"
-              required
               maxLength={32}
               value={inviteCode}
               onChange={(e) => setInviteCode(e.target.value.toUpperCase())}
@@ -372,7 +370,7 @@ export function HelperAuthCard({ defaultTab = "register", initialServices, onSuc
               spellCheck={false}
               dir="ltr"
               placeholder={inviteCopy.inviteCodePlaceholder}
-              className="mt-1.5 w-full h-12 min-h-12 droplet-input border border-amber-500/50 bg-slate-800 px-3.5 font-mono text-sm font-black tracking-wider text-white outline-none focus:border-amber-400"
+              className="mt-1.5 w-full h-12 min-h-12 droplet-input border border-slate-700 bg-slate-800 px-3.5 font-mono text-sm font-black tracking-wider text-white outline-none focus:border-amber-400"
             />
           </label>
 

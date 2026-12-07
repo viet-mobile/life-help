@@ -476,13 +476,15 @@ describe("request access credentials: link and session are separate, with server
 });
 
 describe("helper registration invite code enforcement", { timeout: 60_000 }, () => {
-  it("rejects helper registration without a valid invite code (missing, unknown, deactivated admin code)", async () => {
+  it("allows helper registration without an invite code, while rejecting unknown or deactivated invite codes when provided", async () => {
     const admin = new Agent("admin", true);
     const anon = new Agent("no-code");
 
-    // 1. Missing invite code
+    // 1. Missing invite code is now allowed (PENDING with no referrer)
     const missing = await anon.post("/h/register", { name: "NoCode", primaryLocale: "ko", services: ["clog-clearing"], regions: [IKSAN] });
-    expect([missing.status, missing.body.error]).toEqual([403, "INVALID_INVITE_CODE"]);
+    expect(missing.status).toBe(201);
+    expect(missing.body.helper.status).toBe("PENDING");
+    expect(missing.body.helper.referredByCode).toBeNull();
 
     // 2. Non-existent invite code
     const unknown = await new Agent("bad-code").post("/h/register", { name: "BadCode", primaryLocale: "ko", services: ["clog-clearing"], regions: [IKSAN], inviteCode: "NO-SUCH-CODE" });

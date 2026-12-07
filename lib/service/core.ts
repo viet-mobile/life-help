@@ -152,7 +152,7 @@ export class ServiceCore {
 
   /* ------------------------------------------------------------------ helper */
 
-  /** Registers an applicant (PENDING). Requires a valid inviteCode from an APPROVED helper or an active admin invite code. */
+  /** Registers an applicant (PENDING). Optionally validates inviteCode if provided. */
   async registerHelper(input: { name: unknown; primaryLocale: unknown; spokenLocales?: unknown; services: unknown; regions: unknown; email?: unknown; inviteCode?: unknown; serviceRates?: unknown }) {
     const capabilities = [...new Set(strings(input.services, 30, 64).map(normalizeServiceSlug).filter((s): s is string => !!s))];
     const regions = (Array.isArray(input.regions) ? input.regions : []).slice(0, 50).map((r: any) => ({
@@ -168,7 +168,7 @@ export class ServiceCore {
       p_capabilities: capabilities,
       p_regions: regions,
       p_email: text(input.email, 120) || null,
-      p_invite_code: text(input.inviteCode, 32).toUpperCase(),
+      p_invite_code: text(input.inviteCode, 32).toUpperCase() || null,
       p_service_rates: cleanRates(input.serviceRates),
     });
     return { helper, credential };

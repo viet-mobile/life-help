@@ -64,7 +64,7 @@ export const customerApi = {
 };
 
 export const helperApi = {
-  register: (input: { name: string; email?: string; primaryLocale: string; spokenLocales: string[]; services: string[]; regions: Array<{ country: string; sido: string; gungu: string }>; inviteCode: string; serviceRates?: Record<string, number> }) =>
+  register: (input: { name: string; email?: string; primaryLocale: string; spokenLocales: string[]; services: string[]; regions: Array<{ country: string; sido: string; gungu: string }>; inviteCode?: string; serviceRates?: Record<string, number> }) =>
     call<{ helper: SvcHelper; credential: string }>("POST", "/h/register", input),
   login: (credential: string) => call<{ helper: SvcHelper }>("POST", "/h/login", { credential }),
   logout: () => call<{ ok: true }>("POST", "/h/logout", {}),
