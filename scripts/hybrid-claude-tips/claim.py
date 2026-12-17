@@ -48,7 +48,7 @@ SCRIPT_NOTES = {
 }
 
 
-def next_task(now: float, peek: bool, worker_id: str, lang_names: dict[str, str]) -> str:
+def next_task(now: float, peek: bool, worker_id: str, lang_names: dict[str, str], reverse: bool = False) -> str:
     raw_locales, _ = load_locales()
     target_locales = [l for l in raw_locales if l != "ko"]
     ko_266 = json.loads((TPL_DIR / "ko_266.json").read_text(encoding="utf-8"))
@@ -98,6 +98,8 @@ def next_task(now: float, peek: bool, worker_id: str, lang_names: dict[str, str]
     ]
     raw_set = set(raw_slugs)
     visa_slugs = [s for s in priority_slugs if s in raw_set] + [s for s in raw_slugs if s not in set(priority_slugs)]
+    if reverse:
+        visa_slugs = list(reversed(visa_slugs))
 
     # Priority 2 (Codex): Translate country profiles (120 vars + unique_100 when ko_v2 is ready, or v1 remaining)
     for slug in visa_slugs:
@@ -154,10 +156,11 @@ def next_task(now: float, peek: bool, worker_id: str, lang_names: dict[str, str]
 
             # Serve in small, single-turn-safe chunks (<=25 vars or <=20 unique items)
             if miss_vars:
-                v_items = list(miss_vars.items())
-                for vi in range(0, len(v_items), 25):
-                    sub_v = dict(v_items[vi : vi + 25])
-                    key = f"prof__{slug}__{lang}__v{vi // 25}"
+                # Chunk numbers follow the source position so they stay stable as other chunks merge
+                v_groups = [(n // 25, {k: miss_vars[k] for k in needed_vars[n : n + 25] if k in miss_vars}) for n in range(0, len(needed_vars), 25)]
+                v_groups = [(gi, g) for gi, g in v_groups if g]
+                for pos, (gi, sub_v) in enumerate(v_groups):
+                    key = f"prof__{slug}__{lang}__v{gi}"
                     cp = CLAIMS_DIR / f"{key}.lock"
                     if cp.exists() and (now - cp.stat().st_mtime < LOCK_TTL):
                         continue
@@ -173,17 +176,18 @@ def next_task(now: float, peek: bool, worker_id: str, lang_names: dict[str, str]
                         "script_note": SCRIPT_NOTES.get(lang, f"Write strictly in {lang_names.get(lang, lang)}. Zero Hangul."),
                         "vars": sub_v,
                         "unique": {},
-                        "cached_vars": cached_vars if vi == 0 else {},
-                        "cached_u_fields": cached_u_fields if not miss_u and vi == 0 else {},
+                        "cached_vars": cached_vars if pos == 0 else {},
+                        "cached_u_fields": cached_u_fields if not miss_u and pos == 0 else {},
                     }
                     (WORK_DIR / f"{key}.json").write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
                     return key
 
             if miss_u:
-                u_items = list(miss_u.items())
-                for ui in range(0, len(u_items), 20):
-                    sub_u = dict(u_items[ui : ui + 20])
-                    key = f"prof__{slug}__{lang}__u{ui // 20}"
+                for n in range(0, len(u_src), 20):
+                    sub_u = {u["id"]: miss_u[u["id"]] for u in u_src[n : n + 20] if u["id"] in miss_u}
+                    if not sub_u:
+                        continue
+                    key = f"prof__{slug}__{lang}__u{n // 20}"
                     cp = CLAIMS_DIR / f"{key}.lock"
                     if cp.exists() and (now - cp.stat().st_mtime < LOCK_TTL):
                         continue
@@ -216,10 +220,11 @@ def main():
     WORK_DIR.mkdir(parents=True, exist_ok=True)
     _, lang_names = load_locales()
     peek = "--peek" in sys.argv
+    reverse = "--reverse" in sys.argv
     worker_id = sys.argv[1] if len(sys.argv) > 1 and not sys.argv[1].startswith("--") else "d"
     with open(SCRATCH / "queue.lock", "w") as lf:
         fcntl.flock(lf, fcntl.LOCK_EX)
-        print(next_task(time.time(), peek, worker_id, lang_names))
+        print(next_task(time.time(), peek, worker_id, lang_names, reverse=reverse))
 
 
 if __name__ == "__main__":
