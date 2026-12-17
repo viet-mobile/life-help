@@ -332,5 +332,765 @@ export const philippinesRegions: SidoData[] = [
         ]
       }
     ]
+  },
+  {
+    "name": "Cordillera Administrative Region (CAR)",
+    "shortName": "CAR",
+    "gunguList": [
+      {
+        "name": "Baguio City",
+        "dongs": [
+          "Session Road",
+          "Burnham Park",
+          "Camp John Hay",
+          "Mines View",
+          "Loakan",
+          "Aurora Hill"
+        ]
+      },
+      {
+        "name": "Benguet",
+        "dongs": [
+          "La Trinidad",
+          "Itogon",
+          "Tuba",
+          "Sablan",
+          "Atok",
+          "Tublay"
+        ]
+      },
+      {
+        "name": "Abra",
+        "dongs": [
+          "Bangued",
+          "Dolores",
+          "Tayum",
+          "La Paz",
+          "Bucay"
+        ]
+      },
+      {
+        "name": "Apayao",
+        "dongs": [
+          "Kabugao",
+          "Luna",
+          "Conner",
+          "Flora",
+          "Pudtol"
+        ]
+      },
+      {
+        "name": "Ifugao",
+        "dongs": [
+          "Lagawe",
+          "Banaue",
+          "Kiangan",
+          "Lamut",
+          "Alfonso Lista"
+        ]
+      },
+      {
+        "name": "Kalinga",
+        "dongs": [
+          "Tabuk City",
+          "Rizal",
+          "Pinukpuk",
+          "Lubuagan",
+          "Tinglayan"
+        ]
+      },
+      {
+        "name": "Mountain Province",
+        "dongs": [
+          "Bontoc",
+          "Sagada",
+          "Bauko",
+          "Sabangan",
+          "Tadian"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "Ilocos Region (Region I)",
+    "shortName": "Ilocos",
+    "gunguList": [
+      {
+        "name": "Ilocos Norte",
+        "dongs": [
+          "Laoag City",
+          "Batac City",
+          "Pagudpud",
+          "Paoay",
+          "San Nicolas"
+        ]
+      },
+      {
+        "name": "Ilocos Sur",
+        "dongs": [
+          "Vigan City",
+          "Candon City",
+          "Narvacan",
+          "Bantay",
+          "Santa Maria"
+        ]
+      },
+      {
+        "name": "La Union",
+        "dongs": [
+          "San Fernando City",
+          "San Juan (Urbiztondo)",
+          "Bauang",
+          "Agoo",
+          "Rosario"
+        ]
+      },
+      {
+        "name": "Pangasinan",
+        "dongs": [
+          "Dagupan City",
+          "San Carlos City",
+          "Urdaneta City",
+          "Alaminos City",
+          "Lingayen",
+          "Calasiao"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "Cagayan Valley (Region II)",
+    "shortName": "Cagayan Valley",
+    "gunguList": [
+      {
+        "name": "Cagayan",
+        "dongs": [
+          "Tuguegarao City",
+          "Aparri",
+          "Santa Ana",
+          "Solana",
+          "Lal-lo"
+        ]
+      },
+      {
+        "name": "Isabela",
+        "dongs": [
+          "Ilagan City",
+          "Cauayan City",
+          "Santiago City",
+          "Roxas",
+          "Alicia"
+        ]
+      },
+      {
+        "name": "Nueva Vizcaya",
+        "dongs": [
+          "Bayombong",
+          "Solano",
+          "Bambang",
+          "Aritao",
+          "Dupax del Norte"
+        ]
+      },
+      {
+        "name": "Quirino",
+        "dongs": [
+          "Cabarroguis",
+          "Diffun",
+          "Maddela",
+          "Saguday",
+          "Aglipay"
+        ]
+      },
+      {
+        "name": "Batanes",
+        "dongs": [
+          "Basco",
+          "Itbayat",
+          "Ivana",
+          "Mahatao",
+          "Sabtang"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "MIMAROPA (Region IV-B)",
+    "shortName": "MIMAROPA",
+    "gunguList": [
+      {
+        "name": "Palawan",
+        "dongs": [
+          "Coron",
+          "El Nido",
+          "San Vicente",
+          "Taytay",
+          "Brooke's Point"
+        ]
+      },
+      {
+        "name": "Puerto Princesa City",
+        "dongs": [
+          "San Pedro",
+          "San Miguel",
+          "Bancao-Bancao",
+          "Santa Monica",
+          "Sabang"
+        ]
+      },
+      {
+        "name": "Oriental Mindoro",
+        "dongs": [
+          "Calapan City",
+          "Puerto Galera",
+          "Pinamalayan",
+          "Roxas",
+          "Naujan"
+        ]
+      },
+      {
+        "name": "Occidental Mindoro",
+        "dongs": [
+          "Mamburao",
+          "San Jose",
+          "Sablayan",
+          "Abra de Ilog",
+          "Lubang"
+        ]
+      },
+      {
+        "name": "Marinduque",
+        "dongs": [
+          "Boac",
+          "Gasan",
+          "Mogpog",
+          "Santa Cruz",
+          "Torrijos"
+        ]
+      },
+      {
+        "name": "Romblon",
+        "dongs": [
+          "Romblon",
+          "Odiongan",
+          "San Agustin",
+          "Looc",
+          "Cajidiocan"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "Bicol Region (Region V)",
+    "shortName": "Bicol",
+    "gunguList": [
+      {
+        "name": "Albay",
+        "dongs": [
+          "Legazpi City",
+          "Tabaco City",
+          "Ligao City",
+          "Daraga",
+          "Camalig"
+        ]
+      },
+      {
+        "name": "Camarines Sur",
+        "dongs": [
+          "Naga City",
+          "Iriga City",
+          "Pili",
+          "Caramoan",
+          "Libmanan"
+        ]
+      },
+      {
+        "name": "Camarines Norte",
+        "dongs": [
+          "Daet",
+          "Labo",
+          "Jose Panganiban",
+          "Paracale",
+          "Vinzons"
+        ]
+      },
+      {
+        "name": "Sorsogon",
+        "dongs": [
+          "Sorsogon City",
+          "Donsol",
+          "Matnog",
+          "Bulan",
+          "Gubat"
+        ]
+      },
+      {
+        "name": "Catanduanes",
+        "dongs": [
+          "Virac",
+          "San Andres",
+          "Bato",
+          "Pandan",
+          "Viga"
+        ]
+      },
+      {
+        "name": "Masbate",
+        "dongs": [
+          "Masbate City",
+          "Aroroy",
+          "Cataingan",
+          "Milagros",
+          "Mandaon"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "Negros Island Region (NIR)",
+    "shortName": "NIR",
+    "gunguList": [
+      {
+        "name": "Negros Occidental",
+        "dongs": [
+          "Bacolod City",
+          "Silay City",
+          "Talisay City",
+          "Kabankalan City",
+          "San Carlos City",
+          "Cadiz City"
+        ]
+      },
+      {
+        "name": "Negros Oriental",
+        "dongs": [
+          "Dumaguete City",
+          "Bais City",
+          "Bayawan City",
+          "Tanjay City",
+          "Guihulngan City",
+          "Dauin"
+        ]
+      },
+      {
+        "name": "Siquijor",
+        "dongs": [
+          "Siquijor",
+          "San Juan",
+          "Larena",
+          "Lazi",
+          "Maria"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "Eastern Visayas (Region VIII)",
+    "shortName": "E. Visayas",
+    "gunguList": [
+      {
+        "name": "Leyte",
+        "dongs": [
+          "Ormoc City",
+          "Baybay City",
+          "Palo",
+          "Tanauan",
+          "Abuyog"
+        ]
+      },
+      {
+        "name": "Tacloban City",
+        "dongs": [
+          "Downtown (Poblacion)",
+          "Marasbaras",
+          "San Jose",
+          "Sagkahan",
+          "Abucay"
+        ]
+      },
+      {
+        "name": "Southern Leyte",
+        "dongs": [
+          "Maasin City",
+          "Sogod",
+          "Liloan",
+          "Hinunangan",
+          "Padre Burgos"
+        ]
+      },
+      {
+        "name": "Samar",
+        "dongs": [
+          "Catbalogan City",
+          "Calbayog City",
+          "Basey",
+          "Marabut",
+          "Gandara"
+        ]
+      },
+      {
+        "name": "Eastern Samar",
+        "dongs": [
+          "Borongan City",
+          "Guiuan",
+          "Dolores",
+          "Oras",
+          "Sulat"
+        ]
+      },
+      {
+        "name": "Northern Samar",
+        "dongs": [
+          "Catarman",
+          "Allen",
+          "Laoang",
+          "Mondragon",
+          "Palapag"
+        ]
+      },
+      {
+        "name": "Biliran",
+        "dongs": [
+          "Naval",
+          "Caibiran",
+          "Almeria",
+          "Kawayan",
+          "Cabucgayan"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "Zamboanga Peninsula (Region IX)",
+    "shortName": "Zamboanga",
+    "gunguList": [
+      {
+        "name": "Zamboanga City",
+        "dongs": [
+          "Tetuan",
+          "Tumaga",
+          "Guiwan",
+          "Pasonanca",
+          "Santa Maria",
+          "Ayala"
+        ]
+      },
+      {
+        "name": "Zamboanga del Norte",
+        "dongs": [
+          "Dipolog City",
+          "Dapitan City",
+          "Sindangan",
+          "Liloy",
+          "Polanco"
+        ]
+      },
+      {
+        "name": "Zamboanga del Sur",
+        "dongs": [
+          "Pagadian City",
+          "Aurora",
+          "Molave",
+          "Tukuran",
+          "Labangan"
+        ]
+      },
+      {
+        "name": "Zamboanga Sibugay",
+        "dongs": [
+          "Ipil",
+          "Kabasalan",
+          "Imelda",
+          "Malangas",
+          "Titay"
+        ]
+      },
+      {
+        "name": "Sulu",
+        "dongs": [
+          "Jolo",
+          "Patikul",
+          "Indanan",
+          "Siasi",
+          "Talipao"
+        ]
+      },
+      {
+        "name": "Isabela City",
+        "dongs": [
+          "Aguada",
+          "Sunrise Village",
+          "San Rafael",
+          "Seaside",
+          "Tampalan"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "Northern Mindanao (Region X)",
+    "shortName": "N. Mindanao",
+    "gunguList": [
+      {
+        "name": "Cagayan de Oro City",
+        "dongs": [
+          "Carmen",
+          "Lapasan",
+          "Cugman",
+          "Kauswagan",
+          "Macasandig",
+          "Nazareth"
+        ]
+      },
+      {
+        "name": "Misamis Oriental",
+        "dongs": [
+          "Gingoog City",
+          "El Salvador City",
+          "Tagoloan",
+          "Opol",
+          "Jasaan"
+        ]
+      },
+      {
+        "name": "Misamis Occidental",
+        "dongs": [
+          "Ozamiz City",
+          "Oroquieta City",
+          "Tangub City",
+          "Plaridel",
+          "Calamba"
+        ]
+      },
+      {
+        "name": "Bukidnon",
+        "dongs": [
+          "Malaybalay City",
+          "Valencia City",
+          "Manolo Fortich",
+          "Maramag",
+          "Quezon"
+        ]
+      },
+      {
+        "name": "Lanao del Norte",
+        "dongs": [
+          "Tubod",
+          "Kapatagan",
+          "Lala",
+          "Bacolod",
+          "Baroy"
+        ]
+      },
+      {
+        "name": "Iligan City",
+        "dongs": [
+          "Poblacion",
+          "Tibanga",
+          "Tubod",
+          "Palao",
+          "Buru-un"
+        ]
+      },
+      {
+        "name": "Camiguin",
+        "dongs": [
+          "Mambajao",
+          "Catarman",
+          "Mahinog",
+          "Sagay",
+          "Guinsiliban"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "Soccsksargen (Region XII)",
+    "shortName": "Soccsksargen",
+    "gunguList": [
+      {
+        "name": "General Santos City",
+        "dongs": [
+          "Dadiangas",
+          "Lagao",
+          "Calumpang",
+          "Fatima",
+          "San Isidro",
+          "Apopong"
+        ]
+      },
+      {
+        "name": "South Cotabato",
+        "dongs": [
+          "Koronadal City",
+          "Polomolok",
+          "Tupi",
+          "Surallah",
+          "Lake Sebu"
+        ]
+      },
+      {
+        "name": "Cotabato",
+        "dongs": [
+          "Kidapawan City",
+          "Midsayap",
+          "Kabacan",
+          "M'lang",
+          "Makilala"
+        ]
+      },
+      {
+        "name": "Sultan Kudarat",
+        "dongs": [
+          "Tacurong City",
+          "Isulan",
+          "Lebak",
+          "Esperanza",
+          "Kalamansig"
+        ]
+      },
+      {
+        "name": "Sarangani",
+        "dongs": [
+          "Alabel",
+          "Glan",
+          "Kiamba",
+          "Maasim",
+          "Malapatan"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "Caraga (Region XIII)",
+    "shortName": "Caraga",
+    "gunguList": [
+      {
+        "name": "Butuan City",
+        "dongs": [
+          "Libertad",
+          "Baan",
+          "Ampayon",
+          "Bading",
+          "Ambago"
+        ]
+      },
+      {
+        "name": "Agusan del Norte",
+        "dongs": [
+          "Cabadbaran City",
+          "Nasipit",
+          "Buenavista",
+          "Carmen",
+          "Kitcharao"
+        ]
+      },
+      {
+        "name": "Agusan del Sur",
+        "dongs": [
+          "Bayugan City",
+          "San Francisco",
+          "Prosperidad",
+          "Trento",
+          "Bunawan"
+        ]
+      },
+      {
+        "name": "Surigao del Norte",
+        "dongs": [
+          "Surigao City",
+          "Siargao (General Luna)",
+          "Del Carmen",
+          "Dapa",
+          "Placer"
+        ]
+      },
+      {
+        "name": "Surigao del Sur",
+        "dongs": [
+          "Tandag City",
+          "Bislig City",
+          "Barobo",
+          "Hinatuan",
+          "Lianga"
+        ]
+      },
+      {
+        "name": "Dinagat Islands",
+        "dongs": [
+          "San Jose",
+          "Basilisa",
+          "Cagdianao",
+          "Dinagat",
+          "Libjo"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "Bangsamoro (BARMM)",
+    "shortName": "BARMM",
+    "gunguList": [
+      {
+        "name": "Cotabato City",
+        "dongs": [
+          "Poblacion",
+          "Rosary Heights",
+          "Bagua",
+          "Kalanganan",
+          "Tamontaka"
+        ]
+      },
+      {
+        "name": "Maguindanao del Norte",
+        "dongs": [
+          "Datu Odin Sinsuat",
+          "Sultan Kudarat",
+          "Parang",
+          "Upi",
+          "Kabuntalan"
+        ]
+      },
+      {
+        "name": "Maguindanao del Sur",
+        "dongs": [
+          "Buluan",
+          "Shariff Aguak",
+          "Datu Paglas",
+          "Datu Abdullah Sangki",
+          "Ampatuan"
+        ]
+      },
+      {
+        "name": "Lanao del Sur",
+        "dongs": [
+          "Marawi City",
+          "Malabang",
+          "Wao",
+          "Balabagan",
+          "Tamparan"
+        ]
+      },
+      {
+        "name": "Basilan",
+        "dongs": [
+          "Lamitan City",
+          "Maluso",
+          "Tipo-Tipo",
+          "Sumisip",
+          "Tuburan"
+        ]
+      },
+      {
+        "name": "Tawi-Tawi",
+        "dongs": [
+          "Bongao",
+          "Panglima Sugala",
+          "Sitangkai",
+          "Mapun",
+          "Sibutu"
+        ]
+      }
+    ]
   }
 ];

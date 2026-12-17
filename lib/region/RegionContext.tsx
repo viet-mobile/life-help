@@ -290,6 +290,10 @@ function RegionSelectorModal({
   const [dong, setDong] = useState<string>(currentRegion.dong);
   const [customDong, setCustomDong] = useState<string>("");
 
+  const sidoColRef = React.useRef<HTMLDivElement>(null);
+  const gunguColRef = React.useRef<HTMLDivElement>(null);
+  const dongColRef = React.useRef<HTMLDivElement>(null);
+
   // Sync state with currentRegion & domainCountryCode when modal opens
   React.useEffect(() => {
     if (isOpen) {
@@ -354,6 +358,9 @@ function RegionSelectorModal({
       setDong("");
     }
     setCustomDong("");
+    sidoColRef.current?.scrollTo({ top: 0 });
+    gunguColRef.current?.scrollTo({ top: 0 });
+    dongColRef.current?.scrollTo({ top: 0 });
   };
 
   const handleSidoClick = (sidoName: string) => {
@@ -369,6 +376,8 @@ function RegionSelectorModal({
       setDong("");
     }
     setCustomDong("");
+    gunguColRef.current?.scrollTo({ top: 0 });
+    dongColRef.current?.scrollTo({ top: 0 });
   };
 
   const handleGunguClick = (gunguName: string) => {
@@ -380,6 +389,7 @@ function RegionSelectorModal({
       setDong("");
     }
     setCustomDong("");
+    dongColRef.current?.scrollTo({ top: 0 });
   };
 
   const handleDongClick = (dongName: string) => {
@@ -471,11 +481,11 @@ function RegionSelectorModal({
           </div>
         </div>
 
-        {/* 4-Column Selector Body with horizontal scroll support on narrow screens */}
-        <div className="overflow-x-auto flex-1 min-h-[360px]">
-          <div className="grid grid-cols-4 min-w-[620px] md:min-w-full h-full divide-x divide-slate-200 text-sm">
+        {/* 4-Column Selector Body with independent per-column vertical scroll and horizontal scroll on narrow screens */}
+        <div className="overflow-x-auto overflow-y-hidden flex-1 min-h-0 flex flex-col">
+          <div className="grid grid-cols-4 min-w-[620px] md:min-w-full flex-1 min-h-0 h-full divide-x divide-slate-200 text-sm">
             {/* Column 1: 국가 (Country) */}
-            <div className="overflow-y-auto p-2 bg-slate-100/70">
+            <div className="h-full min-h-0 overflow-y-auto p-2 bg-slate-100/70">
               <div className="px-2 py-1.5 text-xs font-bold text-slate-500 uppercase">
                 {categoryHeaders.countryTitle}
               </div>
@@ -499,7 +509,7 @@ function RegionSelectorModal({
             </div>
 
             {/* Column 2: 1단계 (시·도 / Province / State) */}
-            <div className="overflow-y-auto p-2 bg-slate-50">
+            <div ref={sidoColRef} className="h-full min-h-0 overflow-y-auto p-2 bg-slate-50">
               <div className="px-2 py-1.5 text-xs font-bold text-slate-500 uppercase truncate">
                 {country === "KR" ? categoryHeaders.sidoTitle : countryInfo.level1Category}
               </div>
@@ -523,7 +533,7 @@ function RegionSelectorModal({
             </div>
 
             {/* Column 3: 2단계 (시·군·구 / District / City) */}
-            <div className="overflow-y-auto p-2 bg-white">
+            <div ref={gunguColRef} className="h-full min-h-0 overflow-y-auto p-2 bg-white">
               <div className="px-2 py-1.5 text-xs font-bold text-slate-500 uppercase truncate">
                 {country === "KR" ? categoryHeaders.gunguTitle : countryInfo.level2Category}
               </div>
@@ -547,7 +557,7 @@ function RegionSelectorModal({
             </div>
 
             {/* Column 4: 3단계 (읍·면·동 / Ward / Barangay / Village) */}
-            <div className="overflow-y-auto p-2 bg-slate-50/50">
+            <div ref={dongColRef} className="h-full min-h-0 overflow-y-auto p-2 bg-slate-50/50">
               <div className="px-2 py-1.5 text-xs font-bold text-slate-500 uppercase truncate">
                 {country === "KR" ? categoryHeaders.dongTitle : countryInfo.level3Category}
               </div>
