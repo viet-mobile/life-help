@@ -10,7 +10,7 @@ type Person = { name: string; role: string; story: string };
 type Entry = { code: string; country: string; country_en?: string; male: Person; female: Person };
 
 async function readJsonAsset<T>(assetPath: string, fsSegments: string[], requestUrl: string): Promise<T> {
-  let assets: Fetcher | undefined;
+  let assets: { fetch: typeof fetch } | undefined;
   try {
     assets = getCloudflareContext().env.ASSETS;
   } catch {

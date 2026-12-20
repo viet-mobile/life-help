@@ -144,7 +144,7 @@ export function RoleModelsCatalog() {
                   const sc = secondaryMaps[secCode]?.[item.code]?.country;
                   return sc && sc !== item.country ? { code: secCode, country: sc } : null;
                 })
-                .filter((x): x is { code: string; country: string } => x !== null);
+                .filter((x): x is NonNullable<typeof x> => x !== null);
 
               return (
                 <article key={item.code} id={`country-${item.code}`} className="space-y-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
@@ -172,7 +172,7 @@ export function RoleModelsCatalog() {
                         const sp = secItem ? (idx === 0 ? secItem.male : secItem.female) : null;
                         return sp ? { code: secCode, person: sp } : null;
                       })
-                      .filter((x): x is { code: string; person: Person } => x !== null);
+                      .filter((x): x is NonNullable<typeof x> => x !== null);
 
                     return (
                       <div key={`${item.code}-${idx}`} className="rounded-xl bg-slate-50 p-3.5 space-y-2">
