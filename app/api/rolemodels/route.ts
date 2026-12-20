@@ -31,15 +31,31 @@ async function readLocaleFile(locale: string, requestUrl: string): Promise<Entry
 
 type CountryOverrideEntry = { code: string; male?: Person; female?: Person };
 
+function countryBucket(slug: string): number {
+  const ch = slug[0] ?? "a";
+  if (ch <= "e") return 0;
+  if (ch <= "l") return 1;
+  if (ch <= "r") return 2;
+  return 3;
+}
+
 async function readCountryOverrides(countrySlug: string, locale: string, requestUrl: string): Promise<Map<string, CountryOverrideEntry>> {
   const safeSlug = countrySlug.toLowerCase().replace(/[^a-z0-9-]/g, "");
   if (!safeSlug || safeSlug === "korea" || safeSlug === "kr") return new Map();
-  const tryLoad = async (loc: string) =>
-    readJsonAsset<CountryOverrideEntry[]>(
+  const bucket = countryBucket(safeSlug);
+  const tryLoad = async (loc: string): Promise<CountryOverrideEntry[] | null> => {
+    const packed = await readJsonAsset<Record<string, CountryOverrideEntry[]>>(
+      `/rolemodels-data/countries-packed/${loc}__${bucket}.json`,
+      ["rolemodels-data", "countries-packed", `${loc}__${bucket}.json`],
+      requestUrl,
+    ).catch(() => null);
+    if (packed && Array.isArray(packed[safeSlug])) return packed[safeSlug];
+    return readJsonAsset<CountryOverrideEntry[]>(
       `/rolemodels-data/countries/${safeSlug}/${loc}.json`,
       ["rolemodels-data", "countries", safeSlug, `${loc}.json`],
       requestUrl,
     ).catch(() => null);
+  };
   const list = (await tryLoad(locale)) ?? (locale !== "en" ? await tryLoad("en") : null) ?? (locale !== "ko" ? await tryLoad("ko") : null);
   if (!Array.isArray(list)) return new Map();
   return new Map(list.map((entry) => [entry.code, entry]));
