@@ -41,7 +41,7 @@ describe("202610080029: learning entitlements", () => {
   });
 
   it("grant -> revoke keeps the history; bad scope / source / dates are refused", async () => {
-    const id = (await db.query<{ id: string }>("select public.learn_grant_entitlement($1, 'all', 'grant', null, '2027-01-01', 'scholarship') id", [U])).rows[0].id;
+    const id = (await db.query<{ id: string }>("select public.learn_grant_entitlement($1, 'all', 'grant', null, '2099-01-01', 'scholarship') id", [U])).rows[0].id;
     await db.query("select public.learn_revoke_entitlement($1)", [id]);
     const row = (await db.query<{ revoked_at: string | null; source: string }>("select revoked_at, source from public.learn_entitlements where id = $1", [id])).rows[0];
     expect(row.revoked_at).not.toBeNull();
