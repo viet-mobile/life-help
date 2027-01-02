@@ -21,9 +21,12 @@ export const M029 = "202610080029_learning_entitlements.sql";
 export const M043 = "202610130043_learning_question_figure.sql";
 export const LEARNING_CHAIN = [SHIM, M024, M025, M026, M027, M028, M029, M043];
 /** The customer <-> helper service core is a later, separate migration: the learning chain tests are about marketplace + learning only. */
-export const SERVICE_CORE_FILES = MIGRATIONS.filter((f) => /_service_[a-z_]+\.sql$/.test(f));
+// Decided by content, not file name: later service migrations are named helper_* / staff_* / invite_* too.
+export const SERVICE_CORE_FILES = MIGRATIONS.filter((f) => /\bpublic\.svc_/.test(readFileSync(path.join(root, "supabase/migrations", f), "utf8")));
+/** Store subscriptions: learning-only objects on top of learn_entitlements, although the file name has no "_learning_". */
+export const M046 = "202612020046_store_subscriptions.sql";
 export const CHAIN_MIGRATIONS = MIGRATIONS.filter((f) => !SERVICE_CORE_FILES.includes(f));
-export const MARKETPLACE_FILES = CHAIN_MIGRATIONS.filter((f) => !LEARN_MIGRATIONS.includes(f));
+export const MARKETPLACE_FILES = CHAIN_MIGRATIONS.filter((f) => !LEARN_MIGRATIONS.includes(f) && f !== M046);
 export const sqlOf = (f: string) =>
   readFileSync(path.join(root, "supabase/migrations", f), "utf8").replace(/create extension if not exists pgcrypto[^;]*;/gi, "");
 
